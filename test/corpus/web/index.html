@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Orders</title>
+  <link rel="stylesheet"
+        href="https://cdn.example-cdn.net/npm/tailwind-lite@3.4.1/dist/base.min.css"
+        integrity="sha512-FAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfake0000=="
+        crossorigin="anonymous">
+  <script src="https://cdn.example-cdn.net/npm/htmx-lite@1.9.12/dist/htmx.min.js"
+          integrity="sha384-FAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfake0000"
+          crossorigin="anonymous" defer></script>
+</head>
+<body>
+  <main id="orders" hx-get="/api/orders" hx-trigger="load"></main>
+</body>
+</html>

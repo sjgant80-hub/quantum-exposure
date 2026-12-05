@@ -1,0 +1,11 @@
+:root {
+  --aes-gold: #c9a227;   /* from the "aesthetic" palette */
+  --shadow: 0 1px 2px rgba(0, 0, 0, .2);
+}
+.desktop-only { display: none; }
+@media (min-width: 900px) { .desktop-only { display: block; } }
+.key-type--rsa { color: #a33; }
+.key-type--ed25519 { color: #2a7; }
+.checksum::before { content: "SHA-256 "; font-weight: 600; }
+.tls-warning { border-left: 4px solid var(--aes-gold); box-shadow: var(--shadow); }
+.phrases li + li { margin-top: .5rem; }

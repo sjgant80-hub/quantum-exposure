@@ -1,0 +1,19 @@
+static_resources:
+  listeners:
+    - name: https
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8443 }
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                tls_params:
+                  tls_minimum_protocol_version: TLSv1_3
+                  ecdh_curves:
+                    - X25519MLKEM768
+                    - X25519
+                tls_certificates:
+                  - certificate_chain: { filename: /etc/envoy/tls/chain.pem }
+                    private_key: { filename: /etc/envoy/tls/key.pem }

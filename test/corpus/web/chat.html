@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Call</title></head>
+<body>
+  <video id="local" autoplay muted></video>
+  <video id="remote" autoplay></video>
+  <script type="module">
+    const cert = await RTCPeerConnection.generateCertificate({ name: 'ECDSA', namedCurve: 'P-256' });
+    const pc = new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.example.org:3478' }],
+      certificates: [cert],
+    });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+    document.getElementById('local').srcObject = stream;
+    pc.ontrack = (e) => { document.getElementById('remote').srcObject = e.streams[0]; };
+    await pc.setLocalDescription(await pc.createOffer());
+  </script>
+</body>
+</html>

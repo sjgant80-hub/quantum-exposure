@@ -1,0 +1,61 @@
+{
+ "witness": "v0.6",
+ "total": 284,
+ "killed": 284,
+ "clean": true,
+ "files": {
+  "src/primitives.mjs": {
+   "total": 3,
+   "killed": 3,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/triage.mjs": {
+   "total": 18,
+   "killed": 18,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/agility.mjs": {
+   "total": 33,
+   "killed": 33,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/boundary.mjs": {
+   "total": 25,
+   "killed": 25,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/map.mjs": {
+   "total": 50,
+   "killed": 50,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/claims.mjs": {
+   "total": 49,
+   "killed": 49,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/detect.mjs": {
+   "total": 103,
+   "killed": 103,
+   "ignored": 0,
+   "clean": true
+  },
+  "genome/cell.mjs": {
+   "total": 3,
+   "killed": 3,
+   "ignored": 0,
+   "clean": true
+  }
+ },
+ "nothingToMutate": {
+  "genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs": "the estate genome's hook template, byte for byte; gated in estate-genome",
+  "vendor/house/**": "the house kit and its ship gate, byte for byte; gated in house-standard",
+  "tools/*.mjs": "the hands: they read files, run openssl and node:crypto, and write the run record; every decision they report is made by a gated kernel in src/, and the tools themselves are frozen by the seal before the run"
+ }
+}

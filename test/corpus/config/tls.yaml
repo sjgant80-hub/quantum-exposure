@@ -1,0 +1,13 @@
+# traefik dynamic configuration
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      sniStrict: true
+      clientAuth:
+        caFiles:
+          - /etc/traefik/certs/clients-ca.crt
+        clientAuthType: RequireAndVerifyClientCert
+  certificates:
+    - certFile: /etc/traefik/certs/api.crt
+      keyFile: /etc/traefik/certs/api.key

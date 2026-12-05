@@ -1,0 +1,12 @@
+app:
+  name: ledger-ui
+  phrases_file: data/wordlist.txt
+  desk_count: 4
+ui:
+  show_md5_column: false
+  checksum_label: "SHA-256"
+  banner: "We moved off RSA keys in 2026; re-add your SSH key if asked."
+server:
+  port: 8080
+  tls:
+    enabled: false   # terminated at the load balancer, not here

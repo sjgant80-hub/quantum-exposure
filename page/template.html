@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Quantum Map</title>
+<meta name="description" content="Which of our locks would a quantum computer open? Every place a build trusts cryptography, sorted into safe, broken and still-to-check, from a sealed run you can re-derive in your browser.">
+<meta name="theme-color" content="#02070c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+/*HOUSE_CSS*/
+.tbl{width:100%;border-collapse:collapse;font:500 13.5px/1.5 var(--sans);margin-top:22px}
+.tbl th{text-align:left;font:600 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 10px}
+.tbl td{border-bottom:1px solid var(--line2);padding:9px 10px;color:var(--soft);vertical-align:top}
+.tbl td b{color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto;max-width:100%}
+.b-GREEN{color:var(--cyan)}.b-RED{color:var(--red)}.b-AMBER{color:var(--gold)}
+.pill{display:inline-block;font:600 10.5px/1 var(--mono);letter-spacing:.06em;border-radius:999px;padding:4px 9px;border:1px solid currentColor}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:26px}
+.three .card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:rgba(2,7,12,.5)}
+.three .card h4{margin:0 0 8px;font:600 12px/1 var(--mono);letter-spacing:.1em}
+.three .card p{margin:0;color:var(--soft);font-size:14.5px;line-height:1.55}
+#paste{width:100%;min-height:120px}
+svg.flow{width:100%;height:auto;margin-top:14px}
+svg.flow text{font:500 12px var(--sans);fill:var(--soft)}
+svg.flow .bx{fill:none;stroke:var(--line);stroke-width:1.2}
+svg.flow .hot{stroke:var(--cyan)}
+svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+  <canvas id="crystal" role="img" aria-label="A crystal of 32 faces. Each lit face is one of this build's claims: cyan when it passed, red when it failed, gold while it is still being sealed."></canvas>
+  <div class="hero-shade"></div>
+  <div class="wrap">
+    <p class="eyebrow">AI Native Solutions · The Quantum Map</p>
+    <h1>What a quantum computer would open. <em>Measured.</em></h1>
+    <p class="sub">A future quantum computer breaks one kind of lock: the public-key kind (RSA and every elliptic curve). This map finds every lock our code trusts, sorts each into safe, broken or still to check, and orders the fixes by what can be stolen today.</p>
+    <div class="cta"><a class="btn primary" href="#result">See the map →</a><a class="btn ghost" href="#glass">Scan your own code</a></div>
+  </div>
+  <p class="facet" id="facet" aria-live="polite">Sealing now.</p>
+</header>
+
+<section class="pad" id="result">
+  <div class="wrap">
+    <p class="kline reveal">The result</p>
+    <h2 class="claim reveal">One repository, every service it calls. <b>Each number re-derived in this tab.</b></h2>
+    <p class="lede reveal" id="headline">Sealing now.</p>
+    <div class="stats" id="receipts">Sealing now.</div>
+  </div>
+</section>
+
+<section class="pad alt" id="what">
+  <div class="wrap">
+    <p class="kline reveal">Start here</p>
+    <h2 class="claim reveal">Three answers. <b>Three questions asked apart.</b></h2>
+    <div class="three reveal">
+      <div class="card"><h4 class="b-GREEN">GREEN · SURVIVES</h4><p>SHA-256 fingerprints, AES-256, and the new post-quantum schemes (ML-KEM, ML-DSA, SLH-DSA). A quantum computer gains little against these.</p></div>
+      <div class="card"><h4 class="b-RED">RED · BROKEN</h4><p>RSA, Diffie-Hellman and every elliptic curve, Ed25519 and X25519 too: modern is not safe. Also SHA-1 and MD5, which are broken already.</p></div>
+      <div class="card"><h4 class="b-AMBER">AMBER · CHECK IT</h4><p>Anything not identified for sure, a key size the code does not show, AES-128 for secrets meant to last, and the one-way seam until it is proven.</p></div>
+    </div>
+    <p class="lede reveal">Each lock is asked three things apart: can it be changed unseen, can it be faked, can it be read. A green answer to one never covers another.</p>
+  </div>
+</section>
+
+<section class="pad" id="first">
+  <div class="wrap">
+    <p class="kline reveal">What to move first</p>
+    <h2 class="claim reveal">Not every red is equal. <b>What can be recorded today comes first.</b></h2>
+    <p class="lede reveal">Someone can record encrypted traffic now and open it once the machine exists. So a secret that must stay secret for years, sent over a lock the machine breaks, is already at risk. The order follows that, not the alphabet.</p>
+    <div class="stack reveal" id="firstThree">Sealing now.</div>
+  </div>
+</section>
+
+<section class="pad alt" id="boundary">
+  <div class="wrap">
+    <p class="kline reveal">The boundary, measured</p>
+    <h2 class="claim reveal">Every service the code calls. <b>One real handshake each.</b></h2>
+    <p class="lede reveal">Our own code is the easy part. The risk sits in the services it talks to. Each one was asked once, on the day, offering the post-quantum mix first. This is what each agreed.</p>
+    <div class="scroll reveal" id="boundaryTable">Sealing now.</div>
+  </div>
+</section>
+
+<section class="pad" id="claims">
+  <div class="wrap">
+    <p class="kline reveal">The claims, written down first</p>
+    <h2 class="claim reveal">The pass marks were sealed <b>before the run.</b></h2>
+    <div class="stack reveal" id="claimStack">Sealing now.</div>
+  </div>
+</section>
+
+<section class="pad proof" id="glass">
+  <div class="wrap">
+    <h2 class="hl reveal"><span class="a">Don't trust us.</span><br><span class="b">Check it here.</span></h2>
+    <p class="sub2 reveal">The same gated code that made the map runs in this tab. Nothing you paste leaves it.</p>
+    <div class="glass reveal" style="text-align:left">
+      <h3>Scan your own code</h3>
+      <p class="hint">Paste a file. It is read for locks the way the map was made, and each lock is sorted.</p>
+      <div class="row"><select id="pasteKind" aria-label="What kind of file"><option value="code.js">JavaScript or TypeScript</option><option value="code.py">Python</option><option value="page.html">HTML</option><option value="ci.yml">YAML</option><option value="key.pem">A key or certificate</option></select><button id="scanPaste" class="btn primary" type="button">Scan it</button><button id="tryExample" class="btn ghost" type="button">Try an example</button></div>
+      <textarea id="paste" spellcheck="false" aria-label="Code to scan" placeholder="Paste code here, then press Scan it."></textarea>
+      <p class="out" id="scanOut" aria-live="polite">Nothing scanned yet.</p>
+    </div>
+    <div class="glass reveal" style="text-align:left">
+      <h3>Re-derive the proof</h3>
+      <p class="hint">Rebuild the map's chained record from its rows, and judge every claim again.</p>
+      <div class="row"><button id="ledgerCheck" class="btn primary" type="button">Rebuild the record</button><button id="rejudge" class="btn ghost" type="button">Judge the claims again</button></div>
+      <p class="out" id="rejudgeOut" aria-live="polite">Press a button.</p>
+    </div>
+    <details class="honest reveal"><summary>What this does, and doesn't, claim</summary><div class="in">
+      <p><b>One sealed run is one repository and its services, on one day.</b> A service can change what it agrees tomorrow. The whole estate is the next seal.</p>
+      <p><b>It reads code, not what code does.</b> It cannot see inside a library at run time, or behind a service's door.</p>
+      <p><b>It measures the server's side.</b> A handshake needs both ends. A browser or tool that does not offer the post-quantum mix gets the old one. This machine's tools offer it.</p>
+      <p><b>AES-128 is AMBER by our policy.</b> NIST says it stays secure for decades. We still move long-lived secrets to AES-256.</p>
+      <p><b>The seam is AMBER.</b> It is not a cipher at all, so a quantum computer has nothing to break in it. But its own sealed test has not been run, so we do not call it proven.</p>
+      <p><b>Every number is our own.</b> No outside party has re-run it yet. The code, the seal and the record are public, so anyone can.</p></div></details>
+    <details class="honest reveal"><summary>How it works, step by step</summary><div class="in">
+      <svg class="flow" viewBox="0 0 640 210" role="img" aria-label="Code and services go in; a scanner and a probe find each lock; each lock is sorted and scored; the rows are chained into one record; the record makes the headline; the same check stands at the gate of every build.">
+        <rect class="bx" x="10" y="20" width="120" height="40" rx="8"/><text x="70" y="45" text-anchor="middle">the code</text>
+        <rect class="bx" x="10" y="130" width="120" height="40" rx="8"/><text x="70" y="155" text-anchor="middle">its services</text>
+        <rect class="bx" x="170" y="20" width="120" height="40" rx="8"/><text x="230" y="45" text-anchor="middle">scanner</text>
+        <rect class="bx" x="170" y="130" width="120" height="40" rx="8"/><text x="230" y="155" text-anchor="middle">handshake probe</text>
+        <rect class="bx hot" x="330" y="75" width="120" height="40" rx="8"/><text x="390" y="100" text-anchor="middle">sort and score</text>
+        <rect class="bx" x="490" y="20" width="140" height="40" rx="8"/><text x="560" y="45" text-anchor="middle">chained record</text>
+        <rect class="bx" x="490" y="130" width="140" height="40" rx="8"/><text x="560" y="155" text-anchor="middle">gate on each build</text>
+        <line x1="130" y1="40" x2="170" y2="40"/><line x1="130" y1="150" x2="170" y2="150"/><path d="M290 40 L330 90"/><path d="M290 150 L330 100"/><path d="M450 90 L490 40"/><path d="M450 100 L490 150"/>
+      </svg>
+      <p><b>1 · Find each lock.</b> The scanner reads every code file for crypto calls: hashes, ciphers, key pairs, signatures, key files. It reads calls, not words, so "we moved off RSA" in a comment is not a lock.</p>
+      <p><b>2 · Ask each service.</b> Every outside address the code calls is sent one real handshake that offers the post-quantum mix first. What comes back is recorded.</p>
+      <p><b>3 · Sort and score.</b> Each lock gets GREEN, RED or AMBER, on each of the three questions. A red lock that guards a secret sent today is scored by how many years that secret must last.</p>
+      <p><b>4 · Chain the record.</b> Each row is fingerprinted together with the one before it. Change any row and every later fingerprint changes.</p>
+      <p><b>5 · Stand at the gate.</b> The same check runs on every build. A new red lock fails the build unless someone writes down why it may stay.</p></div></details>
+    <details class="honest reveal"><summary>The blueprint, part by part</summary><div class="in">
+      <p><b>The table.</b> One ruling for each of 70 kinds of lock, with the reason and the fix. Anything it does not know is AMBER, never GREEN.</p>
+      <p><b>The scanner.</b> Reads JavaScript, TypeScript, Python, Go, Rust, HTML, YAML, key files and lock files. It names the call it found, never the rest of the line, so a scan cannot leak a secret.</p>
+      <p><b>The probe.</b> One handshake per service, using OpenSSL 3.5, which knows the post-quantum mix.</p>
+      <p><b>The scorer.</b> Years of secrecy for each kind of data, fixed before any scan: legal and medical 25, financial 10, a key that never expires 2.</p>
+      <p><b>The record.</b> A chain of SHA-256 fingerprints, one per row, that this page rebuilds.</p>
+      <p><b>The swap organ.</b> Every lock is named in one place, so moving from a broken one to a safe one is one change. It refuses a broken lock unless someone dates its exit, before 2030.</p>
+      <p><b>The gate.</b> Fails a build on a new red lock, unless it is written down with a reason.</p></div></details>
+    <details class="honest reveal"><summary>For your firm: what it does, and how you would use it</summary><div class="in">
+      <p><b>What it does.</b> It tells you, with proof, which of your systems a quantum computer would open, and which to fix first.</p>
+      <p><b>For the boss.</b> A clear answer to "are we ready?", backed by a record anyone can check, not a slide.</p>
+      <p><b>For the money person.</b> Fix the few things that matter first. Most of what you run is already safe, and the map shows which.</p>
+      <p><b>For the tech and security lead.</b> A row for every lock, the line it sits on, and what to move it to. It runs on your own machines; your code never leaves them.</p>
+      <p><b>For the teams.</b> The gate stops a new broken lock at the door, so the problem does not grow back.</p>
+      <p><b>How you start.</b> One repository and the services it calls, as here. Then the next. Supplied by AI Native Solutions; support is agreed with each customer, in their own agreement.</p>
+      <p><b>The rules it follows.</b> NIST's own schedule: the old public-key locks are retired after 2030 and banned after 2035. The new ones are NIST's FIPS 203, 204 and 205.</p>
+      <p><b>What can go wrong.</b> It can miss a lock it was never taught, and it cannot see inside a service. So it says what it read, and keeps the unknown in AMBER.</p></div></details>
+    <details class="honest reveal"><summary>The words, in plain English</summary><div class="in">
+      <p><b>Public-key lock.</b> A lock with a public half anyone can use and a private half only you hold. RSA and the elliptic curves are this kind. A quantum computer can work out the private half.</p>
+      <p><b>ML-KEM, ML-DSA, SLH-DSA.</b> The new public-key locks NIST published in 2024, built so a quantum computer cannot work them out.</p>
+      <p><b>Handshake.</b> The first moments of a secure connection, when both ends agree a secret key. If that agreement uses an old lock, a recording of it can be opened later.</p>
+      <p><b>Fingerprint.</b> A short code worked out from data (SHA-256 here). Change one letter of the data and the fingerprint changes.</p></div></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap frow">
+    <div><div class="brand">The Quantum Map</div><div class="fnote">Built by Kar · MIT licence (holder Simon Gant) · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.<br>Sources: NIST FIPS 203, 204, 205; NIST IR 8547 (final, 2026); RFC 10024; RFC 6151. Checked 5 December 2026.</div></div>
+    <div class="taglist"><span>›</span> <a href="https://github.com/sjgant80-hub/quantum-exposure">The code, the seal and the record</a><br><span>›</span> <a href="data/sources.json">The primary sources</a><br><span>›</span> <a href="CLAIMS.md">The claims</a></div>
+  </div>
+</footer>
+<script type="module">
+/*KERNELS*/
+
+/*APP*/
+</script>
+</body>
+</html>

@@ -1,0 +1,1460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Quantum Map</title>
+<meta name="description" content="Which of our locks would a quantum computer open? Every place a build trusts cryptography, sorted into safe, broken and still-to-check, from a sealed run you can re-derive in your browser.">
+<meta name="theme-color" content="#02070c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+/* house.css — the AI Native house standard: one token sheet, one kit. Every page is built from these and nothing else.
+   HERO · RECEIPTS · THE STACK · THE GLASS · HONEST EXPANDER. The law of the page: the loudest true number leads, every
+   caveat waits behind a click, and no section is prose. Fonts are the house's three faces, served from the page. */
+@font-face{font-family:'Fraunces';src:url('vendor/fonts/fraunces/files/fraunces-latin-full-italic.woff2') format('woff2');font-weight:100 900;font-style:italic;font-display:swap}
+@font-face{font-family:'Fraunces';src:url('vendor/fonts/fraunces/files/fraunces-latin-full-normal.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Hanken Grotesk';src:url('vendor/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('vendor/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');font-weight:100 800;font-display:swap}
+:root{color-scheme:dark;--bg:#02070c;--bg2:#060e18;--panel:#081320;--ink:#e9f2f6;--soft:#aebecb;--muted:#6f8698;--cyan:#49e8c8;--cyan-dim:#1f6a60;--gold:#ffcf6a;--red:#ff6b6b;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.055);--display:'Fraunces',Georgia,serif;--sans:'Hanken Grotesk',system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--gut:max(20px,env(safe-area-inset-left,0px));--gutr:max(20px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{line-height:1.5;font-size:16px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;padding-left:var(--gut);padding-right:var(--gutr)}
+.mono{font-family:var(--mono)}
+em{font-style:italic;font-family:var(--display);font-weight:600}
+code{font:500 .88em var(--mono);color:var(--cyan);overflow-wrap:anywhere}
+.pass{color:var(--cyan)}.fail{color:var(--red)}.pend{color:var(--gold)}.dim{color:var(--muted)}
+
+/* HERO: the crystal behind the headline */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;overflow:hidden;background:radial-gradient(120% 90% at 70% 18%,#0a1826 0%,var(--bg) 58%)}
+#crystal{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.hero-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(2,7,12,.78) 0%,rgba(2,7,12,.34) 46%,rgba(2,7,12,0) 70%),radial-gradient(130% 110% at 50% 42%,transparent 50%,rgba(2,6,12,.7) 100%)}
+.hero .wrap{position:relative;z-index:2;width:100%;padding-block:12vh;pointer-events:none}
+.hero .wrap>*{pointer-events:auto}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,9vw,104px);line-height:.98;letter-spacing:-.02em;margin:18px 0 0;text-wrap:balance;max-width:14ch}
+h1 em{color:var(--cyan)}
+.sub{font-size:clamp(16px,2.3vw,21px);color:var(--soft);max-width:46ch;margin:26px 0 0;line-height:1.55}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:38px}
+.btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:13.5px;letter-spacing:.02em;padding:13px 20px;min-height:46px;border-radius:999px;text-decoration:none;transition:.18s ease;white-space:nowrap;cursor:pointer;border:1px solid transparent;background:none;color:var(--ink)}
+.btn.primary{background:var(--cyan);color:#021310;font-weight:700}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px -12px var(--cyan)}
+.btn.ghost{border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.facet{position:absolute;z-index:3;left:var(--gut);bottom:22px;font:500 12px/1.5 var(--mono);color:var(--soft);max-width:min(560px,calc(100vw - 40px));min-height:18px;pointer-events:none}
+.facet b{color:var(--ink);font-weight:500}
+
+/* SECTIONS */
+section{position:relative;z-index:2}
+.pad{padding-block:clamp(72px,11vh,140px)}
+.alt{background:linear-gradient(180deg,var(--bg),#040b14);border-top:1px solid var(--line2)}
+.deep{background:var(--bg2);border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.kline{font-family:var(--mono);font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--cyan);margin:0 0 20px}
+.claim{font-family:var(--display);font-weight:400;font-size:clamp(30px,5.2vw,58px);line-height:1.05;letter-spacing:-.015em;text-wrap:balance;max-width:20ch;margin:0}
+.claim b{font-weight:600}
+.claim em{color:var(--cyan)}
+.lede{color:var(--soft);font-size:clamp(15px,1.9vw,18px);line-height:1.6;max-width:52ch;margin:26px 0 0}
+.lede b{color:var(--ink);font-weight:600}
+
+/* RECEIPTS: the number is the hero */
+/* a receipt's number is sized by its own column (cqi), so a long before→after never pushes a receipt off the page:
+   by default a number of up to 11 characters fits; a row of short numbers (7 or fewer) may be marked .loud */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:64px;border-top:1px solid var(--line);padding-top:48px}
+.stats.loud{--fit:21cqi}
+.stat{min-width:0;container-type:inline-size}
+.stat .n{font-family:var(--mono);font-weight:700;font-size:clamp(30px,4.2vw,56px);font-size:clamp(30px,var(--fit,14.2cqi),76px);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.stat .n .was{color:var(--muted)}.stat .n .arrow{color:var(--cyan-dim);padding:0 .12em}.stat .n .now{color:var(--cyan)}.stat .n .bad{color:var(--red)}.stat .n .wait{color:var(--gold)}
+.stat .lab{color:var(--soft);font-size:14px;margin-top:16px;line-height:1.5;max-width:28ch}
+.stat .lab b{color:var(--ink);font-weight:600}
+.src{display:inline-block;font:500 11px/1 var(--mono);letter-spacing:.06em;color:var(--muted);text-decoration:none;margin-top:10px;border-bottom:1px dotted var(--muted);padding-bottom:2px}
+.src:hover{color:var(--cyan);border-color:var(--cyan)}
+.wins{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:42px}
+.win{border:1px solid var(--line2);border-radius:16px;padding:26px 22px;background:var(--panel)}
+.win .wn{font-family:var(--mono);font-weight:700;font-size:clamp(26px,3.6vw,42px);color:var(--cyan);letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.win .wn .of{color:var(--muted)}
+.win .wl{color:var(--soft);font-size:13px;margin-top:12px;line-height:1.5}
+
+/* CARDS */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.acts.two{grid-template-columns:repeat(2,1fr)}
+.act{position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--panel),#050c15);border:1px solid var(--line2);border-radius:18px;padding:28px 24px 24px;text-decoration:none;transition:.2s ease;overflow:hidden}
+a.act:hover,.act.lift:hover{border-color:var(--cyan);transform:translateY(-4px);box-shadow:0 24px 60px -34px #000}
+.act::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(73,232,200,.10),transparent 60%)}
+.act:hover::before{opacity:1}
+.act .num{font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--muted)}
+.act h3{font-family:var(--display);font-weight:500;font-size:26px;letter-spacing:-.01em;margin:14px 0 0}
+.act p{color:var(--soft);font-size:14.5px;line-height:1.55;margin:10px 0 0;flex:1}
+.act .go{font-family:var(--mono);font-size:12.5px;color:var(--cyan);margin-top:18px;display:inline-flex;gap:7px;align-items:center}
+
+/* THE STACK: one line per layer */
+.stack{margin-top:44px;border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:#040b13}
+.srow{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;border-top:1px solid var(--line2);padding:16px 22px;transition:.16s}
+.srow:first-child{border-top:none}
+.srow:hover{background:#08141f}
+.srow .d{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.12em}
+.srow .nm{display:flex;gap:6px 14px;align-items:baseline;flex-wrap:wrap;min-width:0}
+.srow .nm b{font-family:var(--display);font-weight:500;font-size:19px}
+.srow .nm span{color:var(--soft);font-size:14px;min-width:0;overflow-wrap:anywhere}
+.srow.red .d{color:var(--red)}.srow.gold .d{color:var(--gold)}
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tag.off{color:var(--muted);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.spark{display:block;width:100%;max-width:520px;height:64px;margin:12px 0 0}
+.tag.cy{color:var(--cyan);border:1px solid rgba(73,232,200,.32)}
+.tag.gd{color:var(--gold);border:1px solid rgba(255,207,106,.34);animation:breathe 2.4s ease-in-out infinite}
+.tag.rd{color:var(--red);border:1px solid rgba(255,107,107,.4)}
+/* in a stack row the words are soft; a verdict tag keeps its own colour there, so a failure reads red */
+.srow .nm .tag.off{color:var(--muted)}.srow .nm .tag.cy{color:var(--cyan)}.srow .nm .tag.gd{color:var(--gold)}.srow .nm .tag.rd{color:var(--red)}
+@keyframes breathe{50%{opacity:.55}}
+
+/* THE GLASS: it runs here, on the visitor's own device */
+.glass{margin-top:44px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#07121d,#040b13);padding:26px 24px;box-shadow:0 30px 80px -50px #000,inset 0 1px 0 rgba(255,255,255,.04)}
+.glass h3{font-family:var(--display);font-weight:500;font-size:24px;margin:0 0 6px}
+.glass .hint{color:var(--soft);font-size:14px;margin:0 0 16px;max-width:60ch}
+.glass .out{font:500 13px/1.6 var(--mono);color:var(--soft);margin:14px 0 0;min-height:22px}
+.glass textarea,.glass input,.glass select{font:500 13px/1.5 var(--mono);color:var(--ink);background:rgba(2,7,12,.75);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:100%;min-height:42px}
+.glass textarea{width:100%;min-height:128px}
+.glass label{font:500 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:inline-flex;flex-direction:column;gap:5px}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line2);border-radius:14px;padding:14px 16px;background:rgba(2,7,12,.5);min-width:0}
+.box h4{font:500 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+pre{font:500 12.5px/1.55 var(--mono);color:var(--ink);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.wall svg{width:100%;height:auto;display:block}
+.wall rect{cursor:pointer;transition:opacity .15s}
+.wall rect:hover{opacity:.7}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font:500 11.5px/1.4 var(--mono);color:var(--muted)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* PROOF + THE HONEST EXPANDER */
+.proof{text-align:center}
+.proof .hl{font-family:var(--display);font-style:italic;font-weight:500;font-size:clamp(38px,8vw,88px);line-height:1;letter-spacing:-.02em;margin:0}
+.proof .hl .a{color:var(--muted)}.proof .hl .b{color:var(--cyan)}
+.proof .sub2{color:var(--soft);margin:24px auto 0;max-width:42ch;font-size:16px}
+.links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.plink{font-family:var(--mono);font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--line);padding:11px 18px;border-radius:999px;transition:.18s;min-height:44px;display:inline-flex;align-items:center}
+.plink:hover{border-color:var(--cyan);color:var(--cyan)}
+details.honest{max-width:680px;margin:22px auto 0;border:1px solid var(--line2);border-radius:14px;background:#040b13;text-align:left}
+details.honest:first-of-type{margin-top:52px}
+details.honest summary{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;color:var(--muted);padding:16px 20px;cursor:pointer;list-style:none;min-height:48px}
+details.honest summary::-webkit-details-marker{display:none}
+details.honest summary::before{content:"+ ";color:var(--cyan)}
+details.honest[open] summary::before{content:"– "}
+details.honest .in{padding:0 20px 20px;color:var(--soft);font-size:14px;line-height:1.6}
+details.honest .in p{margin:0 0 10px}
+details.honest .in b{color:var(--ink)}
+details.honest .in a{color:var(--cyan)}
+
+footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-index:2}
+.frow{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-size:22px}
+.taglist{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9;letter-spacing:.02em}
+.taglist span{color:var(--cyan)}
+.fnote{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:14px;letter-spacing:.02em;line-height:1.8}
+.fnote a{color:var(--soft)}
+
+/* MOTION */
+.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@media(max-width:860px){.acts{grid-template-columns:repeat(2,1fr)}.wins{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.stats{grid-template-columns:1fr;gap:40px}.two{grid-template-columns:1fr}.hero-shade{background:linear-gradient(180deg,rgba(2,7,12,.2) 0%,rgba(2,7,12,.82) 62%)}.hero{align-items:flex-end}.hero .wrap{padding-block:9vh}}
+@media(max-width:680px){.acts,.acts.two{grid-template-columns:1fr}.srow{grid-template-columns:48px minmax(0,1fr);padding:14px 16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.tag.gd{animation:none}.btn,.act{transition:none}}
+.tbl{width:100%;border-collapse:collapse;font:500 13.5px/1.5 var(--sans);margin-top:22px}
+.tbl th{text-align:left;font:600 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 10px}
+.tbl td{border-bottom:1px solid var(--line2);padding:9px 10px;color:var(--soft);vertical-align:top}
+.tbl td b{color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto;max-width:100%}
+.b-GREEN{color:var(--cyan)}.b-RED{color:var(--red)}.b-AMBER{color:var(--gold)}
+.pill{display:inline-block;font:600 10.5px/1 var(--mono);letter-spacing:.06em;border-radius:999px;padding:4px 9px;border:1px solid currentColor}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:26px}
+.three .card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:rgba(2,7,12,.5)}
+.three .card h4{margin:0 0 8px;font:600 12px/1 var(--mono);letter-spacing:.1em}
+.three .card p{margin:0;color:var(--soft);font-size:14.5px;line-height:1.55}
+#paste{width:100%;min-height:120px}
+svg.flow{width:100%;height:auto;margin-top:14px}
+svg.flow text{font:500 12px var(--sans);fill:var(--soft)}
+svg.flow .bx{fill:none;stroke:var(--line);stroke-width:1.2}
+svg.flow .hot{stroke:var(--cyan)}
+svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+  <canvas id="crystal" role="img" aria-label="A crystal of 32 faces. Each lit face is one of this build's claims: cyan when it passed, red when it failed, gold while it is still being sealed."></canvas>
+  <div class="hero-shade"></div>
+  <div class="wrap">
+    <p class="eyebrow">AI Native Solutions · The Quantum Map</p>
+    <h1>What a quantum computer would open. <em>Measured.</em></h1>
+    <p class="sub">A future quantum computer breaks one kind of lock: the public-key kind (RSA and every elliptic curve). This map finds every lock our code trusts, sorts each into safe, broken or still to check, and orders the fixes by what can be stolen today.</p>
+    <div class="cta"><a class="btn primary" href="#result">See the map →</a><a class="btn ghost" href="#glass">Scan your own code</a></div>
+  </div>
+  <p class="facet" id="facet" aria-live="polite">Sealing now · the gold faces are its claims</p>
+</header>
+
+<section class="pad" id="result">
+  <div class="wrap">
+    <p class="kline reveal">The result</p>
+    <h2 class="claim reveal">One repository, every service it calls. <b>Each number re-derived in this tab.</b></h2>
+    <p class="lede reveal" id="headline"><span class="tag gd">sealing now</span></p>
+    <div class="stats" id="receipts"><div class="stat"><div class="n"><span class="tag gd">sealing now</span></div><div class="lab">The four numbers appear here once the sealed run is made.</div></div></div>
+  </div>
+</section>
+
+<section class="pad alt" id="what">
+  <div class="wrap">
+    <p class="kline reveal">Start here</p>
+    <h2 class="claim reveal">Three answers. <b>Three questions asked apart.</b></h2>
+    <div class="three reveal">
+      <div class="card"><h4 class="b-GREEN">GREEN · SURVIVES</h4><p>SHA-256 fingerprints, AES-256, and the new post-quantum schemes (ML-KEM, ML-DSA, SLH-DSA). A quantum computer gains little against these.</p></div>
+      <div class="card"><h4 class="b-RED">RED · BROKEN</h4><p>RSA, Diffie-Hellman and every elliptic curve, Ed25519 and X25519 too: modern is not safe. Also SHA-1 and MD5, which are broken already.</p></div>
+      <div class="card"><h4 class="b-AMBER">AMBER · CHECK IT</h4><p>Anything not identified for sure, a key size the code does not show, AES-128 for secrets meant to last, and the one-way seam until it is proven.</p></div>
+    </div>
+    <p class="lede reveal">Each lock is asked three things apart: can it be changed unseen, can it be faked, can it be read. A green answer to one never covers another.</p>
+  </div>
+</section>
+
+<section class="pad" id="first">
+  <div class="wrap">
+    <p class="kline reveal">What to move first</p>
+    <h2 class="claim reveal">Not every red is equal. <b>What can be recorded today comes first.</b></h2>
+    <p class="lede reveal">Someone can record encrypted traffic now and open it once the machine exists. So a secret that must stay secret for years, sent over a lock the machine breaks, is already at risk. The order follows that, not the alphabet.</p>
+    <div class="stack reveal" id="firstThree"><span class="tag gd">sealing now</span></div>
+  </div>
+</section>
+
+<section class="pad alt" id="boundary">
+  <div class="wrap">
+    <p class="kline reveal">The boundary, measured</p>
+    <h2 class="claim reveal">Every service the code calls. <b>One real handshake each.</b></h2>
+    <p class="lede reveal">Our own code is the easy part. The risk sits in the services it talks to. Each one was asked once, on the day, offering the post-quantum mix first. This is what each agreed.</p>
+    <div class="scroll reveal" id="boundaryTable"><span class="tag gd">sealing now</span></div>
+  </div>
+</section>
+
+<section class="pad" id="claims">
+  <div class="wrap">
+    <p class="kline reveal">The claims, written down first</p>
+    <h2 class="claim reveal">The pass marks were sealed <b>before the run.</b></h2>
+    <div class="stack reveal" id="claimStack"><div class="srow gold"><div class="d">Q1</div><div class="nm"><b>The classifier says what the brief says</b><span>every primitive the brief names (RSA, DSA, DH, ECDSA, ECDH, P-256, secp256k1, Ed25519, X25519, SHA-1, MD5 RED; SHA-256/384/512, SHA-3, AES-256, HMAC-SHA256, ML-KEM, ML-DSA, SLH-DSA GREEN; AES-128, the seam, anything unknown AMBER) is ruled as the brief rules it</span><span class="tag gd">sealing now</span></div></div><div class="srow gold"><div class="d">Q2</div><div class="nm"><b>It finds what was planted by someone who never saw it</b><span>on the blind corpus: at least 90% of planted uses found, no planted RED or AMBER use reported as GREEN, and at least 90% of decoy files left clean</span><span class="tag gd">sealing now</span></div></div><div class="srow gold"><div class="d">Q3</div><div class="nm"><b>The boundary is measured, not assumed</b><span>every outside host the scanned repository calls was probed on the day, and every host not reached is AMBER, never GREEN</span><span class="tag gd">sealing now</span></div></div><div class="srow gold"><div class="d">Q4</div><div class="nm"><b>The map is one ledger a browser re-derives</b><span>every row of the map is hashed with the one before, and re-deriving the chain gives the recorded head</span><span class="tag gd">sealing now</span></div></div><div class="srow gold"><div class="d">Q5</div><div class="nm"><b>The headline is worked out, not typed</b><span>the counts and the sentence on the page are what the kernel gives from the rows</span><span class="tag gd">sealing now</span></div></div><div class="srow gold"><div class="d">Q6</div><div class="nm"><b>The seam is settled, not assumed</b><span>the one-way seam is AMBER unless its own sealed run is recorded as passed; it is never GREEN on faith</span><span class="tag gd">sealing now</span></div></div><div class="srow gold"><div class="d">Q7</div><div class="nm"><b>Post-quantum works here, today</b><span>on this machine ML-KEM-768 agrees one secret on both sides, an ML-DSA-65 signature verifies and a changed message does not, and the agility organ refuses a RED gene that has no end date</span><span class="tag gd">sealing now</span></div></div><div class="srow gold"><div class="d">Q8</div><div class="nm"><b>It stands at the gate</b><span>the gate passes this repository&#39;s own code and fails when a RED use is planted in it</span><span class="tag gd">sealing now</span></div></div></div>
+  </div>
+</section>
+
+<section class="pad proof" id="glass">
+  <div class="wrap">
+    <h2 class="hl reveal"><span class="a">Don't trust us.</span><br><span class="b">Check it here.</span></h2>
+    <p class="sub2 reveal">The same gated code that made the map runs in this tab. Nothing you paste leaves it.</p>
+    <div class="glass reveal" style="text-align:left">
+      <h3>Scan your own code</h3>
+      <p class="hint">Paste a file. It is read for locks the way the map was made, and each lock is sorted.</p>
+      <div class="row"><select id="pasteKind" aria-label="What kind of file"><option value="code.js">JavaScript or TypeScript</option><option value="code.py">Python</option><option value="page.html">HTML</option><option value="ci.yml">YAML</option><option value="key.pem">A key or certificate</option></select><button id="scanPaste" class="btn primary" type="button">Scan it</button><button id="tryExample" class="btn ghost" type="button">Try an example</button></div>
+      <textarea id="paste" spellcheck="false" aria-label="Code to scan" placeholder="Paste code here, then press Scan it."></textarea>
+      <p class="out" id="scanOut" aria-live="polite">Nothing scanned yet.</p>
+    </div>
+    <div class="glass reveal" style="text-align:left">
+      <h3>Re-derive the proof</h3>
+      <p class="hint">Rebuild the map's chained record from its rows, and judge every claim again.</p>
+      <div class="row"><button id="ledgerCheck" class="btn primary" type="button">Rebuild the record</button><button id="rejudge" class="btn ghost" type="button">Judge the claims again</button></div>
+      <p class="out" id="rejudgeOut" aria-live="polite">Press a button.</p>
+    </div>
+    <details class="honest reveal"><summary>What this does, and doesn't, claim</summary><div class="in">
+      <p><b>One sealed run is one repository and its services, on one day.</b> A service can change what it agrees tomorrow. The whole estate is the next seal.</p>
+      <p><b>It reads code, not what code does.</b> It cannot see inside a library at run time, or behind a service's door.</p>
+      <p><b>It measures the server's side.</b> A handshake needs both ends. A browser or tool that does not offer the post-quantum mix gets the old one. This machine's tools offer it.</p>
+      <p><b>AES-128 is AMBER by our policy.</b> NIST says it stays secure for decades. We still move long-lived secrets to AES-256.</p>
+      <p><b>The seam is AMBER.</b> It is not a cipher at all, so a quantum computer has nothing to break in it. But its own sealed test has not been run, so we do not call it proven.</p>
+      <p><b>Every number is our own.</b> No outside party has re-run it yet. The code, the seal and the record are public, so anyone can.</p></div></details>
+    <details class="honest reveal"><summary>How it works, step by step</summary><div class="in">
+      <svg class="flow" viewBox="0 0 640 210" role="img" aria-label="Code and services go in; a scanner and a probe find each lock; each lock is sorted and scored; the rows are chained into one record; the record makes the headline; the same check stands at the gate of every build.">
+        <rect class="bx" x="10" y="20" width="120" height="40" rx="8"/><text x="70" y="45" text-anchor="middle">the code</text>
+        <rect class="bx" x="10" y="130" width="120" height="40" rx="8"/><text x="70" y="155" text-anchor="middle">its services</text>
+        <rect class="bx" x="170" y="20" width="120" height="40" rx="8"/><text x="230" y="45" text-anchor="middle">scanner</text>
+        <rect class="bx" x="170" y="130" width="120" height="40" rx="8"/><text x="230" y="155" text-anchor="middle">handshake probe</text>
+        <rect class="bx hot" x="330" y="75" width="120" height="40" rx="8"/><text x="390" y="100" text-anchor="middle">sort and score</text>
+        <rect class="bx" x="490" y="20" width="140" height="40" rx="8"/><text x="560" y="45" text-anchor="middle">chained record</text>
+        <rect class="bx" x="490" y="130" width="140" height="40" rx="8"/><text x="560" y="155" text-anchor="middle">gate on each build</text>
+        <line x1="130" y1="40" x2="170" y2="40"/><line x1="130" y1="150" x2="170" y2="150"/><path d="M290 40 L330 90"/><path d="M290 150 L330 100"/><path d="M450 90 L490 40"/><path d="M450 100 L490 150"/>
+      </svg>
+      <p><b>1 · Find each lock.</b> The scanner reads every code file for crypto calls: hashes, ciphers, key pairs, signatures, key files. It reads calls, not words, so "we moved off RSA" in a comment is not a lock.</p>
+      <p><b>2 · Ask each service.</b> Every outside address the code calls is sent one real handshake that offers the post-quantum mix first. What comes back is recorded.</p>
+      <p><b>3 · Sort and score.</b> Each lock gets GREEN, RED or AMBER, on each of the three questions. A red lock that guards a secret sent today is scored by how many years that secret must last.</p>
+      <p><b>4 · Chain the record.</b> Each row is fingerprinted together with the one before it. Change any row and every later fingerprint changes.</p>
+      <p><b>5 · Stand at the gate.</b> The same check runs on every build. A new red lock fails the build unless someone writes down why it may stay.</p></div></details>
+    <details class="honest reveal"><summary>The blueprint, part by part</summary><div class="in">
+      <p><b>The table.</b> One ruling for each of 70 kinds of lock, with the reason and the fix. Anything it does not know is AMBER, never GREEN.</p>
+      <p><b>The scanner.</b> Reads JavaScript, TypeScript, Python, Go, Rust, HTML, YAML, key files and lock files. It names the call it found, never the rest of the line, so a scan cannot leak a secret.</p>
+      <p><b>The probe.</b> One handshake per service, using OpenSSL 3.5, which knows the post-quantum mix.</p>
+      <p><b>The scorer.</b> Years of secrecy for each kind of data, fixed before any scan: legal and medical 25, financial 10, a key that never expires 2.</p>
+      <p><b>The record.</b> A chain of SHA-256 fingerprints, one per row, that this page rebuilds.</p>
+      <p><b>The swap organ.</b> Every lock is named in one place, so moving from a broken one to a safe one is one change. It refuses a broken lock unless someone dates its exit, before 2030.</p>
+      <p><b>The gate.</b> Fails a build on a new red lock, unless it is written down with a reason.</p></div></details>
+    <details class="honest reveal"><summary>For your firm: what it does, and how you would use it</summary><div class="in">
+      <p><b>What it does.</b> It tells you, with proof, which of your systems a quantum computer would open, and which to fix first.</p>
+      <p><b>For the boss.</b> A clear answer to "are we ready?", backed by a record anyone can check, not a slide.</p>
+      <p><b>For the money person.</b> Fix the few things that matter first. Most of what you run is already safe, and the map shows which.</p>
+      <p><b>For the tech and security lead.</b> A row for every lock, the line it sits on, and what to move it to. It runs on your own machines; your code never leaves them.</p>
+      <p><b>For the teams.</b> The gate stops a new broken lock at the door, so the problem does not grow back.</p>
+      <p><b>How you start.</b> One repository and the services it calls, as here. Then the next. Supplied by AI Native Solutions; support is agreed with each customer, in their own agreement.</p>
+      <p><b>The rules it follows.</b> NIST's own schedule: the old public-key locks are retired after 2030 and banned after 2035. The new ones are NIST's FIPS 203, 204 and 205.</p>
+      <p><b>What can go wrong.</b> It can miss a lock it was never taught, and it cannot see inside a service. So it says what it read, and keeps the unknown in AMBER.</p></div></details>
+    <details class="honest reveal"><summary>The words, in plain English</summary><div class="in">
+      <p><b>Public-key lock.</b> A lock with a public half anyone can use and a private half only you hold. RSA and the elliptic curves are this kind. A quantum computer can work out the private half.</p>
+      <p><b>ML-KEM, ML-DSA, SLH-DSA.</b> The new public-key locks NIST published in 2024, built so a quantum computer cannot work them out.</p>
+      <p><b>Handshake.</b> The first moments of a secure connection, when both ends agree a secret key. If that agreement uses an old lock, a recording of it can be opened later.</p>
+      <p><b>Fingerprint.</b> A short code worked out from data (SHA-256 here). Change one letter of the data and the fingerprint changes.</p></div></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap frow">
+    <div><div class="brand">The Quantum Map</div><div class="fnote">Built by Kar · MIT licence (holder Simon Gant) · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.<br>Sources: NIST FIPS 203, 204, 205; NIST IR 8547 (final, 2026); RFC 10024; RFC 6151. Checked 5 December 2026.</div></div>
+    <div class="taglist"><span>›</span> <a href="https://github.com/sjgant80-hub/quantum-exposure">The code, the seal and the record</a><br><span>›</span> <a href="data/sources.json">The primary sources</a><br><span>›</span> <a href="CLAIMS.md">The claims</a></div>
+  </div>
+</footer>
+<script type="module">
+// vendor/house/crystal.js, inlined byte for byte (imports read the scopes above; export removed)
+const CRYSTAL = (() => {
+// crystal.js — the house hero: a living crystal, drawn by one fragment shader. No library is fetched.
+//
+// It is a real solid, not a picture of one: a 32-faced gem (an icosahedron cut by a dodecahedron) that every pixel's
+// ray is intersected with exactly. Light is bent into the body, carried through it, turned back where it cannot leave
+// and bent out again, once for each of three colours, so the facets split light the way glass does. The body absorbs
+// as it carries; its edges burn; a slow lattice of light moves inside it.
+//
+// And it is bound to data. Each of the 32 faces holds a state the page gives it: dark, proven (cyan), sealing (gold,
+// breathing) or failed (red, kept). A page lights a face only for a receipt it has re-derived, so the crystal is the
+// record, not decoration. A face can be pointed at and pressed: the page is told which one.
+//
+//   mount(canvas, options) → { setFaces, setEnergy, setCentre, onHover, onPick, redraw, destroy, FACES }   or null
+// It decides nothing. With no WebGL the canvas is left as it is (the page's own background shows) and null is returned.
+
+const FACES = 32;
+const STATE = { dark: 0, proven: 1, sealing: 2, failed: 3 };
+const PHI = (1 + Math.sqrt(5)) / 2;
+const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+// ten icosahedron normals, then six dodecahedron normals; each stands for a pair of opposite faces (i and i + 16)
+const NORMALS = [[1, 1, 1], [-1, 1, 1], [1, -1, 1], [1, 1, -1], [0, 1, PHI + 1], [0, -1, PHI + 1], [PHI + 1, 0, 1], [-PHI - 1, 0, 1], [1, PHI + 1, 0], [-1, PHI + 1, 0], [0, PHI, 1], [0, -PHI, 1], [1, 0, PHI], [-1, 0, PHI], [PHI, 1, 0], [-PHI, 1, 0]].map(unit);
+const R_ICOSA = 1.2, R_CUT = 1.37, CAMERA = 5.2, FOV = 0.8284;
+
+const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const FRAG = `
+precision highp float;
+uniform vec2 uRes; uniform float uTime; uniform mat3 uRot; uniform mat3 uInv; uniform vec3 uCen;
+uniform vec3 uN[16]; uniform float uR[16]; uniform float uState[32]; uniform float uEnergy; uniform float uHot;
+const vec3 CYAN = vec3(0.286, 0.910, 0.784); const vec3 GOLD = vec3(1.0, 0.812, 0.416); const vec3 RED = vec3(1.0, 0.42, 0.42);
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+vec3 tint(float s){ return s < 0.5 ? vec3(0.0) : s < 1.5 ? CYAN : s < 2.5 ? GOLD : RED; }
+// the solid: sixteen pairs of planes. Where a ray enters and leaves, through which faces, and how near an edge.
+bool solid(vec3 ro, vec3 rd, out float tN, out float tF, out vec3 nN, out vec3 nF, out float sN, out float sF, out float eN, out float eF, out float iN){
+  tN = -1e9; tF = 1e9; float tN2 = -1e9; float tF2 = 1e9; nN = vec3(0.0); nF = vec3(0.0); sN = 0.0; sF = 0.0; iN = -1.0;
+  for (int i = 0; i < 16; i++){
+    vec3 n = uN[i]; float dn = dot(rd, n); dn = abs(dn) < 1e-5 ? 1e-5 : dn; float po = dot(ro, n);
+    float tp = (uR[i] - po) / dn; float tm = (-uR[i] - po) / dn;
+    float ta; float tb; vec3 na; vec3 nb; float sa; float sb; float ia;
+    if (dn < 0.0) { ta = tp; na = n; sa = uState[i]; ia = float(i); tb = tm; nb = -n; sb = uState[i + 16]; }
+    else { ta = tm; na = -n; sa = uState[i + 16]; ia = float(i) + 16.0; tb = tp; nb = n; sb = uState[i]; }
+    if (ta > tN) { tN2 = tN; tN = ta; nN = na; sN = sa; iN = ia; } else if (ta > tN2) { tN2 = ta; }
+    if (tb < tF) { tF2 = tF; tF = tb; nF = nb; sF = sb; } else if (tb < tF2) { tF2 = tb; }
+  }
+  eN = tN - tN2; eF = tF2 - tF;
+  return tN < tF && tF > 0.0;
+}
+// what the crystal reflects and bends: a dark sea, three lamps, a horizon, slow bars of light
+vec3 world(vec3 d){
+  vec3 c = mix(vec3(0.0006, 0.003, 0.006), vec3(0.006, 0.028, 0.042), pow(clamp(d.y * 0.5 + 0.5, 0.0, 1.0), 1.5));
+  c += CYAN * 2.2 * pow(max(dot(d, normalize(vec3(0.6, 0.7, 0.4))), 0.0), 26.0);
+  c += vec3(0.6, 0.8, 1.0) * 1.3 * pow(max(dot(d, normalize(vec3(-0.7, 0.3, 0.5))), 0.0), 60.0);
+  c += GOLD * 0.55 * pow(max(dot(d, normalize(vec3(0.1, -0.8, 0.5))), 0.0), 28.0);
+  c += vec3(0.15, 0.5, 0.45) * exp(-abs(d.y) * 14.0) * 0.12;
+  float bars = smoothstep(0.9, 1.0, sin(d.x * 9.0 + d.z * 5.0 + uTime * 0.07) * 0.5 + 0.5);
+  return c + vec3(0.5, 0.9, 0.85) * bars * 0.22 * smoothstep(-0.2, 0.6, d.y);
+}
+// one colour of light through the body: bent in, carried, turned back once if it cannot leave, bent out
+vec3 through(vec3 p, vec3 rd, vec3 n, float ior, out float path, out float sX, out float eX){
+  vec3 d = refract(rd, n, 1.0 / ior); vec3 o = p - n * 0.003; vec3 leave = d; path = 0.0; sX = 0.0; eX = 1.0;
+  for (int b = 0; b < 2; b++){
+    float tN; float tF; vec3 nN; vec3 nF; float sN; float sF; float eN; float eF; float iN;
+    solid(o, d, tN, tF, nN, nF, sN, sF, eN, eF, iN);
+    path += max(tF, 0.0);
+    if (b == 0) { sX = sF; eX = eF; }
+    vec3 r = refract(d, -nF, ior);
+    if (dot(r, r) > 0.0) { leave = r; break; }
+    vec3 q = o + d * tF; d = reflect(d, -nF); o = q - nF * 0.003; leave = d;
+  }
+  return leave;
+}
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+  vec3 ro = vec3(0.0, 0.0, ${CAMERA.toFixed(1)}); vec3 rd = normalize(vec3(uv * ${FOV.toFixed(4)}, -1.0));
+  // the room: depth, a breath of light round the crystal, three drifts of dust
+  vec3 col = mix(vec3(0.0002, 0.0008, 0.0016), vec3(0.0016, 0.0042, 0.0085), exp(-length(uv - vec2(0.36, 0.3)) * 1.9));
+  float near = length(cross(rd, uCen - ro));
+  col += CYAN * 0.010 * uEnergy * exp(-near * near * 0.42);
+  for (int k = 0; k < 3; k++){
+    float sc = 14.0 + float(k) * 11.0; vec2 g = uv * sc + vec2(uTime * 0.010 * float(k + 1), uTime * 0.006);
+    vec2 id = floor(g); vec2 f = fract(g) - 0.5; float h = hash(id + float(k) * 17.0);
+    vec2 o = vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5; float tw = 0.5 + 0.5 * sin(uTime * (0.6 + h * 2.0) + h * 40.0);
+    col += vec3(0.56, 0.91, 0.85) * smoothstep(0.045, 0.0, length(f - o * 0.7)) * step(0.9, h) * tw * (0.22 - 0.05 * float(k));
+  }
+  vec3 lo = uInv * (ro - uCen); vec3 ld = uInv * rd;
+  float tN; float tF; vec3 nN; vec3 nF; float sN; float sF; float eN; float eF; float iN;
+  if (solid(lo, ld, tN, tF, nN, nF, sN, sF, eN, eF, iN) && tN > 0.0){
+    vec3 p = lo + ld * tN; float facing = max(dot(-ld, nN), 0.0); float fres = pow(1.0 - facing, 3.0);
+    float pa; float sa; float ea; float pathG; float sX; float eX;
+    vec3 dr = through(p, ld, nN, 1.41, pa, sa, ea);
+    vec3 dg = through(p, ld, nN, 1.45, pathG, sX, eX);
+    vec3 db = through(p, ld, nN, 1.50, pa, sa, ea);
+    vec3 bent = vec3(world(uRot * dr).r, world(uRot * dg).g, world(uRot * db).b);
+    vec3 body = exp(-pathG * vec3(1.5, 0.38, 0.52) * 0.8);
+    vec3 c = mix(bent * body, world(uRot * reflect(ld, nN)), 0.06 + 0.9 * fres);
+    vec3 cN = tint(sN); vec3 cX = tint(sX);
+    float breath = (sN > 1.5 && sN < 2.5) ? 0.6 + 0.4 * sin(uTime * 1.8 + iN) : 1.0;
+    c += cN * (0.012 + 0.10 * fres) * breath * uEnergy;                 // a lit face glows from within
+    c += cX * 0.03 * body.g * uEnergy;                                  // the far side, seen through the body
+    float edge = exp(-eN * 90.0) + 0.35 * exp(-eX * 60.0) * body.g;      // edges burn
+    c += mix(vec3(0.16, 0.55, 0.48), cN, step(0.5, sN)) * edge * (0.35 + 0.45 * uEnergy);
+    vec3 mid = p + refract(ld, nN, 1.0 / 1.45) * pathG * 0.5;           // the lattice of light inside
+    c += CYAN * pow(noise(mid * 3.2 + vec3(0.0, uTime * 0.12, uTime * 0.05)), 3.0) * 0.05 * uEnergy;
+    c += vec3(0.5, 0.9, 0.85) * (1.0 - step(0.5, abs(iN - uHot))) * 0.07;         // the face under the pointer
+    col = c;
+  }
+  col *= 1.0 - 0.5 * pow(length(uv * vec2(0.75, 1.0)), 2.2);
+  col = 1.0 - exp(-col * 2.4);
+  col = pow(col, vec3(0.4545)); col = mix(col, col * col * (3.0 - 2.0 * col), 0.65) + (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.014;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const mul = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+// rot(yaw, pitch) → the turn of the crystal as a column-major 3×3, and its inverse (its transpose)
+function rot(yaw, pitch) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch);
+  const m = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+  return { m, inv: [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]] };
+}
+// faceAt(u, v, aspect, turn, centre, cut) → the face (0…31) a ray through that point of the screen enters by, or -1.
+// u, v run 0…1 from the top left. The same sum the shader does, so the page and the picture agree on which face it is.
+function faceAt(u, v, aspect, turn, centre, cut) {
+  const x = (u - 0.5) * aspect * FOV, y = (0.5 - v) * FOV, l = Math.hypot(x, y, 1);
+  const rd = mul(turn.inv, [x / l, y / l, -1 / l]), ro = mul(turn.inv, [-centre[0], -centre[1], CAMERA - centre[2]]);
+  let tN = -1e9, tF = 1e9, face = -1;
+  for (let i = 0; i < 16; i++) {
+    const n = NORMALS[i], r = i < 10 ? R_ICOSA : cut;
+    let dn = rd[0] * n[0] + rd[1] * n[1] + rd[2] * n[2]; if (Math.abs(dn) < 1e-5) dn = 1e-5;
+    const po = ro[0] * n[0] + ro[1] * n[1] + ro[2] * n[2], tp = (r - po) / dn, tm = (-r - po) / dn;
+    const ta = dn < 0 ? tp : tm, tb = dn < 0 ? tm : tp;
+    if (ta > tN) { tN = ta; face = dn < 0 ? i : i + 16; }
+    if (tb < tF) tF = tb;
+  }
+  return tN < tF && tN > 0 ? face : -1;
+}
+
+function mount(canvas, options) {
+  const opt = options || {};
+  let gl = null;
+  try { gl = canvas && canvas.getContext ? canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }) : null; } catch { gl = null; }
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+  const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);
+  if (!vs || !fs) return null;
+  const prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  const U = (n) => gl.getUniformLocation(prog, n);
+  const u = { res: U('uRes'), time: U('uTime'), rot: U('uRot'), inv: U('uInv'), cen: U('uCen'), n: U('uN[0]'), r: U('uR[0]'), state: U('uState[0]'), energy: U('uEnergy'), hot: U('uHot') };
+  gl.uniform3fv(u.n, new Float32Array(NORMALS.flat()));
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = { faces: new Float32Array(FACES), energy: opt.energy ?? 0.8, target: opt.energy ?? 0.8, centre: [0, 0, 0], yaw: 0.5, pitch: 0.18, vy: 0, vp: 0, drag: null, hot: -1, scale: 1, ms: 16, t: 0, last: 0, seen: true, raf: 0, dead: false, hover: null, pick: null, turn: rot(0.5, 0.18), cut: R_CUT };
+  const size = () => {
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, d = Math.min(1.5, globalThis.devicePixelRatio || 1) * S.scale;
+    const W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d));
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    S.centre = typeof opt.centre === 'function' ? opt.centre(w, h) : [w > 820 ? 1.25 : 0, w > 820 ? 0 : 0.55, 0];
+  };
+  const draw = () => {
+    size();
+    S.turn = rot(S.yaw, S.pitch);
+    S.cut = R_CUT + 0.07 * Math.sin(S.t * 0.35);                        // the cut faces open and close: it breathes
+    const r = new Float32Array(16); for (let i = 0; i < 16; i++) r[i] = i < 10 ? R_ICOSA : S.cut;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(u.res, canvas.width, canvas.height); gl.uniform1f(u.time, S.t); gl.uniformMatrix3fv(u.rot, false, new Float32Array(S.turn.m)); gl.uniformMatrix3fv(u.inv, false, new Float32Array(S.turn.inv));
+    gl.uniform3f(u.cen, S.centre[0], S.centre[1], S.centre[2]); gl.uniform1fv(u.r, r); gl.uniform1fv(u.state, S.faces); gl.uniform1f(u.energy, S.energy); gl.uniform1f(u.hot, S.hot);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const frame = (now) => {
+    if (S.dead) return;
+    S.raf = requestAnimationFrame(frame);
+    if (!S.seen || (typeof document !== 'undefined' && document.hidden)) { S.last = now; return; }
+    const dt = Math.min(0.05, (now - (S.last || now)) / 1000); S.last = now;
+    S.ms += ((dt * 1000) - S.ms) * 0.08;
+    if (S.ms > 30 && S.scale > 0.45) S.scale *= 0.92; else if (S.ms < 14 && S.scale < 1) S.scale = Math.min(1, S.scale * 1.03);
+    if (!still) { S.t += dt; if (!S.drag) { S.yaw += dt * 0.16 + S.vy; S.pitch += (0.18 + 0.12 * Math.sin(S.t * 0.22) - S.pitch) * 0.02 + S.vp; S.vy *= 0.94; S.vp *= 0.94; } }
+    S.energy += (S.target - S.energy) * 0.04;
+    draw();
+  };
+  const where = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, b.width / b.height]; };
+  const face = (e) => { const [x, y, asp] = where(e); return faceAt(x, y, asp, S.turn, S.centre, S.cut); };
+  const down = (e) => { S.drag = { x: e.clientX, y: e.clientY, moved: 0 }; };
+  const move = (e) => {
+    if (S.drag) { const dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y; S.drag.x = e.clientX; S.drag.y = e.clientY; S.drag.moved += Math.abs(dx) + Math.abs(dy); S.yaw += dx * 0.006; S.pitch = Math.max(-1.2, Math.min(1.2, S.pitch + dy * 0.006)); S.vy = dx * 0.0006; S.vp = 0; if (still) draw(); return; }
+    const f = face(e); if (f !== S.hot) { S.hot = f; canvas.style.cursor = f >= 0 ? 'pointer' : 'grab'; if (S.hover) S.hover(f, e); if (still) draw(); }
+  };
+  const up = (e) => { const d = S.drag; S.drag = null; if (d && d.moved < 6 && S.pick) { const f = face(e); if (f >= 0) S.pick(f, e); } };
+  const leave = () => { S.drag = null; if (S.hot !== -1) { S.hot = -1; if (S.hover) S.hover(-1, null); if (still) draw(); } };
+  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointerleave', leave);
+  canvas.style.cursor = 'grab'; canvas.style.touchAction = 'pan-y';
+  let io = null;
+  if (typeof IntersectionObserver === 'function') { io = new IntersectionObserver((es) => { for (const e of es) S.seen = e.isIntersecting; }); io.observe(canvas); }
+  const onSize = () => { if (still) draw(); };
+  if (typeof addEventListener === 'function') addEventListener('resize', onSize);
+  draw();
+  S.raf = requestAnimationFrame(frame);
+  return {
+    FACES,
+    setFaces(states) { for (let i = 0; i < FACES; i++) S.faces[i] = Number(states && states[i]) || 0; if (still) draw(); },
+    setEnergy(x) { S.target = Math.max(0, Math.min(1.4, Number(x) || 0)); },
+    setCentre(fn) { opt.centre = fn; if (still) draw(); },
+    onHover(fn) { S.hover = fn; }, onPick(fn) { S.pick = fn; },
+    redraw: draw,
+    destroy() { S.dead = true; cancelAnimationFrame(S.raf); if (io) io.disconnect(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointerleave', leave); if (typeof removeEventListener === 'function') removeEventListener('resize', onSize); },
+  };
+}
+return { FACES, STATE, NORMALS, rot, faceAt, mount };
+})();
+
+// vendor/house/house.js, inlined byte for byte (imports read the scopes above; export removed)
+const HOUSE = (() => {
+// house.js — the kit's motion: what makes a house page feel alive without saying anything untrue.
+//   reveal(root)          sections rise into place as they are reached
+//   light(root)           a soft light follows the pointer across cards
+//   count(el, text)       a receipt's number runs up to its value when first seen; the value written is exactly `text`
+//   bindScroll(crystal)   the crystal's light answers the scroll: brightest at the top, quieter as the page is read
+// Each is safe to call with nothing to act on, and does nothing where motion is not wanted.
+const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function reveal(root) {
+  const els = root && root.querySelectorAll ? [...root.querySelectorAll('.reveal')] : [];
+  if (typeof IntersectionObserver !== 'function' || still()) return;                 // nothing is hidden, so nothing needs showing
+  if (root.documentElement && root.documentElement.classList) root.documentElement.classList.add('js');   // only now may .reveal start hidden
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { threshold: 0.14 });
+  for (const el of els) io.observe(el);
+}
+
+function light(root) {
+  if (!root || !root.addEventListener || still()) return;
+  root.addEventListener('pointermove', (e) => {
+    const card = e.target && e.target.closest ? e.target.closest('.act') : null;
+    if (!card) return;
+    const b = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - b.left}px`); card.style.setProperty('--my', `${e.clientY - b.top}px`);
+  });
+}
+
+// count(el, text): text is the final, true text of the number (for example "31.6%"). Only its digits move, and only
+// on the way in: when it stops, the element holds exactly `text`.
+function count(el, text) {
+  const final = String(text), m = final.match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/);
+  if (!el || !m || still() || typeof requestAnimationFrame !== 'function' || typeof IntersectionObserver !== 'function') { if (el) el.textContent = final; return; }
+  const to = Number(m[2]), places = (m[2].split('.')[1] || '').length;
+  el.textContent = final;
+  const io = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    const t0 = performance.now(), run = (now) => { const k = Math.min(1, (now - t0) / 900), ease = 1 - (1 - k) ** 3; el.textContent = k < 1 ? `${m[1]}${(to * ease).toFixed(places)}${m[3]}` : final; if (k < 1) requestAnimationFrame(run); };
+    requestAnimationFrame(run);
+  }, { threshold: 0.4 });
+  io.observe(el);
+}
+
+function bindScroll(crystal, base) {
+  if (!crystal || typeof addEventListener !== 'function') return;
+  const top = base ?? 1, set = () => crystal.setEnergy(top * Math.max(0.35, 1 - (globalThis.scrollY || 0) / ((globalThis.innerHeight || 800) * 1.2)));
+  addEventListener('scroll', set, { passive: true }); set();
+}
+return { reveal, light, count, bindScroll };
+})();
+
+// src/primitives.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const PRIMITIVES = (() => {
+// primitives.mjs — what a quantum computer breaks, and what it does not. One table, one ruling per primitive.
+//
+// A quantum computer breaks ONE thing: public-key cryptography built on factoring or the discrete logarithm (Shor's
+// algorithm). That is RSA, DSA, Diffie-Hellman and every elliptic curve, Ed25519 and X25519 included: modern is not
+// post-quantum. Hashes, AES and secrets that never leave are not broken (Grover's algorithm gives little real advantage
+// against AES, NIST says). So every primitive is one of three:
+//   RED    rests on what Shor breaks, or is already broken without any quantum computer (SHA-1, MD5, DES, RC4)
+//   GREEN  survives: hashes from SHA-256 up, AES-256, HMAC with a strong hash, password hashing, ML-KEM, ML-DSA,
+//          SLH-DSA, a TLS handshake that mixes in ML-KEM
+//   AMBER  verify before trusting: AES-128 (secure per NIST; held back by policy for secrets meant to last), a size the
+//          code does not show, anything not
+//          positively identified, a private key committed to a repository, the one-way seam
+//   classify(id) → { id, bucket, family, why, migrate }      an id it does not know is AMBER, never GREEN
+//   BUCKETS, AXES, PRIMITIVES (frozen)
+// Pure, frozen, and total: nothing here throws.
+
+const f = Object.freeze;
+const BUCKETS = f(['GREEN', 'AMBER', 'RED']);
+// integrity: is it tamper-evident · identity: who signed, who is talking · confidentiality: is it secret
+const AXES = f(['integrity', 'identity', 'confidentiality']);
+
+const KEX = 'ML-KEM-768 (in TLS: the X25519MLKEM768 hybrid)';
+const SIG = 'ML-DSA-65, or SLH-DSA where a signature must outlive every assumption';
+const shor = (why, migrate) => ({ bucket: 'RED', family: 'shor', why, migrate });
+const broken = (why, migrate) => ({ bucket: 'RED', family: 'classical', why, migrate });
+const safe = (why, family = 'symmetric-or-hash') => ({ bucket: 'GREEN', family, why, migrate: null });
+const check = (why, migrate) => ({ bucket: 'AMBER', family: 'verify', why, migrate });
+
+const PRIMITIVES = f(Object.fromEntries(Object.entries({
+  rsa: shor('factoring: Shor breaks it', SIG + ' for signatures; ' + KEX + ' for encryption'),
+  'rsa-oaep': shor('RSA encryption: Shor breaks it, and what it locked can be read later', KEX),
+  'rsa-pss': shor('RSA signature: Shor breaks it', SIG),
+  'rsa-pkcs1': shor('RSA signature or encryption: Shor breaks it', SIG + ' / ' + KEX),
+  dsa: shor('discrete logarithm: Shor breaks it', SIG),
+  dh: shor('finite-field Diffie-Hellman: Shor breaks it, and recorded sessions can be read later', KEX),
+  ecdh: shor('elliptic-curve key exchange: Shor breaks it, and recorded sessions can be read later', KEX),
+  ecdsa: shor('elliptic-curve signature: Shor breaks it', SIG),
+  'p-256': shor('NIST curve P-256: Shor breaks every elliptic curve', SIG + ' / ' + KEX),
+  'p-384': shor('NIST curve P-384: Shor breaks every elliptic curve', SIG + ' / ' + KEX),
+  'p-521': shor('NIST curve P-521: Shor breaks every elliptic curve', SIG + ' / ' + KEX),
+  secp256k1: shor('the Bitcoin curve: Shor breaks every elliptic curve', SIG),
+  ed25519: shor('Ed25519 is a discrete-log signature: modern, and Shor still breaks it', SIG),
+  ed448: shor('Ed448 is a discrete-log signature: Shor breaks it', SIG),
+  x25519: shor('X25519 is a discrete-log key exchange: modern, and Shor still breaks it', KEX),
+  x448: shor('X448 is a discrete-log key exchange: Shor breaks it', KEX),
+  'bls12-381': shor('a pairing curve (BLS signatures): Shor breaks it', SIG),
+  pgp: shor('PGP keys are RSA or elliptic-curve: Shor breaks them', SIG + ' / ' + KEX),
+  'x509-classic': shor('a certificate signed with RSA or ECDSA: Shor breaks the signature', SIG),
+  'jwt-rs': shor('a JWT signed RS256/RS384/RS512: RSA, Shor breaks it', SIG + ', or HS256 with a strong shared key'),
+  'jwt-es': shor('a JWT signed ES256/ES384: ECDSA, Shor breaks it', SIG + ', or HS256 with a strong shared key'),
+  'jwt-ps': shor('a JWT signed PS256: RSA-PSS, Shor breaks it', SIG + ', or HS256 with a strong shared key'),
+  'jwt-eddsa': shor('a JWT signed EdDSA: Ed25519, Shor breaks it', SIG + ', or HS256 with a strong shared key'),
+  'ssh-rsa': shor('an RSA SSH key: Shor breaks it', 'an SSH key with a post-quantum key exchange (sntrup761 or mlkem768 hybrid)'),
+  'ssh-ed25519': shor('an Ed25519 SSH key: Shor breaks it', 'an SSH key with a post-quantum key exchange (sntrup761 or mlkem768 hybrid)'),
+  'ssh-ecdsa': shor('an ECDSA SSH key: Shor breaks it', 'an SSH key with a post-quantum key exchange (sntrup761 or mlkem768 hybrid)'),
+  'tls-classic': shor('a TLS handshake on X25519, P-256 or RSA alone: recorded today, readable once Shor runs', 'a TLS stack and server that agree on X25519MLKEM768'),
+  'dtls-webrtc': shor('WebRTC agrees its keys with elliptic-curve DTLS: recorded calls can be read later', KEX + ' around the media keys, when browsers offer it'),
+  'nacl-box': shor('NaCl box is X25519 key exchange: Shor breaks it', KEX),
+  'nacl-sign': shor('NaCl sign is Ed25519: Shor breaks it', SIG),
+  sha1: broken('SHA-1: collisions are already practical (2017), no quantum computer needed', 'SHA-256 or SHA-3'),
+  md5: broken('MD5: broken for decades, no quantum computer needed', 'SHA-256 or SHA-3'),
+  des: broken('DES: a 56-bit key, broken by brute force today', 'AES-256'),
+  '3des': broken('3DES: retired, 64-bit blocks', 'AES-256'),
+  rc4: broken('RC4: broken, biased output', 'AES-256-GCM or ChaCha20-Poly1305'),
+  'git-sha1': broken('git names commits by SHA-1 (hardened with collision detection); a commit id is not a strong seal', 'seal on SHA-256 of the content (as SEAL.json does); git\'s SHA-256 object format when the host supports it'),
+  'sha-256': safe('SHA-256: Grover leaves about 128 bits, which is safe'),
+  'sha-384': safe('SHA-384: safe'),
+  'sha-512': safe('SHA-512: safe'),
+  sha3: safe('SHA-3: safe'),
+  blake2: safe('BLAKE2: safe'),
+  blake3: safe('BLAKE3: safe'),
+  'aes-256': safe('AES-256: Grover leaves about 128 bits, which is safe'),
+  'aes-192': safe('AES-192: NIST rates it security category 3, safe'),
+  'chacha20-poly1305': safe('ChaCha20-Poly1305 with a 256-bit key: safe'),
+  'xsalsa20-poly1305': safe('XSalsa20-Poly1305 (NaCl secretbox) with a 256-bit key: safe'),
+  'hmac-sha256': safe('HMAC-SHA256 with a strong key: safe'),
+  'hmac-sha384': safe('HMAC-SHA384: safe'),
+  'hmac-sha512': safe('HMAC-SHA512: safe'),
+  'hkdf-sha256': safe('HKDF-SHA256: safe'),
+  'pbkdf2-sha256': safe('PBKDF2-SHA256: safe against quantum; only as strong as the password'),
+  scrypt: safe('scrypt: safe against quantum; only as strong as the password'),
+  argon2: safe('Argon2: safe against quantum; only as strong as the password'),
+  bcrypt: safe('bcrypt: safe against quantum; only as strong as the password'),
+  'sri-sha256': safe('a subresource integrity hash (SHA-256): the file is checked by its hash'),
+  'sri-sha384': safe('a subresource integrity hash (SHA-384): the file is checked by its hash'),
+  'sri-sha512': safe('a subresource integrity hash (SHA-512): the file is checked by its hash'),
+  'jwt-hs': safe('a JWT signed HS256 (HMAC): a shared key, nothing Shor breaks; only as strong as the key'),
+  'ml-kem': safe('ML-KEM (FIPS 203): built to survive a quantum computer', 'post-quantum'),
+  'ml-dsa': safe('ML-DSA (FIPS 204): built to survive a quantum computer', 'post-quantum'),
+  'slh-dsa': safe('SLH-DSA (FIPS 205): hash-based, built to survive a quantum computer', 'post-quantum'),
+  'tls-pq-hybrid': safe('a TLS handshake on X25519MLKEM768: a recorded session stays secret unless both halves fall', 'post-quantum'),
+  'aes-128': check('AES-128: NIST says it stays secure for decades (Grover gives little real advantage); held AMBER by policy, so secrets meant to last move to AES-256', 'AES-256'),
+  'hmac-md5': check('HMAC-MD5 is not practically broken as a MAC (RFC 6151), but it carries MD5: retire it', 'HMAC-SHA256'),
+  'aes-unknown': check('AES, but the key length is not shown where it is used: verify it is 256', 'AES-256, stated where the key is made'),
+  'hmac-sha1': check('HMAC-SHA1 is not broken as a MAC, but it carries SHA-1: retire it', 'HMAC-SHA256'),
+  'pbkdf2-sha1': check('PBKDF2 over SHA-1: not broken as a KDF, but move to SHA-256', 'PBKDF2-SHA256'),
+  'private-key-file': check('a private key is committed to a repository: whatever it is, it is no longer private', 'revoke it, remove it from the history, and keep keys outside every repository'),
+  seam: check('the one-way seam: zero bits leave by construction, so no hardness assumption is involved (information-theoretic in kind); that it holds end to end is not proven until its sealed run passes', 'run the seam\'s sealed test (the planted leaks); GREEN when it passes'),
+  unknown: check('not positively identified: verify what it is before trusting it', 'name the primitive'),
+}).map(([id, v]) => [id, f({ id, ...v })])));
+
+/** classify(id) → the ruling for a primitive id. An id not in the table is AMBER: unknown is never safe. */
+function classify(id) {
+  return typeof id === 'string' && Object.hasOwn(PRIMITIVES, id) ? PRIMITIVES[id] : f({ ...PRIMITIVES.unknown, id: typeof id === 'string' ? id.slice(0, 80) : 'unknown' });
+}
+return { BUCKETS, AXES, PRIMITIVES, classify };
+})();
+
+// src/boundary.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const BOUNDARY = (() => {
+// boundary.mjs — the dependency boundary, measured: what a TLS handshake with each outside host actually agreed.
+//
+// The estate's own crypto is the easy part. Every outside host it calls (an AI API, a CDN, a code host) is reached
+// over TLS, and TLS agrees its keys with a public-key exchange. If that exchange is classic (X25519, P-256, RSA), a
+// session recorded today can be read once Shor runs: harvest now, decrypt later. If the host agrees X25519MLKEM768,
+// a recorded session stays secret unless both halves fall. Which one a host does is measured, not assumed.
+//   parseProbe(text)          → { protocol, group, cipher, certSig, verified } from `openssl s_client -brief` output
+//   groupPrimitive(group)     → 'tls-pq-hybrid' | 'tls-classic' | 'unknown'
+//   certPrimitive(certSig)    → 'x509-classic' | 'ml-dsa' | 'slh-dsa' | 'unknown'
+//   cipherPrimitive(cipher)   → 'aes-256' | 'aes-128' | 'chacha20-poly1305' | 'unknown'
+//   hostRows(endpoint, probe) → the host's trust-points: [{ location, primitive, axis, harvestable, note }]
+// A host not probed, or a probe that failed, is AMBER: never GREEN by default. Pure and total.
+
+const isText = (x) => typeof x === 'string';
+const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const line = (text, label) => { const m = new RegExp('^' + label + ':\\s*(.+)$', 'mi').exec(text); return m ? m[1].trim() : null; };
+
+/** parseProbe(text) → what the handshake agreed, read from openssl's -brief summary. */
+function parseProbe(text) {
+  if (!isText(text)) return { protocol: null, group: null, cipher: null, certSig: null, verified: false };
+  const protocol = line(text, 'Protocol version'), cipher = line(text, 'Ciphersuite'), certSig = line(text, 'Signature type');
+  const negotiated = line(text, 'Negotiated TLS1\\.3 group'), temp = line(text, '(?:Peer|Server) Temp Key');
+  let group = negotiated;
+  if (!group && temp) { const t = temp.split(',').map((s) => s.trim()); group = /^(?:ECDH|DH)$/i.test(t[0]) && t[1] ? (t[0].toUpperCase() === 'DH' ? 'ffdhe-' + t[1] : t[1]) : t[0]; }
+  const v = line(text, 'Verification');
+  return { protocol, group: group || null, cipher, certSig, verified: isText(v) && /^OK\b/.test(v) };
+}
+
+/** groupPrimitive(group) → how the key exchange stands. */
+function groupPrimitive(group) {
+  if (!isText(group) || group.trim() === '') return 'unknown';
+  if (/MLKEM|KYBER|SNTRUP/i.test(group)) return 'tls-pq-hybrid';
+  if (/^(?:X25519|X448|P-?256|P-?384|P-?521|prime256v1|secp\d+r1|secp256k1|brainpool\w*|ffdhe\S*|DH\b.*)$/i.test(group.trim())) return 'tls-classic';
+  return 'unknown';
+}
+
+/** certPrimitive(certSig) → what the server's certificate signature rests on. */
+function certPrimitive(certSig) {
+  if (!isText(certSig) || certSig.trim() === '') return 'unknown';
+  const s = certSig.toLowerCase();
+  if (/mldsa|ml-dsa|dilithium/.test(s)) return 'ml-dsa';
+  if (/slhdsa|slh-dsa|sphincs/.test(s)) return 'slh-dsa';
+  if (/ecdsa|rsa|ed25519|ed448|dsa/.test(s)) return 'x509-classic';
+  return 'unknown';
+}
+
+/** cipherPrimitive(cipher) → the session cipher. */
+function cipherPrimitive(cipher) {
+  if (!isText(cipher) || cipher.trim() === '') return 'unknown';
+  const c = cipher.toUpperCase();
+  if (/AES_?256|AES256/.test(c)) return 'aes-256';
+  if (/AES_?128|AES128/.test(c)) return 'aes-128';
+  if (/CHACHA20/.test(c)) return 'chacha20-poly1305';
+  return 'unknown';
+}
+
+/** hostRows(endpoint, probe) → the trust-points of one outside host. endpoint: { host, via, sri }; probe: the parsed
+ *  probe, or null when the host was not reached. */
+function hostRows(endpoint, probe) {
+  if (!isObj(endpoint) || !isText(endpoint.host) || endpoint.host.length === 0) return [];
+  const host = endpoint.host.slice(0, 253), at = 'host ' + host;
+  if (!isObj(probe) || !isText(probe.protocol)) return [{ location: at, primitive: 'unknown', axis: 'confidentiality', harvestable: false, note: 'not reached: what its handshake agrees is not known' }];
+  const g = groupPrimitive(probe.group), rows = [];
+  rows.push({ location: at, primitive: g, axis: 'confidentiality', harvestable: g === 'tls-classic', note: 'key exchange ' + (probe.group || 'not shown') + ' (' + probe.protocol + ')' });
+  rows.push({ location: at, primitive: cipherPrimitive(probe.cipher), axis: 'confidentiality', harvestable: false, note: 'session cipher ' + (probe.cipher || 'not shown') });
+  rows.push({ location: at, primitive: certPrimitive(probe.certSig), axis: 'identity', harvestable: false, note: 'certificate signature ' + (probe.certSig || 'not shown') + (probe.verified ? '' : ', not verified') });
+  if (endpoint.sri === false) rows.push({ location: at, primitive: certPrimitive(probe.certSig), axis: 'integrity', harvestable: false, note: 'a script loaded with no integrity hash: what runs rests on the certificate alone' });
+  // a script loaded WITH an integrity hash is counted where the hash is written, with its own algorithm (detect.mjs)
+  return rows;
+}
+return { parseProbe, groupPrimitive, certPrimitive, cipherPrimitive, hostRows };
+})();
+
+// src/triage.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const TRIAGE = (() => {
+// triage.mjs — not all RED is equal. Harvest now, decrypt later decides the order.
+//
+// A secret sent today over a channel a quantum computer will later open is already lost if it must stay secret long
+// enough: an adversary records it now and reads it then. So a RED trust-point on the confidentiality axis that is
+// harvestable now is scored by how long its data must stay secret. RED identity and integrity cannot be harvested (a
+// signature is checked live; a forged one later does not reopen the past), so they are ordered by the deadline for
+// leaving RSA and elliptic curves, not by harvest. AMBER comes after: verify it.
+//   CLASSES                    what kind of data, how many years it must stay secret, and why (stated before any scan)
+//   score(row)                 → the harvest score: years × harvestable-now (0 when it cannot be harvested)
+//   tier(row)                  → 1 harvestable RED secret · 2 RED identity or integrity · 3 AMBER · 4 GREEN
+//   order(rows)                → the rows in migration order: tier, then score, then location
+//   action(row)                → what to do, in plain words
+// Pure and total.
+const { classify } = PRIMITIVES;
+
+const f = Object.freeze;
+// years a kind of data must stay secret. Chosen before the scan; each with its reason.
+const CLASSES = f({
+  'legal-medical': f({ years: 25, why: 'client legal and medical records stay sensitive for decades' }),
+  financial: f({ years: 10, why: 'UK accounts and tax records are kept six years and stay sensitive after' }),
+  'private-code': f({ years: 10, why: 'private source code and the estate\'s own seeds are worth years of work' }),
+  'estate-keys': f({ years: 10, why: 'a long-lived key opens everything it ever protected' }),
+  personal: f({ years: 10, why: 'personal data must be protected for as long as it is held' }),
+  prompts: f({ years: 5, why: 'what a user asks an AI service carries their private business' }),
+  'credential-long': f({ years: 2, why: 'an API key or token that does not expire works until someone rotates it' }),
+  'credential-short': f({ years: 0, why: 'a token that expires within the hour is useless by the time it is read' }),
+  public: f({ years: 0, why: 'already public: nothing to keep secret' }),
+});
+const DEADLINE = f({ deprecate: '2030', disallow: '2035', source: 'NIST IR 8547 (final, 2026): quantum-vulnerable public-key cryptography deprecated after 2030, disallowed after 2035' });
+
+const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const years = (cls) => (typeof cls === 'string' && Object.hasOwn(CLASSES, cls) ? CLASSES[cls].years : null);
+
+/** score(row) → the harvest score: years the data must stay secret, when the row is RED, on the confidentiality axis,
+ *  and harvestable now; otherwise 0. An unknown class counts as 10 years: unknown is not safe. */
+function score(row) {
+  if (!isObj(row) || row.axis !== 'confidentiality' || row.harvestable !== true || classify(row.primitive).bucket !== 'RED') return 0;
+  const y = years(row.class);
+  return y === null ? 10 : y;
+}
+
+/** tier(row) → 1 harvestable RED secret · 2 RED identity or integrity (or RED not harvestable) · 3 AMBER · 4 GREEN. */
+function tier(row) {
+  if (!isObj(row)) return 3;
+  const b = classify(row.primitive).bucket;
+  if (b === 'GREEN') return 4;
+  if (b === 'AMBER') return 3;
+  return score(row) > 0 ? 1 : 2;
+}
+
+/** order(rows) → a new list in migration order. */
+function order(rows) {
+  if (!Array.isArray(rows)) return [];
+  // one text key per row, sorted in code-unit order (the same on every machine): tier, then the higher score first,
+  // then place, primitive and axis, then the row's own position so equal rows keep their order
+  const list = rows.filter(isObj);
+  const key = (r, i) => tier(r) + '|' + String(999999 - Math.min(score(r), 999999)).padStart(6, '0') + '|' + String(r.location) + '\u0000' + String(r.primitive) + '\u0000' + String(r.axis) + '\u0000' + String(i).padStart(9, '0');
+  return list.map((r, i) => [key(r, i), r]).sort().map((p) => p[1]);
+}
+
+/** action(row) → what to do about it, in plain words. */
+function action(row) {
+  const c = classify(isObj(row) ? row.primitive : null);
+  if (c.bucket === 'GREEN') return 'nothing: it survives';
+  const lead = tier(row) === 1 ? 'first: what crosses here can be recorded today and read later. ' : '';
+  return lead + (c.migrate ? 'move to ' + c.migrate : 'verify what it is');
+}
+return { CLASSES, DEADLINE, score, tier, order, action };
+})();
+
+// src/map.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const MAP = (() => {
+// map.mjs — the surface map: one row per trust-point, a headline worked out from the rows, and a hash-chained ledger
+// that any browser can re-derive.
+//
+//   rowsOf(scan, ctx)            → trust-points from one repository's scan: one per (file, primitive, axis)
+//   hostRowsOf(hosts, probes, ctx) → trust-points from its outside hosts, each from its measured probe
+//   finish(rows)                 → each row with its bucket, why, harvest score, tier and action, in migration order
+//   summary(rows)                → counts by bucket and axis, the share already safe, and the first three to move
+//   headline(sum)                → the one sentence the page leads with, from the counts alone
+//   ledger(rows) / verify(ledger, head) → each row hashed with the one before; the head names the whole map
+//   gate(hits, accepted)         → { ok, red }: the standing check for a build: a RED use that is not accepted fails
+// Pure and total (the ledger is async: it hashes with SHA-256 through WebCrypto, so it runs in a browser too).
+const { classify } = PRIMITIVES;
+const { hostRows } = BOUNDARY;
+const { score, tier, order, action } = TRIAGE;
+
+const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const isText = (x) => typeof x === 'string' && x.length > 0;
+const AXES = ['integrity', 'identity', 'confidentiality'];
+
+/** rowsOf(scan, ctx) → one trust-point per file, primitive and axis (lines are kept as a count, not as rows). */
+function rowsOf(scan, ctx) {
+  if (!isObj(scan) || !Array.isArray(scan.hits)) return [];
+  const repo = isObj(ctx) && isText(ctx.repo) ? ctx.repo : isText(scan.repo) ? scan.repo : 'repo', cls = isObj(ctx) && isText(ctx.class) ? ctx.class : null;
+  const m = new Map();
+  for (const h of scan.hits) {
+    if (!isObj(h) || !isText(h.path) || !isText(h.primitive) || !AXES.includes(h.axis)) continue;
+    const k = h.path + '|' + h.primitive + '|' + h.axis, r = m.get(k);
+    if (r) { r.lines += 1; continue; }
+    // a secret this code encrypts with a RED exchange is assumed to leave the device: that is what encryption is for
+    m.set(k, { repo, location: repo + '/' + h.path, primitive: h.primitive, axis: h.axis, harvestable: h.axis === 'confidentiality', class: cls, lines: 1, via: isText(h.via) ? h.via : '' });
+  }
+  return [...m.values()];
+}
+
+/** hostRowsOf(hosts, probes, ctx) → the trust-points of each outside host, from its probe (or AMBER when none). */
+function hostRowsOf(hosts, probes, ctx) {
+  if (!Array.isArray(hosts)) return [];
+  const repo = isObj(ctx) && isText(ctx.repo) ? ctx.repo : 'repo', cls = isObj(ctx) && isText(ctx.class) ? ctx.class : null, p = isObj(probes) ? probes : {};
+  return hosts.filter((h) => isObj(h) && isText(h.host)).flatMap((h) => hostRows(h, Object.hasOwn(p, h.host) ? p[h.host] : null).map((r) => ({ repo, ...r, class: cls, lines: 0, via: h.via || '' })));
+}
+
+/** finish(rows) → every row with its ruling and its place in the order. */
+function finish(rows) {
+  if (!Array.isArray(rows)) return [];
+  return order(rows.filter(isObj).map((r) => { const c = classify(r.primitive); return { ...r, bucket: c.bucket, why: c.why, hndl: score(r), tier: tier(r), action: action(r) }; }));
+}
+
+/** summary(rows) → the counts, the share already safe (whole percent, rounded down so it never flatters), and the
+ *  first three to migrate. */
+function summary(rows) {
+  const list = Array.isArray(rows) ? rows.filter(isObj) : [];
+  const count = (b, a) => list.filter((r) => r.bucket === b && (a === undefined || r.axis === a)).length;
+  const total = list.length, green = count('GREEN'), amber = count('AMBER'), red = count('RED');
+  const byAxis = Object.fromEntries(AXES.map((a) => [a, { GREEN: count('GREEN', a), AMBER: count('AMBER', a), RED: count('RED', a) }]));
+  const first = list.filter((r) => r.bucket === 'RED').slice(0, 3).map((r) => ({ location: r.location, primitive: r.primitive, axis: r.axis, hndl: r.hndl, action: r.action }));
+  return { total, green, amber, red, safePct: total ? Math.floor((100 * green) / total) : 0, harvestable: list.filter((r) => r.hndl > 0).length, byAxis, first };
+}
+
+/** headline(sum) → the sentence the page leads with: worked out from the counts, never typed. */
+function headline(sum) {
+  if (!isObj(sum) || !Number.isInteger(sum.total) || sum.total === 0) return 'Nothing has been scanned yet.';
+  return `${sum.safePct}% of ${sum.total} trust-points already survive a quantum computer. ${sum.red} rest on what it breaks, ${sum.harvestable} of them on data that can be recorded today. ${sum.amber} are waiting to be verified.`;
+}
+
+const canon = (x) => JSON.stringify(x, (k, v) => (isObj(v) ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, v[key]])) : v));
+async function sha256(text) {
+  const bytes = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+const ROOT = '0'.repeat(64);
+
+/** ledger(rows) → [{ n, prev, row, hash }], each entry hashing its row with the hash before it. */
+async function ledger(rows) {
+  const out = [];
+  let prev = ROOT;
+  for (const row of Array.isArray(rows) ? rows.filter(isObj) : []) {
+    const hash = await sha256(prev + '\n' + canon(row));
+    out.push({ n: out.length, prev, row, hash });
+    prev = hash;
+  }
+  return out;
+}
+
+/** verify(ledger, head) → { ok, at }: every entry re-derives, in order, and the last hash is the head given. */
+async function verify(entries, head) {
+  if (!Array.isArray(entries) || typeof head !== 'string') return { ok: false, at: 0 };
+  let prev = ROOT;
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (!isObj(e) || e.n !== i || e.prev !== prev || e.hash !== (await sha256(prev + '\n' + canon(e.row)))) return { ok: false, at: i };
+    prev = e.hash;
+  }
+  return prev === head ? { ok: true, at: -1 } : { ok: false, at: entries.length };
+}
+
+/** gate(hits, accepted) → { ok, red }: a build passes when every RED use it has is accepted, by file and primitive,
+ *  each with a reason. accepted: [{ path, primitive, why }]. A new RED use fails the build: that is the standing check. */
+function gate(hits, accepted) {
+  const ok = (a) => isObj(a) && isText(a.path) && isText(a.primitive) && isText(a.why) && a.why.trim().length >= 10;
+  const list = Array.isArray(accepted) ? accepted.filter(ok) : [];
+  const red = (Array.isArray(hits) ? hits : []).filter((h) => isObj(h) && classify(h.primitive).bucket === 'RED' && !list.some((a) => a.path === h.path && a.primitive === h.primitive));
+  return { ok: red.length === 0, red: red.map((h) => ({ path: h.path, line: h.line, primitive: h.primitive, axis: h.axis })) };
+}
+return { rowsOf, hostRowsOf, finish, summary, headline, ledger, verify, gate };
+})();
+
+// src/detect.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const DETECT = (() => {
+// detect.mjs — find every place a file's trust rests on cryptography, and every outside host its code talks to.
+//
+//   kindOf(path)            → 'js' | 'hash' | 'html' | 'json' | 'key' | 'skip'   how the file is read (or not read)
+//   strip(text, kind)       → the text with comments blanked out, every newline kept, so line numbers stay true
+//   scan(path, text)        → [{ path, line, primitive, axis, via }]   one hit per use, never the raw line
+//   endpoints(path, text)   → [{ host, via, sri }]   hosts the code calls (fetch, sockets, scripts, SDKs), never links
+//
+// It reads API usage, not words: "we moved off RSA" in a comment or a sentence is not a use, and a hit names the
+// call or the algorithm string (via) and nothing else of the line, so a scan cannot republish a secret or a path.
+// Files named .env, prose (.md, .txt) and images are never read. Pure and total: nothing here throws.
+
+const isText = (x) => typeof x === 'string';
+const MAX = 2 * 1024 * 1024;
+const ext = (p) => { const m = /\.([a-z0-9]+)$/i.exec(p); return m ? m[1].toLowerCase() : ''; };
+const base = (p) => p.split('/').pop().toLowerCase();
+
+/** kindOf(path) → how the file is read. A .env file is never read: it may hold secrets, and it is not code. */
+function kindOf(path) {
+  if (!isText(path) || path.length === 0) return 'skip';
+  const b = base(path.replace(/\\/g, '/')), e = ext(b);
+  if (b.startsWith('.env')) return 'skip';
+  if (['authorized_keys', 'known_hosts', 'id_rsa', 'id_ed25519', 'id_ecdsa', 'id_dsa'].includes(b) || ['pem', 'crt', 'cer', 'key', 'pub', 'asc', 'gpg'].includes(e)) return 'key';
+  if (['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'mts', 'cts', 'go', 'rs', 'java', 'kt', 'swift', 'c', 'cc', 'cpp', 'h', 'cs', 'php', 'vue', 'svelte', 'dart', 'scala'].includes(e)) return 'js';
+  if (['py', 'sh', 'bash', 'zsh', 'yml', 'yaml', 'toml', 'rb', 'conf', 'cfg', 'ini', 'ps1', 'r', 'pl', 'nginx'].includes(e) || ['dockerfile', 'makefile'].includes(b)) return 'hash';
+  if (['html', 'htm'].includes(e)) return 'html';
+  if (e === 'json') return 'json';
+  return 'skip';
+}
+
+const blank = (s) => s.replace(/[^\n]/g, ' ');
+// blank comments in C-like code: // and /* */ outside strings ('…', "…", `…`)
+function stripC(t) {
+  let out = '', i = 0, q = null;
+  while (i < t.length) {
+    const c = t[i], d = t[i + 1];
+    if (q) { out += c; if (c === '\\' && i + 1 < t.length) { out += t[i + 1]; i += 2; continue; } if (c === q || (c === '\n' && q !== '`')) q = null; i++; continue; }
+    if (c === '"' || c === "'" || c === '`') { q = c; out += c; i++; continue; }
+    if (c === '/' && d === '/') { const j = t.indexOf('\n', i); const k = j === -1 ? t.length : j; out += blank(t.slice(i, k)); i = k; continue; }
+    if (c === '/' && d === '*') { const j = t.indexOf('*/', i + 2); const k = j === -1 ? t.length : j + 2; out += blank(t.slice(i, k)); i = k; continue; }
+    out += c; i++;
+  }
+  return out;
+}
+// blank # comments outside quotes, line by line: a quoted string is kept whole (an unclosed quote runs to the end of
+// the line), and a # at the start of a line or after a space starts a comment
+const HASHLINE = /"(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|(?<![^\s])#.*$/g;
+function stripHash(t) {
+  return t.split('\n').map((line) => line.replace(HASHLINE, (m) => (m[0] === '#' ? blank(m) : m))).join('\n');
+}
+// HTML: blank <!-- --> everywhere, and C-like comments inside <script> blocks only
+function stripHtml(t) {
+  const noHtml = t.replace(/<!--[\s\S]*?-->/g, blank);
+  return noHtml.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (m, a, body, z) => a + stripC(body) + z);
+}
+
+/** strip(text, kind) → comments blanked, newlines kept. */
+function strip(text, kind) {
+  if (!isText(text)) return '';
+  try {
+    if (kind === 'js') return stripC(text);
+    if (kind === 'hash') return stripHash(text);
+    if (kind === 'html') return stripHtml(text);
+    return text;
+  } catch { return ''; }
+}
+
+const Q = `['"\`]`;
+const HASHES = { sha1: 'sha1', 'sha-1': 'sha1', md5: 'md5', sha256: 'sha-256', 'sha-256': 'sha-256', sha384: 'sha-384', 'sha-384': 'sha-384', sha512: 'sha-512', 'sha-512': 'sha-512', 'sha3-256': 'sha3', 'sha3-384': 'sha3', 'sha3-512': 'sha3', sha3_256: 'sha3', sha3_512: 'sha3', blake2b512: 'blake2', blake2s256: 'blake2', blake2b: 'blake2', blake2s: 'blake2', blake3: 'blake3' };
+const HMACS = { sha1: 'hmac-sha1', 'sha-1': 'hmac-sha1', md5: 'hmac-md5', sha256: 'hmac-sha256', 'sha-256': 'hmac-sha256', sha384: 'hmac-sha384', 'sha-384': 'hmac-sha384', sha512: 'hmac-sha512', 'sha-512': 'hmac-sha512' };
+const aesOf = (bits) => (bits === '128' ? 'aes-128' : bits === '192' ? 'aes-192' : bits === '256' ? 'aes-256' : 'aes-unknown');
+const cipherOf = (name) => {
+  const n = name.toLowerCase(), aes = /^aes-?(128|192|256)/.exec(n);
+  if (aes) return aesOf(aes[1]);
+  if (n.startsWith('aes')) return 'aes-unknown';
+  if (n.startsWith('chacha20')) return 'chacha20-poly1305';
+  if (n.startsWith('des-ede3') || n === 'des3' || n.startsWith('3des')) return '3des';
+  if (n.startsWith('des')) return 'des';
+  if (n.startsWith('rc4')) return 'rc4';
+  return 'unknown';
+};
+const KEYGEN = { rsa: ['rsa', 'identity'], 'rsa-pss': ['rsa-pss', 'identity'], dsa: ['dsa', 'identity'], ec: ['ecdsa', 'identity'], ed25519: ['ed25519', 'identity'], ed448: ['ed448', 'identity'], x25519: ['x25519', 'confidentiality'], x448: ['x448', 'confidentiality'], dh: ['dh', 'confidentiality'] };
+const SUBTLE = { 'rsassa-pkcs1-v1_5': ['rsa-pkcs1', 'identity'], 'rsa-pss': ['rsa-pss', 'identity'], 'rsa-oaep': ['rsa-oaep', 'confidentiality'], ecdsa: ['ecdsa', 'identity'], ecdh: ['ecdh', 'confidentiality'], ed25519: ['ed25519', 'identity'], x25519: ['x25519', 'confidentiality'], ed448: ['ed448', 'identity'], x448: ['x448', 'confidentiality'] };
+const CURVES = { 'p-256': 'p-256', p256: 'p-256', prime256v1: 'p-256', secp256r1: 'p-256', 'p-384': 'p-384', p384: 'p-384', secp384r1: 'p-384', 'p-521': 'p-521', p521: 'p-521', secp521r1: 'p-521', secp256k1: 'secp256k1', ed25519: 'ed25519', curve25519: 'x25519', ed448: 'ed448', 'bls12-381': 'bls12-381', bls12_381: 'bls12-381' };
+const JWT = { rs: 'jwt-rs', es: 'jwt-es', ps: 'jwt-ps', hs: 'jwt-hs' };
+// the object literal a match sits in: from the last "{" before it to the first "}" after it (at most 400 characters)
+const around = (t, i) => { const a = t.lastIndexOf('{', i), b = t.indexOf('}', i); return a !== -1 && b !== -1 && b - a <= 400 ? t.slice(a, b + 1) : ''; };
+// the match of re nearest position i, within 300 characters either side
+// (re never matches nothing, so the loop always moves on; at an equal distance the one before is kept)
+const nearest = (re, t, i) => { const from = Math.max(0, i - 300), w = t.slice(from, i + 300), g = new RegExp(re.source, 'g'); let best = null, m; while ((m = g.exec(w)) !== null) { const d = Math.abs(from + m.index - i); if (!best || d < best.d) best = { m, d }; } return best ? best.m : null; };
+// a JS import or require of a package, in its many spellings
+const imp = (pkg) => new RegExp(`(?:\\bfrom\\s*|\\brequire\\(\\s*|\\bimport\\(\\s*|\\bimport\\s+)${Q}${pkg}${Q}`, 'gi');
+
+// [regex (global), fn(match, text, index) → [[primitive, axis, via], ...]]
+const RULES = [
+  // Node crypto
+  [new RegExp(`createHash\\(\\s*${Q}([\\w-]+)${Q}`, 'gi'), (m) => [[HASHES[m[1].toLowerCase()] || 'unknown', 'integrity', `createHash ${m[1].toLowerCase()}`]]],
+  [/createHash\(\s*(?!['"`])[\w.$[\]]+\s*\)/g, () => [['unknown', 'integrity', 'createHash (algorithm not shown)']]],
+  [new RegExp(`createHmac\\(\\s*${Q}([\\w-]+)${Q}`, 'gi'), (m) => [[HMACS[m[1].toLowerCase()] || 'unknown', 'integrity', `createHmac ${m[1].toLowerCase()}`]]],
+  [new RegExp(`create(?:De)?[Cc]ipheriv\\(\\s*${Q}([\\w-]+)${Q}`, 'g'), (m) => [[cipherOf(m[1]), 'confidentiality', `cipher ${m[1].toLowerCase()}`]]],
+  [/create(?:De)?[Cc]ipheriv\(\s*(?!['"`])[\w.$[\]]+/g, () => [['unknown', 'confidentiality', 'cipher (algorithm not shown)']]],
+  [/\bcreate(?:Sign|Verify)\(/g, (m, t, i) => { const a = new RegExp(`^\\s*${Q}([\\w-]+)${Q}`).exec(t.slice(i + m[0].length)); return [[a && /rsa/i.test(a[1]) ? 'rsa' : 'unknown', 'identity', 'createSign/createVerify' + (a ? ' ' + a[1].toLowerCase() : '')]]; }],
+  [new RegExp(`generateKeyPair(?:Sync)?\\(\\s*${Q}([\\w-]+)${Q}`, 'gi'), (m) => {
+    const k = m[1].toLowerCase();
+    if (k.startsWith('ml-kem')) return [['ml-kem', 'confidentiality', 'generateKeyPair ' + k]];
+    if (k.startsWith('ml-dsa')) return [['ml-dsa', 'identity', 'generateKeyPair ' + k]];
+    if (k.startsWith('slh-dsa')) return [['slh-dsa', 'identity', 'generateKeyPair ' + k]];
+    const g = KEYGEN[k]; return [[g ? g[0] : 'unknown', g ? g[1] : 'identity', 'generateKeyPair ' + k]];
+  }],
+  [new RegExp(`namedCurve\\s*:\\s*${Q}([\\w-]+)${Q}`, 'gi'), (m, t, i) => { const near = around(t, i); return [[CURVES[m[1].toLowerCase()] || 'unknown', /ECDH|deriveBits|deriveKey/i.test(near) && !/ECDSA/i.test(near) ? 'confidentiality' : 'identity', 'curve ' + m[1]]]; }],
+  [/\bcreateECDH\(/g, () => [['ecdh', 'confidentiality', 'createECDH']]],
+  [/\b(?:createDiffie[H]ellman(?:Group)?|getDiffie[H]ellman)\(/g, () => [['dh', 'confidentiality', 'Diffie-Hellman']]],
+  [/\b(?:public[E]ncrypt|private[D]ecrypt|RSA_PKCS1_OAEP[_]PADDING)\b/g, () => [['rsa-oaep', 'confidentiality', 'RSA encrypt/decrypt']]],
+  [/\b(?:encapsulate|decapsulate)\(/g, () => [['ml-kem', 'confidentiality', 'ML-KEM encapsulate']]],
+  [new RegExp(`pbkdf2(?:Sync)?\\([^)]*?${Q}(sha1|sha-1|sha256|sha-256|sha512|sha-512)${Q}`, 'gi'), (m) => [[/1$/.test(m[1]) ? 'pbkdf2-sha1' : 'pbkdf2-sha256', 'confidentiality', 'pbkdf2 ' + m[1].toLowerCase()]]],
+  [/\bscrypt(?:Sync)?\(/g, () => [['scrypt', 'confidentiality', 'scrypt']]],
+  [/\bhkdf(?:Sync)?\(\s*['"`](sha256|sha-256)/gi, () => [['hkdf-sha256', 'confidentiality', 'hkdf sha256']]],
+  // WebCrypto
+  [new RegExp(`\\.digest\\(\\s*(?:\\{\\s*name\\s*:\\s*)?${Q}(SHA-1|SHA-256|SHA-384|SHA-512)${Q}`, 'gi'), (m) => [[HASHES[m[1].toLowerCase()], 'integrity', 'digest ' + m[1].toUpperCase()]]],
+  [new RegExp(`(?:\\bname\\s*:\\s*|\\.(?:generateKey|importKey)\\(\\s*${Q}raw${Q}\\s*,[^,]*,\\s*|\\.(?:generateKey|importKey)\\(\\s*)${Q}(RSASSA-PKCS1-v1_5|RSA-PSS|RSA-OAEP|ECDSA|ECDH|Ed25519|X25519|Ed448|X448)${Q}`, 'gi'), (m) => { const s = SUBTLE[m[1].toLowerCase()]; return [[s[0], s[1], 'WebCrypto ' + m[1]]]; }],
+  [new RegExp(`\\bname\\s*:\\s*${Q}(AES-GCM|AES-CBC|AES-CTR|AES-KW)${Q}`, 'gi'), (m, t, i) => { const l = /\blength\s*:\s*(128|192|256)\b/.exec(around(t, i)); return [[aesOf(l && l[1]), 'confidentiality', 'WebCrypto ' + m[1].toUpperCase() + (l ? ' ' + l[1] : '')]]; }],
+  [new RegExp(`\\bname\\s*:\\s*${Q}HMAC${Q}`, 'gi'), (m, t, i) => { const h = new RegExp(`hash\\s*:\\s*(?:\\{\\s*name\\s*:\\s*)?${Q}(SHA-1|SHA-256|SHA-384|SHA-512)${Q}`, 'i').exec(around(t, i).replace(/^[^]*?HMAC/, '')); return [[h ? HMACS[h[1].toLowerCase()] : 'unknown', 'integrity', 'WebCrypto HMAC' + (h ? ' ' + h[1].toUpperCase() : '')]]; }],
+  [new RegExp(`\\bname\\s*:\\s*${Q}PBKDF2${Q}`, 'gi'), (m, t, i) => { const h = new RegExp(`hash\\s*:\\s*(?:\\{\\s*name\\s*:\\s*)?${Q}(SHA-1|SHA-256|SHA-384|SHA-512)${Q}`, 'i').exec(t.slice(i, i + 400)); return [[h ? (/1$/.test(h[1]) ? 'pbkdf2-sha1' : 'pbkdf2-sha256') : 'unknown', 'confidentiality', 'WebCrypto PBKDF2' + (h ? ' ' + h[1].toUpperCase() : '')]]; }],
+  [new RegExp(`\\bname\\s*:\\s*${Q}HKDF${Q}`, 'gi'), () => [['hkdf-sha256', 'confidentiality', 'WebCrypto HKDF']]],
+  // JWT
+  [new RegExp(`\\balgorithms?\\s*[:=]\\s*\\[?\\s*${Q}(RS|ES|PS|HS)(256|384|512)${Q}`, 'gi'), (m) => [[JWT[m[1].toLowerCase()], 'identity', 'JWT ' + m[1].toUpperCase() + m[2]]]],
+  [new RegExp(`\\b(?:alg|algorithms?)\\s*[:=]\\s*\\[?\\s*${Q}EdDSA${Q}`, 'g'), () => [['jwt-eddsa', 'identity', 'JWT EdDSA']]],
+  // libraries
+  [imp('node-rsa'), () => [['rsa', 'identity', 'node-rsa']]],
+  [/\bforge\.pki\.rsa\b/g, () => [['rsa', 'identity', 'node-forge rsa']]],
+  [/\bforge\.(?:pki\.)?ed25519\b/g, () => [['ed25519', 'identity', 'node-forge ed25519']]],
+  [/\bforge\.md\.(md5|sha1|sha256|sha384|sha512)\b/g, (m) => [[HASHES[m[1]], 'integrity', 'node-forge ' + m[1]]]],
+  [new RegExp(`\\bnew\\s+(?:EC|ec|EdDSA|eddsa|elliptic\\.ec|elliptic\\.eddsa)\\(\\s*${Q}([\\w-]+)${Q}`, 'g'), (m) => [[CURVES[m[1].toLowerCase()] || 'unknown', 'identity', 'elliptic ' + m[1].toLowerCase()]]],
+  [new RegExp(`${Q}@noble/curves/(secp256k1|p256|p384|p521|ed25519|ed448|bls12-381|nist)(?:\\.js)?${Q}`, 'g'), (m) => [[CURVES[m[1]] || 'p-256', /ed25519|ed448|bls|secp256k1|p256|p384|p521|nist/.test(m[1]) ? 'identity' : 'identity', '@noble/curves ' + m[1]]]],
+  [imp('@noble/ed25519'), () => [['ed25519', 'identity', '@noble/ed25519']]],
+  [imp('@noble/secp256k1'), () => [['secp256k1', 'identity', '@noble/secp256k1']]],
+  [new RegExp(`${Q}@noble/post-quantum/(ml-kem|ml-dsa|slh-dsa)(?:\\.js)?${Q}`, 'g'), (m) => [[m[1], m[1] === 'ml-kem' ? 'confidentiality' : 'identity', '@noble/post-quantum ' + m[1]]]],
+  [/\bnacl\.box\b/g, () => [['nacl-box', 'confidentiality', 'NaCl box']]],
+  [/\bnacl\.sign\b/g, () => [['nacl-sign', 'identity', 'NaCl sign']]],
+  [/\bnacl\.secretbox\b/g, () => [['xsalsa20-poly1305', 'confidentiality', 'NaCl secretbox']]],
+  [/\bcrypto_box_\w+/g, () => [['nacl-box', 'confidentiality', 'libsodium box']]],
+  [/\bcrypto_(?:sign_\w+|sign)\b/g, () => [['ed25519', 'identity', 'libsodium sign']]],
+  [/\bcrypto_(?:kx_\w+|scalarmult\w*)/g, () => [['x25519', 'confidentiality', 'libsodium key exchange']]],
+  [/\bcrypto_secretbox_\w+/g, () => [['xsalsa20-poly1305', 'confidentiality', 'libsodium secretbox']]],
+  [/\bcrypto_aead_x?chacha20poly1305\w*/g, () => [['chacha20-poly1305', 'confidentiality', 'libsodium chacha20-poly1305']]],
+  [/\bcrypto_pwhash\w*/g, () => [['argon2', 'identity', 'libsodium password hash']]],
+  [/\bcrypto_generichash\w*/g, () => [['blake2', 'integrity', 'libsodium generic hash']]],
+  [/\bopenpgp\.(?:encrypt|decrypt)\b/g, () => [['pgp', 'confidentiality', 'openpgp encrypt']]],
+  [/\bopenpgp\.(?:sign|verify|generateKey)\b/g, () => [['pgp', 'identity', 'openpgp sign']]],
+  [imp('ssh2'), () => [['unknown', 'identity', 'ssh2 (key type not shown)']]],
+  [new RegExp(`(?:${imp('ethers').source}|${imp('web3').source}|${imp('viem').source}|${imp('bitcoinjs-lib').source})`, 'gi'), () => [['secp256k1', 'identity', 'blockchain library (secp256k1)']]],
+  [imp('@solana/web3\\.js'), () => [['ed25519', 'identity', 'Solana library (Ed25519)']]],
+  [/\bCryptoJS\.(MD5|SHA1|SHA256|SHA512|SHA3|HmacSHA256|HmacSHA1|HmacMD5|HmacSHA512|AES|TripleDES|DES|RC4|PBKDF2)\b/g, (m) => {
+    const x = { MD5: ['md5', 'integrity'], SHA1: ['sha1', 'integrity'], SHA256: ['sha-256', 'integrity'], SHA512: ['sha-512', 'integrity'], SHA3: ['sha3', 'integrity'], HmacSHA256: ['hmac-sha256', 'integrity'], HmacSHA512: ['hmac-sha512', 'integrity'], HmacSHA1: ['hmac-sha1', 'integrity'], HmacMD5: ['hmac-md5', 'integrity'], AES: ['aes-unknown', 'confidentiality'], TripleDES: ['3des', 'confidentiality'], DES: ['des', 'confidentiality'], RC4: ['rc4', 'confidentiality'], PBKDF2: ['pbkdf2-sha1', 'confidentiality'] }[m[1]];
+    return [[x[0], x[1], 'crypto-js ' + m[1]]];
+  }],
+  [new RegExp(`(?:${imp('bcrypt').source}|${imp('bcryptjs').source})`, 'gi'), () => [['bcrypt', 'identity', 'bcrypt']]],
+  [imp('argon2'), () => [['argon2', 'identity', 'argon2']]],
+  [/\bnew\s+RTCPeerConnection\b/g, () => [['dtls-webrtc', 'confidentiality', 'WebRTC']]],
+  [imp('simple-peer'), () => [['dtls-webrtc', 'confidentiality', 'simple-peer (WebRTC)']]],
+  // Python
+  [/\bhashlib\.(md5|sha1|sha256|sha384|sha512|sha3_256|sha3_512|blake2b|blake2s)\b/g, (m) => [[HASHES[m[1]], 'integrity', 'hashlib ' + m[1]]]],
+  [new RegExp(`\\bhashlib\\.new\\(\\s*${Q}([\\w-]+)${Q}`, 'g'), (m) => [[HASHES[m[1].toLowerCase()] || 'unknown', 'integrity', 'hashlib.new ' + m[1].toLowerCase()]]],
+  [/\bhmac\.new\([^)]*?\bhashlib\.(sha1|md5|sha256|sha384|sha512)\b/g, (m) => [[HMACS[m[1]], 'integrity', 'hmac ' + m[1]]]],
+  [/\b(?:rsa\.generate_private_key|RSA\.generate|RSA\.import_key|RSA\.importKey|PKCS1[_]OAEP|PKCS1[_]v1_5)\b/g, (m) => [[/OAEP/.test(m[0]) ? 'rsa-oaep' : 'rsa', /OAEP/.test(m[0]) ? 'confidentiality' : 'identity', 'Python RSA']]],
+  [/\bec\.(SECP256R1|SECP384R1|SECP521R1|SECP256K1)\b/g, (m) => [[CURVES[m[1].toLowerCase()], 'identity', 'Python curve ' + m[1]]]],
+  [/\bEd25519Private(?:Key)?\b|\bed25519\.Ed25519\w+/g, () => [['ed25519', 'identity', 'Python Ed25519']]],
+  [/\bX25519Private(?:Key)?\b|\bx25519\.X25519\w+/g, () => [['x25519', 'confidentiality', 'Python X25519']]],
+  [/\bECC\.generate\(\s*curve\s*=\s*['"]([\w-]+)['"]/g, (m) => [[CURVES[m[1].toLowerCase()] || 'ecdsa', 'identity', 'pycryptodome ECC ' + m[1]]]],
+  [/\bDSA\.generate\(/g, () => [['dsa', 'identity', 'pycryptodome DSA']]],
+  [/\bAESGCM\.generate_key\(\s*bit_length\s*=\s*(128|192|256)\b/g, (m) => [[aesOf(m[1]), 'confidentiality', 'AESGCM ' + m[1]]]],
+  [/\b(?:algorithms\.AES|AES\.new|AESGCM)\(/g, (m, t, i) => { const b = nearest(/\b(?:urandom|get_random_bytes|token_bytes)\(\s*(16|24|32)\s*\)|bit_length\s*=\s*(128|192|256)/, t, i); const bits = b ? (b[1] ? String(Number(b[1]) * 8) : b[2]) : null; return [[aesOf(bits), 'confidentiality', 'Python AES' + (bits ? ' ' + bits : '')]]; }],
+  [/\bfrom\s+Crypto\.Cipher\s+import\s+([\w, ]+)/g, (m) => m[1].split(',').map((s) => s.trim()).filter((s) => ['DES', 'DES3', 'ARC4', 'ChaCha20_Poly1305'].includes(s)).map((s) => [{ DES: 'des', DES3: '3des', ARC4: 'rc4', ChaCha20_Poly1305: 'chacha20-poly1305' }[s], 'confidentiality', 'pycryptodome ' + s])],
+  [/\bjwt\.encode\([^)]*?algorithm\s*=\s*['"](RS|ES|PS|HS)(256|384|512)['"]/g, (m) => [[JWT[m[1].toLowerCase()], 'identity', 'PyJWT ' + m[1] + m[2]]]],
+  [/\bparamiko\.(RSAKey|Ed25519Key|ECDSAKey|DSSKey)\b/g, (m) => [[{ RSAKey: 'ssh-rsa', Ed25519Key: 'ssh-ed25519', ECDSAKey: 'ssh-ecdsa', DSSKey: 'dsa' }[m[1]], 'identity', 'paramiko ' + m[1]]]],
+  [/\bbcrypt\.(?:hashpw|gensalt|checkpw)\b/g, () => [['bcrypt', 'identity', 'bcrypt']]],
+  [/\bfrom\s+argon2\b|\bargon2\.PasswordHasher\b/g, () => [['argon2', 'identity', 'argon2']]],
+  // Go and Rust standard and common crates
+  [/["`]crypto\/(rsa|ecdsa|ed25519|ecdh|dsa|md5|sha1|sha256|sha512|mlkem|hmac|aes)["`]/g, (m) => [[{ rsa: 'rsa', ecdsa: 'ecdsa', ed25519: 'ed25519', ecdh: 'ecdh', dsa: 'dsa', md5: 'md5', sha1: 'sha1', sha256: 'sha-256', sha512: 'sha-512', mlkem: 'ml-kem', hmac: 'unknown', aes: 'aes-unknown' }[m[1]], { rsa: 'identity', ecdsa: 'identity', ed25519: 'identity', dsa: 'identity', ecdh: 'confidentiality', mlkem: 'confidentiality', aes: 'confidentiality' }[m[1]] || 'integrity', 'Go crypto/' + m[1]]]],
+  [/\buse\s+(ed25519_dalek|x25519_dalek|rsa|p256|k256|sha1|md5|sha2|aes_gcm|ml_kem)\b/g, (m) => [[{ ed25519_dalek: 'ed25519', x25519_dalek: 'x25519', rsa: 'rsa', p256: 'p-256', k256: 'secp256k1', sha1: 'sha1', md5: 'md5', sha2: 'sha-256', aes_gcm: 'aes-unknown', ml_kem: 'ml-kem' }[m[1]], { x25519_dalek: 'confidentiality', aes_gcm: 'confidentiality', ml_kem: 'confidentiality', sha1: 'integrity', md5: 'integrity', sha2: 'integrity' }[m[1]] || 'identity', 'Rust ' + m[1]]]],
+  // keys, certificates, SSH
+  [/-----BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED |)PRIVATE KEY-----/g, (m) => [['private-key-file', 'confidentiality', 'a private key block'], ...({ 'RSA ': [['rsa', 'identity', 'RSA private key']], 'EC ': [['ecdsa', 'identity', 'EC private key']], 'DSA ': [['dsa', 'identity', 'DSA private key']] }[m[1]] || [])]],
+  [/-----BEGIN PGP PRIVATE KEY BLOC[K]-----/g, () => [['private-key-file', 'confidentiality', 'a PGP private key block'], ['pgp', 'identity', 'PGP key']]],
+  [/-----BEGIN PGP (?:PUBLIC KEY BLOCK|SIGNATURE|MESSAGE)-----/g, () => [['pgp', 'identity', 'PGP block']]],
+  [/-----BEGIN CERTIFICAT[E]-----/g, () => [['x509-classic', 'identity', 'a certificate']]],
+  [/(?<![\w-])(ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp(?:256|384|521)|ssh-dss)\s+AAAA/gm, (m) => [[{ 'ssh-rsa': 'ssh-rsa', 'ssh-ed25519': 'ssh-ed25519', 'ssh-dss': 'dsa' }[m[1]] || 'ssh-ecdsa', 'identity', 'SSH key ' + m[1]]]],
+  // integrity of what is loaded
+  [/\bintegrity\s*=\s*["'](sha256|sha384|sha512)-/gi, (m) => [['sri-' + m[1].toLowerCase(), 'integrity', 'subresource integrity ' + m[1].toLowerCase()]]],
+  [/"integrity"\s*:\s*"(sha512|sha384|sha256|sha1)-/g, (m) => [[m[1] === 'sha1' ? 'sha1' : 'sri-' + m[1], 'integrity', 'lockfile integrity ' + m[1]]]],
+  // TLS configuration
+  [new RegExp(`\\b(?:ecdhCurve|ssl_ecdh_curve|groups|Groups|curves)\\s*[:=]?\\s*${Q}?([\\w:-]+)`, 'g'), (m) => (/MLKEM|Kyber/i.test(m[1]) ? [['tls-pq-hybrid', 'confidentiality', 'TLS groups ' + m[1].slice(0, 40)]] : /X25519|P-?256|prime256v1|secp|ffdhe/i.test(m[1]) ? [['tls-classic', 'confidentiality', 'TLS groups ' + m[1].slice(0, 40)]] : [])],
+  // CI actions pinned by a git commit id: the pin is a SHA-1
+  [/\buses:\s*[\w.-]+\/[\w./-]+@([0-9a-f]{40})\b/g, () => [['git-sha1', 'integrity', 'action pinned by commit id']]],
+];
+
+const lineAt = (t, i) => t.slice(0, i).split('\n').length;
+
+/** scan(path, text) → every crypto use the file shows, one hit per (line, primitive, axis). */
+function scan(path, text) {
+  try {
+    const kind = kindOf(path);
+    if (kind === 'skip' || typeof text !== 'string') return [];
+    if (text.length > MAX) return [];
+    const t = strip(text, kind), out = [], seen = new Set();
+    for (const [re, fn] of RULES) {
+      re.lastIndex = 0;
+      let m, guard = 0;
+      while ((m = re.exec(t)) !== null && guard++ < 5000) {
+        if (m[0].length === 0) { re.lastIndex++; continue; }
+        let found = [];
+        try { found = fn(m, t, m.index) || []; } catch { found = []; }
+        const line = lineAt(t, m.index);
+        for (const [primitive, axis, via] of found) {
+          if (!primitive) continue;
+          const k = line + '|' + primitive + '|' + axis;
+          if (seen.has(k)) continue;
+          seen.add(k); out.push({ path, line, primitive, axis, via: String(via).slice(0, 80) });
+        }
+      }
+    }
+    // AES used without its size where the key is made in the same file at one size only (WebCrypto encrypt/decrypt
+    // calls name the mode, not the length): the use takes the size its key was made at. Two sizes in one file: unknown.
+    const sizes = new Set(out.filter((h) => /^aes-(128|192|256)$/.test(h.primitive)).map((h) => h.primitive));
+    if (sizes.size === 1) {
+      const [size] = sizes;
+      for (const h of out) if (h.primitive === 'aes-unknown' && /^WebCrypto AES-/.test(h.via)) { h.primitive = size; h.via = (h.via + ' (key made at ' + size.slice(4) + ' in this file)').slice(0, 80); }
+    }
+    // one key is one trust-point: ECDSA or ECDH named on a line that also names its curve is counted once, as the curve
+    const CURVE = ['p-256', 'p-384', 'p-521', 'secp256k1'];
+    const curved = new Set(out.filter((h) => CURVE.includes(h.primitive)).map((h) => h.line + '|' + h.axis));
+    const once = new Map();
+    for (const h of out) {
+      if ((h.primitive === 'ecdsa' || h.primitive === 'ecdh') && curved.has(h.line + '|' + h.axis)) continue;
+      const k = h.line + '|' + h.primitive + '|' + h.axis;
+      if (!once.has(k)) once.set(k, h);
+    }
+    // sorted by one text key in code-unit order: the line (padded), then the primitive, then the axis
+    return [...once.values()].map((h) => [String(h.line).padStart(9, '0') + '\u0000' + h.primitive + '\u0000' + h.axis, h]).sort().map((p) => p[1]);
+  } catch { return []; }
+}
+
+// the hosts an SDK talks to, when the code imports it
+const SDK_HOSTS = Object.freeze({ '@anthropic-ai/sdk': 'api.anthropic.com', openai: 'api.openai.com', stripe: 'api.stripe.com', 'groq-sdk': 'api.groq.com', '@google/generative-ai': 'generativelanguage.googleapis.com', '@google/genai': 'generativelanguage.googleapis.com', '@huggingface/inference': 'api-inference.huggingface.co', '@huggingface/hub': 'huggingface.co', '@mlc-ai/web-llm': 'huggingface.co', '@octokit/rest': 'api.github.com', octokit: 'api.github.com', '@mistralai/mistralai': 'api.mistral.ai', 'cohere-ai': 'api.cohere.com' });
+const CALLS = /(?:fetch\(|axios(?:\.\w+)?\(|\.open\(\s*['"`]\w+['"`]\s*,|new\s+(?:WebSocket|EventSource|URL)\(|import\(|baseURL\s*[:=]|\b(?:url|endpoint|apiBase|base_url|host)\s*[:=])\s*[^\n]{0,80}$/i;
+// a tag that loads what it names: a script, or a link that loads a stylesheet or a module
+const LOADS = (tag) => /^<script\b/i.test(tag) || (/^<link\b/i.test(tag) && /\brel\s*=\s*["']?(?:stylesheet|modulepreload|preload)\b/i.test(tag));
+const HOST = /\b(?:https|wss|http|ws):\/\/((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})(?::\d+)?/gi;
+
+/** endpoints(path, text) → the outside hosts the code calls, each once, with how (via) and whether a loaded script
+ *  carries an integrity hash (sri). A link a person might click is not a call, and is left out. */
+function endpoints(path, text) {
+  try {
+    const kind = kindOf(path);
+    if (kind === 'skip' || kind === 'key' || typeof text !== 'string') return [];
+    if (text.length > MAX) return [];
+    const t = strip(text, kind), out = new Map();
+    let m;
+    HOST.lastIndex = 0;
+    while ((m = HOST.exec(t)) !== null) {   // HOST never matches nothing, so this always moves on
+      const before = t.slice(Math.max(0, m.index - 120), m.index), host = m[1].toLowerCase();
+      // a tag only when the address sits inside the tag itself (an attribute), not in the script a tag opens
+      const open = t.slice(0, m.index).search(/<[^<>]*$/), tag = open === -1 ? '' : t.slice(open, t.indexOf('>', m.index) + 1);
+      const called = tag ? LOADS(tag) : CALLS.test(before);
+      if (!called || host === 'localhost' || /\.(?:test|example|invalid|localhost)$/.test(host) || /^(?:example\.(?:com|org|net))$/.test(host)) continue;
+      const sri = tag ? /\bintegrity\s*=/.test(tag) : null;
+      const via = /^<script\b/i.test(tag) ? 'script' : tag ? 'stylesheet' : /^wss?:/i.test(m[0]) || /WebSocket\(\s*['"`]$/.test(before) ? 'socket' : 'call';
+      const prev = out.get(host);
+      if (!prev) out.set(host, { host, via, sri });
+      else if (prev.sri === true && sri === false) prev.sri = false;
+    }
+    for (const [pkg, host] of Object.entries(SDK_HOSTS)) {
+      const re = imp(pkg.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));
+      if (re.test(t) && !out.has(host)) out.set(host, { host, via: 'sdk ' + pkg, sri: null });
+    }
+    return [...out.keys()].sort().map((h) => out.get(h));
+  } catch { return []; }
+}
+return { kindOf, strip, scan, SDK_HOSTS, endpoints };
+})();
+
+// src/agility.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const AGILITY = (() => {
+// agility.mjs — crypto-agility as an organ: every crypto call goes through one suite of named genes, so moving from a
+// broken primitive to a safe one is a gene flip, not surgery.
+//
+// A suite names one primitive per gene. The code that does the crypto reads the suite and never names an algorithm
+// itself (the tools/agility.mjs hands do the work with node:crypto). So when a primitive falls, one gene changes and
+// every caller moves with it.
+//   GENES                      hash · aead · kem · sig · kdf · tls
+//   FIT                        which primitives each gene may hold
+//   SAFE_SUITE                 the post-quantum suite: SHA-256, AES-256-GCM, ML-KEM-768, ML-DSA-65, HKDF-SHA256, X25519MLKEM768
+//   flip(suite, gene, id, opts) → { ok, suite, why }   refuses a primitive that does not fit the gene, and a RED one
+//                                                      unless opts.legacyUntil names a date before the deadline (2030)
+//   audit(suite, today)        → [{ gene, id, bucket, ok, why }]   what each gene stands on, and whether it may
+//   plan(from, to)             → [{ gene, from, to }]   the flips that take one suite to another
+// Pure and total.
+const { classify } = PRIMITIVES;
+
+const f = Object.freeze;
+const GENES = f(['hash', 'aead', 'kem', 'sig', 'kdf', 'tls']);
+const FIT = f({
+  hash: f(['sha-256', 'sha-384', 'sha-512', 'sha3', 'blake2', 'blake3', 'sha1', 'md5']),
+  aead: f(['aes-256', 'chacha20-poly1305', 'xsalsa20-poly1305', 'aes-128', 'aes-192', '3des', 'rc4']),
+  kem: f(['ml-kem', 'x25519', 'x448', 'ecdh', 'dh', 'rsa-oaep', 'nacl-box']),
+  sig: f(['ml-dsa', 'slh-dsa', 'ed25519', 'ed448', 'ecdsa', 'rsa-pss', 'rsa-pkcs1', 'dsa']),
+  kdf: f(['hkdf-sha256', 'pbkdf2-sha256', 'scrypt', 'argon2', 'pbkdf2-sha1']),
+  tls: f(['tls-pq-hybrid', 'tls-classic']),
+});
+const SAFE_SUITE = f({ hash: 'sha-256', aead: 'aes-256', kem: 'ml-kem', sig: 'ml-dsa', kdf: 'hkdf-sha256', tls: 'tls-pq-hybrid' });
+const LEGACY_LIMIT = '2030-01-01';   // after this a RED primitive may not be held even as legacy (NIST deprecation)
+
+const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** flip(suite, gene, id, opts) → a new suite with one gene changed, or the reason it may not change. */
+function flip(suite, gene, id, opts) {
+  if (!isObj(suite)) return { ok: false, suite: null, why: 'a suite is an object of genes' };
+  if (!GENES.includes(gene)) return { ok: false, suite, why: 'no gene called ' + String(gene).slice(0, 40) };
+  if (typeof id !== 'string' || !FIT[gene].includes(id)) return { ok: false, suite, why: String(id).slice(0, 40) + ' does not fit the ' + gene + ' gene' };
+  const c = classify(id), until = isObj(opts) && typeof opts.legacyUntil === 'string' && DATE.test(opts.legacyUntil) ? opts.legacyUntil : null;
+  if (c.bucket === 'RED' && !(until && until < LEGACY_LIMIT)) return { ok: false, suite, why: id + ' is RED (' + c.why + '): held only as legacy, with an end date before ' + LEGACY_LIMIT };
+  const next = { ...suite, [gene]: id };
+  if (c.bucket === 'RED') next['legacy.' + gene] = until; else delete next['legacy.' + gene];
+  return { ok: true, suite: next, why: c.bucket === 'RED' ? id + ' held as legacy until ' + until : id + ' is ' + c.bucket };
+}
+
+/** audit(suite, today) → each gene's primitive and whether it may stand today. */
+function audit(suite, today) {
+  const s = isObj(suite) ? suite : {}, day = typeof today === 'string' && DATE.test(today) ? today : null;
+  return GENES.map((gene) => {
+    const id = typeof s[gene] === 'string' ? s[gene] : null, c = classify(id), legacy = s['legacy.' + gene];
+    if (!id || !FIT[gene].includes(id)) return { gene, id, bucket: 'AMBER', ok: false, why: 'no primitive that fits this gene' };
+    if (c.bucket !== 'RED') return { gene, id, bucket: c.bucket, ok: c.bucket === 'GREEN', why: c.why };
+    const live = typeof legacy === 'string' && DATE.test(legacy) && legacy < LEGACY_LIMIT && day !== null && day < legacy;
+    return { gene, id, bucket: 'RED', ok: live, why: live ? 'legacy until ' + legacy + ': ' + c.why : 'RED with no live legacy date: ' + c.why };
+  });
+}
+
+/** plan(from, to) → the gene flips that take one suite to the other. */
+function plan(from, to) {
+  const a = isObj(from) ? from : {}, b = isObj(to) ? to : {};
+  return GENES.filter((g) => a[g] !== b[g] && typeof b[g] === 'string').map((g) => ({ gene: g, from: typeof a[g] === 'string' ? a[g] : null, to: b[g] }));
+}
+return { GENES, FIT, SAFE_SUITE, LEGACY_LIMIT, flip, audit, plan };
+})();
+
+// src/claims.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const CLAIMS = (() => {
+// claims.mjs — this build's claims, each a verdict worked out from the recorded run and nothing else. A claim with
+// no run behind it is PENDING (pass: null). The bars are written here BEFORE the run; the seal freezes this file.
+//
+//   BRIEF_TABLE           the brief's own rulings, primitive by primitive: Q1 checks the classifier against them
+//   EQUIV                 ids that name the same broken thing (an RSA signature found as "rsa" is the RSA planted)
+//   CLAIMS                the claims, each with its bar in words and the test that rules on a run
+//   verdicts(run)         → [{ id, name, bar, pass, result }]
+//   receipts(run)         → the page's receipts: [{ was, now, label }], or [] while nothing is measured
+// Pure and total.
+const get = (o, k) => { try { return o == null ? undefined : o[k]; } catch { return undefined; } };
+const arr = (x) => (Array.isArray(x) ? x : []);
+const num = (x) => (Number.isFinite(x) ? x : NaN);
+
+// the brief's §1, as written: what must be RED, GREEN and AMBER
+const BRIEF_TABLE = Object.freeze({
+  rsa: 'RED', dsa: 'RED', dh: 'RED', ecdsa: 'RED', ecdh: 'RED', 'p-256': 'RED', secp256k1: 'RED', ed25519: 'RED', x25519: 'RED',
+  'sha-256': 'GREEN', 'sha-384': 'GREEN', 'sha-512': 'GREEN', sha3: 'GREEN', 'aes-256': 'GREEN', 'hmac-sha256': 'GREEN',
+  'aes-128': 'AMBER', sha1: 'RED', md5: 'RED', seam: 'AMBER', unknown: 'AMBER',
+  'ml-kem': 'GREEN', 'ml-dsa': 'GREEN', 'slh-dsa': 'GREEN',
+});
+const EQUIV = Object.freeze([
+  ['rsa', 'rsa-oaep', 'rsa-pss', 'rsa-pkcs1'], ['ecdsa', 'p-256', 'p-384', 'p-521'], ['ed25519', 'ssh-ed25519', 'nacl-sign', 'jwt-eddsa'],
+  ['x25519', 'nacl-box'], ['ecdh', 'p-256', 'p-384', 'p-521'], ['ssh-rsa', 'rsa'], ['ssh-ecdsa', 'ecdsa'], ['pgp', 'rsa', 'ecdsa', 'ed25519'],
+  ['sha1', 'git-sha1'],
+]);
+const same = (a, b) => a === b || EQUIV.some((g) => g.includes(a) && g.includes(b));
+
+// Q2's measure: of the planted uses, how many the scanner found (by primitive, any axis, allowing EQUIV), how many
+// with the right axis too, and every planted RED or AMBER the scanner reported only as GREEN in that file
+function corpusScore(expected, results) {
+  const exp = arr(expected), res = get(results, 'byFile') || {};
+  let planted = 0, found = 0, axisFound = 0, decoys = 0, decoysClean = 0;
+  const falseGreen = [], missed = [];
+  for (const e of exp) {
+    const hits = arr(get(res, get(e, 'file')));
+    if (get(e, 'decoy') === true) { decoys++; if (hits.length === 0) decoysClean++; continue; }
+    for (const x of arr(get(e, 'expect'))) {
+      planted++;
+      const p = get(x, 'primitive'), a = get(x, 'axis');
+      const any = hits.filter((h) => same(get(h, 'primitive'), p));
+      if (any.length) found++; else missed.push(get(e, 'file') + ': ' + p);
+      if (any.some((h) => get(h, 'axis') === a)) axisFound++;
+      const bucketOf = get(results, 'bucketOf');
+      const want = typeof bucketOf === 'function' ? bucketOf(p) : null;
+      if (want && want !== 'GREEN' && hits.length && hits.every((h) => (typeof bucketOf === 'function' ? bucketOf(get(h, 'primitive')) : null) === 'GREEN')) falseGreen.push(get(e, 'file') + ': ' + p);
+    }
+  }
+  return { planted, found, axisFound, decoys, decoysClean, falseGreen, missed };
+}
+
+const pct = (a, b) => (b > 0 ? Math.floor((100 * a) / b) : 0);
+
+const CLAIMS = [
+  { id: 'Q1', name: 'The classifier says what the brief says', bar: 'every primitive the brief names (RSA, DSA, DH, ECDSA, ECDH, P-256, secp256k1, Ed25519, X25519, SHA-1, MD5 RED; SHA-256/384/512, SHA-3, AES-256, HMAC-SHA256, ML-KEM, ML-DSA, SLH-DSA GREEN; AES-128, the seam, anything unknown AMBER) is ruled as the brief rules it',
+    test: (run) => { const t = arr(get(run, 'table')), bad = t.filter((r) => get(r, 'expected') !== get(r, 'got')); return { pass: t.length === Object.keys(BRIEF_TABLE).length && bad.length === 0, result: `${t.length - bad.length} of ${t.length} ruled as the brief rules them${bad.length ? '; not: ' + bad.map((r) => get(r, 'id')).join(', ') : ''}` }; } },
+  { id: 'Q2', name: 'It finds what was planted by someone who never saw it', bar: 'on the blind corpus: at least 90% of planted uses found, no planted RED or AMBER use reported as GREEN, and at least 90% of decoy files left clean',
+    test: (run) => { const c = get(run, 'corpus'), pl = num(get(c, 'planted')), fo = num(get(c, 'found')), d = num(get(c, 'decoys')), dc = num(get(c, 'decoysClean')), fg = arr(get(c, 'falseGreen')); return { pass: pct(fo, pl) >= 90 && fg.length === 0 && pct(dc, d) >= 90, result: `found ${fo} of ${pl} planted uses (${pct(fo, pl)}%), right axis on ${num(get(c, 'axisFound'))}; ${fg.length} reported as GREEN that were not; ${dc} of ${d} decoy files clean (${pct(dc, d)}%)` }; } },
+  { id: 'Q3', name: 'The boundary is measured, not assumed', bar: 'every outside host the scanned repository calls was probed on the day, and every host not reached is AMBER, never GREEN',
+    test: (run) => { const s = get(run, 'smallest'), h = num(get(s, 'hosts')), p = num(get(s, 'probed')), r = num(get(s, 'reached')), g = num(get(s, 'unreachedGreen')); return { pass: h > 0 && p === h && g === 0, result: `${p} of ${h} hosts probed, ${r} reached; ${g} unreached host counted GREEN` }; } },
+  { id: 'Q4', name: 'The map is one ledger a browser re-derives', bar: 'every row of the map is hashed with the one before, and re-deriving the chain gives the recorded head',
+    test: (run) => ({ pass: get(get(run, 'map'), 'verified') === true, result: get(get(run, 'map'), 'verified') === true ? `${arr(get(get(run, 'map'), 'rows')).length} rows, head ${String(get(get(run, 'map'), 'head')).slice(0, 12)}` : 'the chain did not re-derive' }) },
+  { id: 'Q5', name: 'The headline is worked out, not typed', bar: 'the counts and the sentence on the page are what the kernel gives from the rows',
+    test: (run) => ({ pass: get(get(run, 'map'), 'headlineMatches') === true, result: get(get(run, 'map'), 'headlineMatches') === true ? 'the counts and the sentence come from the rows' : 'the headline does not match the rows' }) },
+  { id: 'Q6', name: 'The seam is settled, not assumed', bar: 'the one-way seam is AMBER unless its own sealed run is recorded as passed; it is never GREEN on faith',
+    test: (run) => { const s = get(run, 'seam'), want = get(s, 'sealedRunPassed') === true ? 'GREEN' : 'AMBER'; return { pass: get(s, 'bucket') === want, result: `the seam is ${get(s, 'bucket')}: ${get(s, 'reason')}` }; } },
+  { id: 'Q7', name: 'Post-quantum works here, today', bar: 'on this machine ML-KEM-768 agrees one secret on both sides, an ML-DSA-65 signature verifies and a changed message does not, and the agility organ refuses a RED gene that has no end date',
+    test: (run) => { const a = get(run, 'agility'), ok = get(get(a, 'kem'), 'agreed') === true && get(get(a, 'sig'), 'verified') === true && get(get(a, 'sig'), 'tamperRefused') === true && get(a, 'refusesRed') === true; return { pass: ok, result: ok ? `ML-KEM-768 agreed a ${num(get(get(a, 'kem'), 'secretBytes'))}-byte secret; ML-DSA-65 verified, and refused a changed message; a RED gene was refused` : 'one of the four did not hold' }; } },
+  { id: 'Q8', name: 'It stands at the gate', bar: 'the gate passes this repository\'s own code and fails when a RED use is planted in it',
+    test: (run) => { const g = get(run, 'selfgate'); return { pass: get(g, 'own') === true && get(g, 'planted') === false, result: `own code: ${get(g, 'own') ? 'passes' : 'fails'}; with a planted RED use: ${get(g, 'planted') ? 'passes (wrong)' : 'fails, as it must'}` }; } },
+];
+
+const whole = (run) => get(run, 'v') === 'quantum-exposure-run/1' && typeof get(run, 'seal') === 'string';
+
+function verdicts(run) {
+  return CLAIMS.map((c) => {
+    let r;
+    try { r = whole(run) ? c.test(run) : { pass: null, result: 'the run has not been made' }; } catch { r = { pass: false, result: 'the run could not be read for this claim' }; }
+    return { id: c.id, name: c.name, bar: c.bar, pass: r.pass, result: r.result };
+  });
+}
+
+function receipts(run) {
+  if (!whole(run)) return [];
+  const s = get(get(run, 'map'), 'summary'), c = get(run, 'corpus'), sm = get(run, 'smallest');
+  const out = [];
+  if (s) out.push({ was: String(num(get(s, 'total'))), now: num(get(s, 'safePct')) + '%', label: 'trust-points mapped, and the share that already survives a quantum computer' });
+  if (s) out.push({ was: String(num(get(s, 'red'))), now: String(num(get(s, 'harvestable'))), label: 'RED trust-points, and how many carry data that can be recorded today' });
+  if (sm) out.push({ was: String(num(get(sm, 'hosts'))), now: String(num(get(sm, 'pqHosts'))), label: 'outside hosts probed, and how many agree a post-quantum key exchange' });
+  if (c) out.push({ was: String(num(get(c, 'planted'))), now: String(num(get(c, 'found'))), label: 'uses planted blind, and how many the scanner found' });
+  return out;
+}
+return { BRIEF_TABLE, EQUIV, corpusScore, CLAIMS, verdicts, receipts };
+})();
+
+// app.js — the page. The kernels above it are this build's gated code, inlined byte for byte; the house kit draws.
+// Every number it writes is worked out here from data/run.json by the kernels: the headline by MAP.summary and
+// MAP.headline, the verdicts by CLAIMS.verdicts, the record by MAP.ledger. With no run, it says "sealing now".
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getJSON = async (p) => { try { const r = await fetch(p); return r.ok ? await r.json() : null; } catch { return null; } };
+const SEALING = '<span class="tag gd">sealing now</span>';
+const RECEIPTS_SEALING = '<div class="stat"><div class="n"><span class="tag gd">sealing now</span></div><div class="lab">The four numbers appear here once the sealed run is made.</div></div>';
+const S = { run: null, verdicts: [], crystal: null };
+const pill = (b) => `<span class="pill b-${esc(b)}">${esc(b)}</span>`;
+const NAME = { 'tls-classic': 'handshake on an old lock', 'tls-pq-hybrid': 'handshake with the post-quantum mix', 'x509-classic': 'certificate signed with an old lock', 'aes-128': 'AES-128', 'aes-256': 'AES-256', 'aes-unknown': 'AES, size not shown', 'pbkdf2-sha256': 'PBKDF2 with SHA-256', unknown: 'not identified' };
+const named = (id) => NAME[id] || id;
+
+function render() {
+  const run = S.run, rows = run && run.map && Array.isArray(run.map.rows) ? run.map.rows : [];
+  S.verdicts = CLAIMS.verdicts(run);
+  const rc = CLAIMS.receipts(run);
+  $('receipts').innerHTML = rc.length ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="was">${esc(r.was)}</span><span class="arrow">→</span><span class="now">${esc(r.now)}</span></div><div class="lab">${esc(r.label)}</div><a class="src" href="data/run.json">receipt</a></div>`).join('') : RECEIPTS_SEALING;
+  $('headline').innerHTML = rows.length ? esc(MAP.headline(MAP.summary(rows))) : SEALING;
+  const red = rows.filter((r) => r.bucket === 'RED');
+  $('firstThree').innerHTML = red.length ? red.slice(0, 3).map((r, i) => `<div class="srow red"><div class="d">0${i + 1}</div><div class="nm"><b>${esc(named(r.primitive))} · ${esc(r.location)}</b><span>${r.hndl > 0 ? 'Can be recorded today, and must stay secret ' + esc(r.hndl) + ' years.' : 'Cannot be recorded for later, but must move before 2030.'} ${esc(r.action)}</span><span class="tag rd">${esc(r.axis)}</span></div></div>`).join('') : rows.length ? '<div class="srow"><div class="d">00</div><div class="nm"><b>Nothing RED.</b><span>Every lock found survives.</span></div></div>' : SEALING;
+  const probes = run && Array.isArray(run.probes) ? run.probes : [];
+  $('boundaryTable').innerHTML = probes.length ? `<table class="tbl"><thead><tr><th>Service</th><th>Key agreement</th><th>Cipher</th><th>Certificate</th></tr></thead><tbody>${probes.map((p) => { const g = BOUNDARY.groupPrimitive(p.group), b = PRIMITIVES.classify(p.ok ? g : 'unknown').bucket; return `<tr><td><b>${esc(p.host)}</b></td><td>${pill(b)} ${esc(p.ok ? p.group : 'not reached')}</td><td>${esc(p.cipher || '')}</td><td>${esc(p.certSig || '')}</td></tr>`; }).join('')}</tbody></table>` : SEALING;
+  $('claimStack').innerHTML = S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span>${esc(v.pass === null ? v.bar : v.result)}</span><span class="tag ${v.pass === true ? 'cy' : v.pass === false ? 'rd' : 'gd'}">${v.pass === true ? 'pass' : v.pass === false ? 'fail · kept' : 'sealing now'}</span></div></div>`).join('');
+  const n = (p) => S.verdicts.filter((v) => v.pass === p).length;
+  $('facet').innerHTML = run ? `${n(true)} claims passed · ${n(false)} failed and kept · point at a face` : 'Sealing now · the gold faces are its claims';
+  if (S.crystal) S.crystal.setFaces(Array.from({ length: 32 }, (_, i) => (S.verdicts[i] ? (S.verdicts[i].pass === true ? 1 : S.verdicts[i].pass === false ? 3 : 2) : 0)));
+}
+
+// the glass: the same gated code, run on what the visitor gives it
+const EXAMPLE = "import crypto from 'node:crypto';\nconst { publicKey } = crypto.generateKeyPairSync('ed25519');\nconst h = crypto.createHash('md5').update(file).digest('hex');\nconst key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);\nconst pq = crypto.generateKeyPairSync('ml-kem-768');\nfetch('https://api.example-ai.com/v1/chat', { method: 'POST' });";
+function scanPaste() {
+  const text = $('paste').value;
+  if (!text.trim()) { $('scanOut').innerHTML = 'Paste some code first.'; return; }
+  const hits = DETECT.scan($('pasteKind').value, text), hosts = DETECT.endpoints($('pasteKind').value, text);
+  if (!hits.length && !hosts.length) { $('scanOut').innerHTML = 'No lock found. That means no crypto call this scanner knows; it does not mean the code is safe.'; return; }
+  const lines = hits.map((h) => { const c = PRIMITIVES.classify(h.primitive); return `${pill(c.bucket)} line ${h.line}: <b>${esc(h.via)}</b> (${esc(h.axis)}). ${esc(c.why)}${c.migrate ? ' Move to ' + esc(c.migrate) + '.' : ''}`; });
+  for (const e of hosts) lines.push(`${pill('AMBER')} calls <b>${esc(e.host)}</b>: what its handshake agrees can only be measured from a machine, so the map probes it.`);
+  $('scanOut').innerHTML = lines.join('<br>');
+}
+async function ledgerCheck() {
+  const run = S.run;
+  if (!run || !run.map || !Array.isArray(run.map.rows)) { $('rejudgeOut').innerHTML = 'The run is not on file yet.'; return; }
+  $('rejudgeOut').innerHTML = 'Rebuilding…';
+  const entries = await MAP.ledger(run.map.rows), head = entries.length ? entries[entries.length - 1].hash : '', v = await MAP.verify(entries, run.map.head);
+  $('rejudgeOut').innerHTML = v.ok && head === run.map.head ? `<span class="pass">The record rebuilds.</span> ${entries.length} rows, each fingerprinted with the one before; the last fingerprint is ${esc(head.slice(0, 16))}…, the one the run recorded.` : `<span class="fail">The record does not rebuild.</span> It breaks at row ${esc(v.at)}.`;
+}
+function rejudge() {
+  const again = CLAIMS.verdicts(S.run);
+  $('rejudgeOut').innerHTML = S.run ? `<span class="pass">Judged again here.</span> ${again.map((v) => `${v.id} ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL' : 'pending'}`).join(', ')}` : 'The run is not on file yet: every claim is pending.';
+}
+const ready = (async () => {
+  const published = await getJSON('data/published.json');
+  S.run = published && published.run ? await getJSON('data/run.json') : null;   // asked for only when it is on file
+  render();
+  $('rejudge').addEventListener('click', rejudge);
+  $('ledgerCheck').addEventListener('click', ledgerCheck);
+  $('scanPaste').addEventListener('click', scanPaste);
+  $('tryExample').addEventListener('click', () => { $('paste').value = EXAMPLE; $('pasteKind').value = 'code.js'; scanPaste(); });
+  S.crystal = CRYSTAL.mount($('crystal'), { energy: 0.9 });
+  if (S.crystal) { render(); S.crystal.onHover((i) => { const v = S.verdicts[i]; if (v) $('facet').innerHTML = `<b>${v.id} ${esc(v.name)}</b> · ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL, kept' : 'sealing now'}`; }); }
+  HOUSE.reveal(document); HOUSE.light(document);
+})();
+window.__build = { ready, S, render, rejudge, scanPaste, ledgerCheck };
+</script>
+</body>
+</html>

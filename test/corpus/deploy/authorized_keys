@@ -1,0 +1,5 @@
+# deploy access, managed by ansible - do not edit by hand
+# rotate yearly; see the access runbook
+ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfake00 ci@build-runner
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFAKEfakeFAKEfakeFAKEfakeFAKEfake0000 ops@workstation
+from="10.0.0.0/8",no-pty ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYFAKEfake00 backup@nas

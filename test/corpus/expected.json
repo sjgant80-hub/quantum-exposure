@@ -1,0 +1,220 @@
+[
+  { "file": "js/legacy-etag.js", "decoy": false, "expect": [
+    { "primitive": "md5", "axis": "integrity" },
+    { "primitive": "sha1", "axis": "integrity" } ] },
+  { "file": "js/license-signer.js", "decoy": false, "expect": [
+    { "primitive": "ecdsa", "axis": "identity", "note": "EC key signing licences; the issuer is identified. 'sha256' is the signature digest, folded in" },
+    { "primitive": "p-256", "axis": "identity", "note": "namedCurve prime256v1" } ] },
+  { "file": "js/vault-encrypt.js", "decoy": false, "expect": [
+    { "primitive": "aes-256", "axis": "confidentiality", "note": "ALGO constant 'aes-256-gcm'" },
+    { "primitive": "scrypt", "axis": "confidentiality", "note": "scryptSync derives the encryption key, so confidentiality" } ] },
+  { "file": "js/token-rsa.js", "decoy": false, "expect": [
+    { "primitive": "jwt-rs", "axis": "identity" } ] },
+  { "file": "js/jose-verify.mjs", "decoy": false, "expect": [
+    { "primitive": "jwt-es", "axis": "identity" },
+    { "primitive": "jwt-eddsa", "axis": "identity" } ],
+    "note": "https:// URLs are not counted as a TLS use anywhere in this corpus" },
+  { "file": "js/forge-csr.js", "decoy": false, "expect": [
+    { "primitive": "rsa", "axis": "identity", "note": "padding not shown, so plain rsa" },
+    { "primitive": "x509-classic", "axis": "identity", "note": "certificate signing request; md.sha256 is the CSR signature digest, folded in" } ] },
+  { "file": "js/node-rsa-encrypt.js", "decoy": false, "expect": [
+    { "primitive": "rsa-oaep", "axis": "confidentiality", "note": "encryptionScheme 'pkcs1_oaep'" },
+    { "primitive": "rsa-pkcs1", "axis": "confidentiality", "note": "encryptionScheme 'pkcs1' for legacy clients" } ] },
+  { "file": "js/wallet-sign.js", "decoy": false, "expect": [
+    { "primitive": "secp256k1", "axis": "identity" },
+    { "primitive": "ecdsa", "axis": "identity", "note": "elliptic ec keyFromPrivate().sign()" } ] },
+  { "file": "js/noble-ed.js", "decoy": false, "expect": [
+    { "primitive": "ed25519", "axis": "integrity", "note": "signs a build manifest so tampering is detected: integrity, not identity" } ] },
+  { "file": "js/nacl-box.js", "decoy": false, "expect": [
+    { "primitive": "nacl-box", "axis": "confidentiality", "note": "box destructured from tweetnacl" },
+    { "primitive": "xsalsa20-poly1305", "axis": "confidentiality", "note": "secretbox" },
+    { "primitive": "nacl-sign", "axis": "identity", "note": "nacl.sign.detached" } ] },
+  { "file": "js/sodium-kx.js", "decoy": false, "expect": [
+    { "primitive": "x25519", "axis": "confidentiality", "note": "crypto_kx_client_session_keys is X25519 key exchange" },
+    { "primitive": "chacha20-poly1305", "axis": "confidentiality" } ] },
+  { "file": "js/pgp-encrypt.mjs", "decoy": false, "expect": [
+    { "primitive": "pgp", "axis": "confidentiality", "note": "encryptionKeys" },
+    { "primitive": "pgp", "axis": "identity", "note": "signingKeys: sender is identified" } ] },
+  { "file": "js/ssh-deploy.js", "decoy": false, "expect": [
+    { "primitive": "ssh-ed25519", "axis": "identity", "note": "id_ed25519 client key and serverHostKey ssh-ed25519" },
+    { "primitive": "x25519", "axis": "confidentiality", "note": "kex curve25519-sha256 (sha256 folded in)" },
+    { "primitive": "aes-256", "axis": "confidentiality", "note": "cipher aes256-gcm@openssh.com" } ] },
+  { "file": "js/ethers-wallet.js", "decoy": false, "expect": [
+    { "primitive": "secp256k1", "axis": "identity", "note": "ethers Wallet.signMessage is ECDSA over secp256k1; the curve is implied by the library, ecdsa not listed separately" } ] },
+  { "file": "js/btc-psbt.js", "decoy": false, "expect": [
+    { "primitive": "secp256k1", "axis": "identity", "note": "ECPair over tiny-secp256k1 signs the PSBT input" },
+    { "primitive": "sha-256", "axis": "integrity", "note": "bitcoin.crypto.sha256 memo id" } ] },
+  { "file": "js/bcrypt-users.js", "decoy": false, "expect": [
+    { "primitive": "bcrypt", "axis": "integrity", "note": "password hash; hashes are integrity in this corpus" } ] },
+  { "file": "js/simple-peer-chat.js", "decoy": false, "expect": [
+    { "primitive": "dtls-webrtc", "axis": "confidentiality" } ] },
+  { "file": "js/pbkdf2-keys.js", "decoy": false, "expect": [
+    { "primitive": "pbkdf2-sha256", "axis": "confidentiality", "note": "derives the file encryption key" },
+    { "primitive": "aes-unknown", "axis": "confidentiality", "note": "cipher name is `aes-${cipherBits}-cbc` and cipherBits comes from config.json: strength not shown" } ] },
+  { "file": "js/git-objects.js", "decoy": false, "expect": [
+    { "primitive": "git-sha1", "axis": "integrity", "note": "SHA-1 used as a git blob object id: git-sha1, not plain sha1" } ] },
+  { "file": "js/config-cipher.js", "decoy": false, "expect": [
+    { "primitive": "aes-192", "axis": "confidentiality", "note": "Node cipher name 'aes192' (AES-192-CBC) in a lookup object" },
+    { "primitive": "aes-256", "axis": "confidentiality", "note": "'aes-256-gcm' in the same object" } ] },
+
+  { "file": "web/cryptojs-storage.js", "decoy": false, "expect": [
+    { "primitive": "aes-unknown", "axis": "confidentiality", "note": "CryptoJS.AES with a key parsed from runtime config: key length not shown" },
+    { "primitive": "md5", "axis": "integrity" },
+    { "primitive": "hmac-sha1", "axis": "integrity", "note": "CryptoJS.HmacSHA1 request signature (message authentication)" } ] },
+  { "file": "web/subtle-ecdsa.js", "decoy": false, "expect": [
+    { "primitive": "ecdsa", "axis": "identity", "note": "device key signs a login challenge; SHA-384 is the signature digest, folded in" },
+    { "primitive": "p-384", "axis": "identity" } ] },
+  { "file": "web/subtle-hkdf.js", "decoy": false, "expect": [
+    { "primitive": "hkdf-sha256", "axis": "confidentiality" },
+    { "primitive": "aes-unknown", "axis": "confidentiality", "note": "AES-GCM length is KEY_BITS imported from config.js: strength not shown" } ] },
+  { "file": "web/subtle-pss.ts", "decoy": false, "expect": [
+    { "primitive": "rsa-pss", "axis": "identity", "note": "receipt signed by the issuer" } ] },
+  { "file": "web/subtle-hmac.js", "decoy": false, "expect": [
+    { "primitive": "hmac-sha384", "axis": "integrity", "note": "algorithm object in SIGNING.v1" },
+    { "primitive": "hmac-sha512", "axis": "integrity", "note": "algorithm object in SIGNING.v2" } ] },
+  { "file": "web/subtle-x25519.js", "decoy": false, "expect": [
+    { "primitive": "x25519", "axis": "confidentiality" },
+    { "primitive": "ed25519", "axis": "identity" } ] },
+  { "file": "web/totp.js", "decoy": false, "expect": [
+    { "primitive": "hmac-sha1", "axis": "identity", "note": "TOTP second login factor proves who is logging in: identity" } ] },
+  { "file": "web/index.html", "decoy": false, "expect": [
+    { "primitive": "sri-sha512", "axis": "integrity", "note": "link integrity attribute split across lines" },
+    { "primitive": "sri-sha384", "axis": "integrity" } ] },
+  { "file": "web/checkout.html", "decoy": false, "expect": [
+    { "primitive": "sri-sha256", "axis": "integrity", "note": "single-quoted integrity attribute" },
+    { "primitive": "sha1", "axis": "integrity", "note": "inline crypto.subtle.digest(\"SHA-1\") cart fingerprint" } ] },
+  { "file": "web/chat.html", "decoy": false, "expect": [
+    { "primitive": "dtls-webrtc", "axis": "confidentiality", "note": "inline RTCPeerConnection" },
+    { "primitive": "ecdsa", "axis": "identity", "note": "generateCertificate ECDSA: the DTLS certificate identifies the peer" },
+    { "primitive": "p-256", "axis": "identity" } ] },
+
+  { "file": "ts/jwt-ps.ts", "decoy": false, "expect": [
+    { "primitive": "jwt-ps", "axis": "identity", "note": "algorithm 'PS384' in a typed SignOptions object" } ] },
+  { "file": "ts/cipher-from-config.ts", "decoy": false, "expect": [
+    { "primitive": "unknown", "axis": "confidentiality", "note": "createCipheriv(settings.cipherName, ...): neither algorithm nor strength shown" } ] },
+  { "file": "ts/bls-aggregate.ts", "decoy": false, "expect": [
+    { "primitive": "bls12-381", "axis": "identity" } ] },
+  { "file": "ts/ed448-x448.ts", "decoy": false, "expect": [
+    { "primitive": "ed448", "axis": "identity" },
+    { "primitive": "x448", "axis": "confidentiality" } ] },
+  { "file": "ts/pq-handshake.ts", "decoy": false, "expect": [
+    { "primitive": "ml-kem", "axis": "confidentiality" },
+    { "primitive": "x25519", "axis": "confidentiality", "note": "classical half of the hybrid" },
+    { "primitive": "ml-dsa", "axis": "identity" } ] },
+  { "file": "ts/slh-dsa.ts", "decoy": false, "expect": [
+    { "primitive": "slh-dsa", "axis": "identity", "note": "'sha2_128f' is the SLH-DSA parameter set, not a separate hash use" } ] },
+  { "file": "ts/hash-utils.ts", "decoy": false, "expect": [
+    { "primitive": "sha-512", "axis": "integrity", "note": "via ALGORITHMS.content" },
+    { "primitive": "md5", "axis": "integrity", "note": "via ALGORITHMS.legacyId" },
+    { "primitive": "sha-384", "axis": "integrity", "note": "createHash( 'SHA384' ) split across lines, upper case" } ] },
+  { "file": "ts/argon-login.ts", "decoy": false, "expect": [
+    { "primitive": "argon2", "axis": "integrity", "note": "password hash" } ] },
+
+  { "file": "py/checksum.py", "decoy": false, "expect": [
+    { "primitive": "sha-256", "axis": "integrity" },
+    { "primitive": "md5", "axis": "integrity", "note": "usedforsecurity=False is still an MD5 checksum the mirror relies on" },
+    { "primitive": "blake2", "axis": "integrity" } ] },
+  { "file": "py/ecdh_exchange.py", "decoy": false, "expect": [
+    { "primitive": "ecdh", "axis": "confidentiality" },
+    { "primitive": "p-256", "axis": "confidentiality", "note": "ec.SECP256R1()" },
+    { "primitive": "hkdf-sha256", "axis": "confidentiality", "note": "HKDF(algorithm=hashes.SHA256()) split across lines" } ] },
+  { "file": "py/fernet_store.py", "decoy": false, "expect": [
+    { "primitive": "aes-128", "axis": "confidentiality", "note": "Fernet is AES-128-CBC with HMAC-SHA256 (the HMAC is folded in)" } ] },
+  { "file": "py/legacy_ciphers.py", "decoy": false, "expect": [
+    { "primitive": "des", "axis": "confidentiality" },
+    { "primitive": "3des", "axis": "confidentiality" },
+    { "primitive": "rc4", "axis": "confidentiality", "note": "pycryptodome ARC4" } ] },
+  { "file": "py/aes_box.py", "decoy": false, "expect": [
+    { "primitive": "aes-unknown", "axis": "confidentiality", "note": "key length is KEY_BYTES from settings: strength not shown" },
+    { "primitive": "sha3", "axis": "integrity", "note": "SHA3_256 imported as H" } ] },
+  { "file": "py/jwt_verify.py", "decoy": false, "expect": [
+    { "primitive": "jwt-es", "axis": "identity" },
+    { "primitive": "jwt-rs", "axis": "identity" },
+    { "primitive": "jwt-hs", "axis": "identity", "note": "PyJWT imported as pyjwt" } ] },
+  { "file": "py/ssh_client.py", "decoy": false, "expect": [
+    { "primitive": "ssh-rsa", "axis": "identity", "note": "paramiko.RSAKey" },
+    { "primitive": "ssh-ecdsa", "axis": "identity", "note": "paramiko.ECDSAKey" } ] },
+  { "file": "py/webhooks.py", "decoy": false, "expect": [
+    { "primitive": "hmac-sha256", "axis": "integrity", "note": "digestmod=\"sha256\"" },
+    { "primitive": "hmac-sha1", "axis": "integrity" },
+    { "primitive": "hmac-md5", "axis": "integrity" } ] },
+  { "file": "py/passwords.py", "decoy": false, "expect": [
+    { "primitive": "pbkdf2-sha1", "axis": "integrity", "note": "password hash. hmac.compare_digest is a constant-time compare, not an HMAC" },
+    { "primitive": "scrypt", "axis": "integrity", "note": "password hash" } ] },
+  { "file": "py/dsa_dh.py", "decoy": false, "expect": [
+    { "primitive": "dsa", "axis": "identity" },
+    { "primitive": "dh", "axis": "confidentiality" } ] },
+
+  { "file": "ci/release.yml", "decoy": false, "expect": [
+    { "primitive": "pgp", "axis": "integrity", "note": "gpg --detach-sign over SHA256SUMS: tamper-evidence for the release, so integrity" },
+    { "primitive": "sha-256", "axis": "integrity", "note": "sha256sum" },
+    { "primitive": "git-sha1", "axis": "integrity", "note": "action pinned to a 40-hex commit id trusts git SHA-1" } ] },
+  { "file": "config/tls.yaml", "decoy": false, "expect": [
+    { "primitive": "tls-classic", "axis": "confidentiality", "note": "TLS 1.2+ with certificates and mTLS; TLS is scored as confidentiality" } ] },
+  { "file": "config/envoy-pq.yaml", "decoy": false, "expect": [
+    { "primitive": "tls-pq-hybrid", "axis": "confidentiality", "note": "ecdh_curves X25519MLKEM768" },
+    { "primitive": "tls-classic", "axis": "confidentiality", "note": "X25519 fallback group and classic certificate chain; curve names inside TLS config are folded into the TLS entries" } ] },
+  { "file": "config/certificate.yaml", "decoy": false, "expect": [
+    { "primitive": "x509-classic", "axis": "identity", "note": "cert-manager Certificate" },
+    { "primitive": "ecdsa", "axis": "identity" },
+    { "primitive": "p-521", "axis": "identity", "note": "algorithm ECDSA, size 521" } ] },
+
+  { "file": "scripts/gen-certs.sh", "decoy": false, "expect": [
+    { "primitive": "rsa", "axis": "identity", "note": "-newkey rsa:4096" },
+    { "primitive": "x509-classic", "axis": "identity", "note": "req -x509 self-signed cert; -sha256 is the cert signature digest, folded in" },
+    { "primitive": "ed25519", "axis": "identity", "note": "genpkey -algorithm ed25519" } ] },
+  { "file": "scripts/verify-download.sh", "decoy": false, "expect": [
+    { "primitive": "sha-512", "axis": "integrity" },
+    { "primitive": "md5", "axis": "integrity" } ] },
+  { "file": "scripts/encrypt-backup.sh", "decoy": false, "expect": [
+    { "primitive": "aes-256", "axis": "confidentiality" },
+    { "primitive": "pbkdf2-sha256", "axis": "confidentiality", "note": "-pbkdf2 -md sha256 derives the encryption key" } ] },
+  { "file": "scripts/backup-any.sh", "decoy": false, "expect": [
+    { "primitive": "unknown", "axis": "confidentiality", "note": "openssl enc \"-${BACKUP_CIPHER}\" chosen in /etc/backup.env: neither algorithm nor strength shown" } ] },
+
+  { "file": "app/package.json", "decoy": false, "expect": [
+    { "primitive": "ed25519", "axis": "identity", "note": "dependency @noble/ed25519 (single-primitive package); signing defaults to identity" },
+    { "primitive": "bcrypt", "axis": "integrity", "note": "dependency bcrypt; express and pino are not crypto" } ] },
+  { "file": "vendor/widget/package-lock.json", "decoy": false, "expect": [
+    { "primitive": "sri-sha512", "axis": "integrity", "note": "lockfile integrity sha512-..." },
+    { "primitive": "sha1", "axis": "integrity", "note": "legacy lockfile integrity sha1-... (no sri-sha1 id exists)" } ] },
+
+  { "file": "keys/server.key", "decoy": false, "expect": [
+    { "primitive": "private-key-file", "axis": "identity", "note": "BEGIN RSA PRIVATE KEY committed to the repository (fake body)" },
+    { "primitive": "rsa", "axis": "identity" } ] },
+  { "file": "keys/ca.pem", "decoy": false, "expect": [
+    { "primitive": "x509-classic", "axis": "identity", "note": "BEGIN CERTIFICATE (fake body); a public cert, not a private-key-file" } ] },
+  { "file": "keys/maintainer-pubkey.asc", "decoy": false, "expect": [
+    { "primitive": "pgp", "axis": "identity", "note": "PGP public key block for a maintainer" } ] },
+  { "file": "deploy/authorized_keys", "decoy": false, "expect": [
+    { "primitive": "ssh-rsa", "axis": "identity" },
+    { "primitive": "ssh-ed25519", "axis": "identity" },
+    { "primitive": "ssh-ecdsa", "axis": "identity", "note": "ecdsa-sha2-nistp256 after an options prefix; the curve is folded into ssh-ecdsa" } ] },
+
+  { "file": "go/signer.go", "decoy": false, "expect": [
+    { "primitive": "ed25519", "axis": "integrity", "note": "signs an artifact digest so a mirror cannot swap it: integrity" },
+    { "primitive": "sha-256", "axis": "integrity", "note": "sha256.Sum256 standalone prehash" } ] },
+  { "file": "go/tlsclient.go", "decoy": false, "expect": [
+    { "primitive": "tls-pq-hybrid", "axis": "confidentiality", "note": "CurvePreferences X25519MLKEM768 only" },
+    { "primitive": "rsa-oaep", "axis": "confidentiality", "note": "rsa.EncryptOAEP; sha256.New() is the OAEP hash, folded in" } ] },
+  { "file": "rust/verify.rs", "decoy": false, "expect": [
+    { "primitive": "ecdsa", "axis": "identity", "note": "ring ECDSA_P256_SHA256_ASN1 verifies the publisher's signature" },
+    { "primitive": "p-256", "axis": "identity" },
+    { "primitive": "blake3", "axis": "integrity" } ] },
+
+  { "file": "docs/CHANGELOG.md", "decoy": true, "expect": [], "note": "prose about removed RSA, MD5, SHA-1, DES, AES-256 badge" },
+  { "file": "docs/security-faq.md", "decoy": true, "expect": [], "note": "documentation; the fenced createHash('md5') snippet is a removed example, not code in the repo" },
+  { "file": "docs/adr-0007-pq-migration.md", "decoy": true, "expect": [], "note": "decision record naming ECDH, P-256, ECDSA, X25519MLKEM768, ML-DSA without using them" },
+  { "file": "web/styles.css", "decoy": true, "expect": [], "note": "class names and a content string; --aes-gold is 'aesthetic'" },
+  { "file": "web/i18n/en.json", "decoy": true, "expect": [], "note": "UI strings incl. md5sum_label" },
+  { "file": "web/about.html", "decoy": true, "expect": [], "note": "marketing prose and a meta description; the script tag has no integrity attribute; https links are not a TLS use" },
+  { "file": "js/phrases.js", "decoy": true, "expect": [], "note": "phrases, prsa, md5sum_label, desKey" },
+  { "file": "js/debounce.js", "decoy": true, "expect": [], "note": "comments mention RSA, sha1, md5; code is a debounce" },
+  { "file": "test/crypto-policy.test.js", "decoy": true, "expect": [], "note": "algorithm names passed as strings to a policy check; test names mention RSA" },
+  { "file": "data/wordlist.txt", "decoy": true, "expect": [], "note": "words containing aes, des, sha, hash, rsvp" },
+  { "file": "py/policy.py", "decoy": true, "expect": [], "note": "banned/preferred name lists; nothing is hashed or signed" },
+  { "file": "py/test_migrations.py", "decoy": true, "expect": [], "note": "test names and table/column names only" },
+  { "file": "ts/types.ts", "decoy": true, "expect": [], "note": "display labels keyed by ed25519/rsa/ecdsa" },
+  { "file": "config/settings.yaml", "decoy": true, "expect": [], "note": "tls.enabled false (terminated elsewhere), md5 column flag, SHA-256 label, RSA banner" },
+  { "file": "keys/README.txt", "decoy": true, "expect": [], "note": "instructions naming id_rsa and ssh-keygen -t ed25519; no key material" }
+]

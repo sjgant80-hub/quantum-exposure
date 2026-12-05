@@ -1,0 +1,37 @@
+[
+ {
+  "path": "tools/agility.mjs",
+  "primitive": "x25519",
+  "why": "the legacy hand: X25519 runs only when a suite holds it as dated legacy, to show the flip is one gene (Q7)"
+ },
+ {
+  "path": "tools/run.mjs",
+  "primitive": "rsa",
+  "why": "the planted RSA use the gate must catch: it is scanned as src/planted.mjs and must fail the gate (Q8)"
+ },
+ {
+  "path": "page/app.js",
+  "primitive": "ed25519",
+  "why": "the example the page shows its own scanner on: a planted Ed25519 key, so a visitor sees a RED lock found"
+ },
+ {
+  "path": "page/app.js",
+  "primitive": "md5",
+  "why": "the example the page shows its own scanner on: a planted MD5, so a visitor sees a lock that is broken already"
+ },
+ {
+  "path": "index.html",
+  "primitive": "ed25519",
+  "why": "the example the page shows its own scanner on: a planted Ed25519 key, so a visitor sees a RED lock found"
+ },
+ {
+  "path": "index.html",
+  "primitive": "md5",
+  "why": "the example the page shows its own scanner on: a planted MD5, so a visitor sees a lock that is broken already"
+ },
+ {
+  "path": "data/sources.json",
+  "primitive": "ed25519",
+  "why": "the primary-source record quotes libsodium's signing function by name, in prose: no key is made or used there"
+ }
+]

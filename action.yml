@@ -1,0 +1,18 @@
+name: 'The Quantum Map gate'
+description: 'Fail the build when a new lock that a quantum computer breaks (RSA, elliptic curves, SHA-1, MD5) appears and is not written down with a reason.'
+branding: { icon: 'shield', color: 'green' }
+inputs:
+  path: { description: 'The folder to scan', required: false, default: '.' }
+  accepted: { description: 'The accepted list: [{ path, primitive, why }]', required: false, default: '' }
+  skip: { description: 'Path prefixes to leave out, comma separated (for example test fixtures)', required: false, default: '' }
+runs:
+  using: 'composite'
+  steps:
+    - shell: bash
+      env: { QM_PATH: '${{ inputs.path }}', QM_ACCEPTED: '${{ inputs.accepted }}', QM_SKIP: '${{ inputs.skip }}' }
+      run: |
+        set -euo pipefail
+        args=("$QM_PATH")
+        if [ -n "$QM_ACCEPTED" ]; then args+=(--accepted "$QM_ACCEPTED"); fi
+        if [ -n "$QM_SKIP" ]; then args+=(--skip "$QM_SKIP"); fi
+        node "${{ github.action_path }}/tools/gate.mjs" "${args[@]}"

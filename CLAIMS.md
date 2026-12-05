@@ -1,0 +1,61 @@
+# The Quantum Map: the claims, registered before the sealed run
+
+This file is committed, with the seal (`SEAL.json`), before the run is made. The seal freezes the code that judges
+(`src/`), the tools that measure (`tools/`), the blind test files (`test/corpus/`) and this file. The verdicts are worked
+out by `src/claims.mjs` from the recorded run, and its bars are the bars below. A claim that fails stays on the page,
+failed, in red. No bar is moved after the run.
+
+## What is measured
+
+The smallest seal first, as the brief asks: one repository and every outside host its code calls.
+
+- **The repository:** konomium-vault, the estate's encrypted accounts vault. It holds financial records, so its data is
+  scored as `financial` (ten years: UK records are kept six years and stay sensitive after).
+- **Its boundary:** every outside host its code calls, each probed on the day with one real TLS handshake that offers
+  the post-quantum hybrid (X25519MLKEM768) first. What the host agrees is recorded as it came back.
+- **The scanner's honesty:** a blind set of planted files, written by someone who never saw the scanner, with its answer
+  key. The scanner is scored on it only in this run.
+
+## The claims
+
+**Q1 · The classifier says what the brief says.** Every primitive the brief names is ruled as the brief rules it: RSA,
+DSA, DH, ECDSA, ECDH, P-256, secp256k1, Ed25519, X25519, SHA-1 and MD5 RED; SHA-256/384/512, SHA-3, AES-256,
+HMAC-SHA256, ML-KEM, ML-DSA and SLH-DSA GREEN; AES-128, the one-way seam and anything unknown AMBER.
+
+**Q2 · It finds what was planted by someone who never saw it.** On the blind files: at least 90% of planted uses found
+(by primitive, counting names of the same thing, such as an RSA signature found as RSA); no planted RED or AMBER use
+reported as GREEN; at least 90% of the decoy files left clean. How many also have the right axis is reported, not barred.
+
+**Q3 · The boundary is measured, not assumed.** Every outside host the repository calls was probed on the day, and every
+host not reached is AMBER, never GREEN.
+
+**Q4 · The map is one ledger a browser re-derives.** Every row of the map is hashed with the one before it, and
+re-deriving the chain gives the recorded head.
+
+**Q5 · The headline is worked out, not typed.** The counts and the sentence on the page are what the code gives from
+the rows.
+
+**Q6 · The seam is settled, not assumed.** The one-way seam is AMBER unless its own sealed run is recorded as passed. It
+is never GREEN on faith.
+
+**Q7 · Post-quantum works here, today.** On this machine, ML-KEM-768 agrees one secret on both sides, an ML-DSA-65
+signature verifies and a changed message does not, and the agility organ refuses a RED gene that has no end date.
+
+**Q8 · It stands at the gate.** The gate passes this repository's own code and fails when a RED use is planted in it.
+
+## Choices made before the run, and why
+
+- **AES-128 is AMBER by policy, not because it is broken.** NIST says AES-128 stays secure for decades and that Grover's
+  algorithm gives little real advantage against it. The brief holds secrets meant to last to AES-256, so AES-128 is AMBER:
+  verify it, and move long-lived secrets. AES-192 is GREEN (NIST security category 3).
+- **HMAC-MD5 and HMAC-SHA1 are AMBER.** Neither is practically broken as a MAC (RFC 6151), but both carry a broken hash.
+- **A host's certificate is RED on identity, and scored 0 for harvest.** A signature is checked live; a forged one later
+  does not reopen a session that was recorded. What can be harvested is the key exchange.
+- **Years of secrecy per kind of data** are fixed in `src/triage.mjs` before the run, each with its reason.
+
+## What is not claimed
+
+One sealed run is one repository, its hosts, on one day. A host can change what it agrees tomorrow. The scanner reads
+code; it cannot see what a library does at run time, what a hosted service does behind its door, or which key exchange a
+client that is not this machine's will offer. Every number here is the repository's own measurement; no outside party has
+re-run it yet.

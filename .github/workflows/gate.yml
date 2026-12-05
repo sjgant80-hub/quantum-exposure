@@ -1,0 +1,57 @@
+name: gate
+# Built from the house standard: tests (the page build and the ship gate among them), the seal, a mutation witness
+# that must be CLEAN on every gated file with the counts committed in data/gates.json, and the estate genome's birth check.
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      files: ${{ steps.list.outputs.files }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: tests (the page build and the house standard among them)
+        run: node --test test/*.test.mjs
+      - name: nothing sealed has changed
+        run: node scripts/seal.mjs --check
+      - name: the quantum gate on this repository's own code (a new RED lock fails the build)
+        run: node tools/gate.mjs . --skip test/
+      - name: the committed gate record lists every gated file, each CLEAN
+        run: node scripts/gates.mjs --record
+      - name: the gated files, for the mutation gate below
+        id: list
+        run: echo "files=$(node scripts/gates.mjs --list)" >> "$GITHUB_OUTPUT"
+  mutation:
+    needs: gate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJSON(needs.gate.outputs.files) }}
+    name: mutation gate · ${{ matrix.file }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: CLEAN, with the counts as committed
+        run: |
+          git clone --depth 1 --branch v0.6 https://github.com/sjgant80-hub/witness.git .witness
+          node scripts/gates.mjs --witness .witness/witness.mjs --check --only "${{ matrix.file }}"
+  post-quantum:
+    # the agility hands on GitHub's own machine: ML-KEM-768, ML-DSA-65, SLH-DSA and AES-256-GCM, done by node:crypto
+    # (OpenSSL 3.5 underneath), and a RED gene refused. Node 25, the first line with all of them built in.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '25' }
+      - name: the post-quantum suite works here, and a flip to a RED gene is refused
+        run: node --version && node -p process.versions.openssl && node tools/agility.mjs
+  genome:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: sjgant80-hub/estate-genome@v1

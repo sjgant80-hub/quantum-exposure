@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Checkout</title>
+  <script src='https://js.example-pay.com/v3/checkout.js' integrity='sha256-FAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfake000=' crossorigin='anonymous'></script>
+</head>
+<body>
+  <form id="cart"><button>Pay</button></form>
+  <script>
+    // fingerprint the cart so a double-click does not create two orders
+    async function cartFingerprint(items) {
+      const enc = new TextEncoder().encode(JSON.stringify(items));
+      const buf = await crypto.subtle.digest("SHA-1", enc);
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    document.getElementById("cart").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = await cartFingerprint(window.cartItems || []);
+      fetch("/api/checkout", { method: "POST", headers: { "Idempotency-Key": id } });
+    });
+  </script>
+</body>
+</html>

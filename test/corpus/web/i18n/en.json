@@ -1,0 +1,9 @@
+{
+  "upload.md5sum_label": "MD5 checksum (legacy uploads only)",
+  "upload.sha_hint": "Paste the SHA-256 from the vendor's site to compare",
+  "security.badge": "Encrypted with AES-256 at rest",
+  "keys.rsa_warning": "RSA keys shorter than 3072 bits are rejected",
+  "keys.add_ssh": "Add an SSH key (Ed25519 recommended)",
+  "phrases.greeting": "Welcome back",
+  "settings.desktop": "Desktop notifications"
+}

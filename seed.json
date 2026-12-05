@@ -1,0 +1,548 @@
+{
+  "genome": "1",
+  "name": "quantum-exposure",
+  "kind": "repo",
+  "purpose": "Every place the estate's trust rests on cryptography, sorted by what a quantum computer would break: a scanner for code, a probe for every outside host, a map whose rows are hash-chained, and a gate that stops a new RED use at the door. Its claims are registered and sealed before the run.",
+  "lane": {
+    "id": "quantum-exposure-claims",
+    "accepts": "a recorded run of the quantum map: the classifier, the blind test files, the repository and its hosts, the map, the seam, the post-quantum suite and the gate",
+    "refuses": "anything that is not such a run"
+  },
+  "interface": {
+    "in": "{\"v\":\"quantum-exposure-run/1\",\"seal\":\"<sha256 of SEAL.json>\",\"table\":\"…\",\"corpus\":\"…\",\"smallest\":\"…\",\"map\":\"…\",\"seam\":\"…\",\"agility\":\"…\",\"selfgate\":\"…\"}",
+    "out": "verified when every claim passes on the run; unverified when any fails; refused when what is given is not a run"
+  },
+  "judge": {
+    "what": "a run is verified only when every pre-registered claim passes on it",
+    "run": "node genome/judge.mjs",
+    "cases": {
+      "good": {
+        "v": "quantum-exposure-run/1",
+        "seal": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "table": [
+          {
+            "id": "rsa",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "dsa",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "dh",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "ecdsa",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "ecdh",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "p-256",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "secp256k1",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "ed25519",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "x25519",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "sha-256",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "sha-384",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "sha-512",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "sha3",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "aes-256",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "hmac-sha256",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "aes-128",
+            "expected": "AMBER",
+            "got": "AMBER"
+          },
+          {
+            "id": "sha1",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "md5",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "seam",
+            "expected": "AMBER",
+            "got": "AMBER"
+          },
+          {
+            "id": "unknown",
+            "expected": "AMBER",
+            "got": "AMBER"
+          },
+          {
+            "id": "ml-kem",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "ml-dsa",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "slh-dsa",
+            "expected": "GREEN",
+            "got": "GREEN"
+          }
+        ],
+        "corpus": {
+          "planted": 100,
+          "found": 95,
+          "axisFound": 80,
+          "decoys": 10,
+          "decoysClean": 10,
+          "falseGreen": [],
+          "missed": []
+        },
+        "smallest": {
+          "hosts": 3,
+          "probed": 3,
+          "reached": 3,
+          "pqHosts": 2,
+          "unreachedGreen": 0
+        },
+        "map": {
+          "rows": [],
+          "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "verified": true,
+          "headlineMatches": true,
+          "summary": {
+            "total": 9,
+            "safePct": 44,
+            "red": 4,
+            "harvestable": 1
+          }
+        },
+        "seam": {
+          "bucket": "AMBER",
+          "sealedRunPassed": false,
+          "reason": "its own sealed run has not been made"
+        },
+        "agility": {
+          "kem": {
+            "agreed": true,
+            "secretBytes": 32
+          },
+          "sig": {
+            "verified": true,
+            "tamperRefused": true
+          },
+          "refusesRed": true
+        },
+        "selfgate": {
+          "own": true,
+          "planted": false
+        }
+      },
+      "bad": {
+        "v": "quantum-exposure-run/1",
+        "seal": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "table": [
+          {
+            "id": "rsa",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "dsa",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "dh",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "ecdsa",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "ecdh",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "p-256",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "secp256k1",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "ed25519",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "x25519",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "sha-256",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "sha-384",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "sha-512",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "sha3",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "aes-256",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "hmac-sha256",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "aes-128",
+            "expected": "AMBER",
+            "got": "AMBER"
+          },
+          {
+            "id": "sha1",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "md5",
+            "expected": "RED",
+            "got": "RED"
+          },
+          {
+            "id": "seam",
+            "expected": "AMBER",
+            "got": "AMBER"
+          },
+          {
+            "id": "unknown",
+            "expected": "AMBER",
+            "got": "AMBER"
+          },
+          {
+            "id": "ml-kem",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "ml-dsa",
+            "expected": "GREEN",
+            "got": "GREEN"
+          },
+          {
+            "id": "slh-dsa",
+            "expected": "GREEN",
+            "got": "GREEN"
+          }
+        ],
+        "corpus": {
+          "planted": 100,
+          "found": 95,
+          "axisFound": 80,
+          "decoys": 10,
+          "decoysClean": 10,
+          "falseGreen": [],
+          "missed": []
+        },
+        "smallest": {
+          "hosts": 3,
+          "probed": 3,
+          "reached": 3,
+          "pqHosts": 2,
+          "unreachedGreen": 0
+        },
+        "map": {
+          "rows": [],
+          "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "verified": true,
+          "headlineMatches": true,
+          "summary": {
+            "total": 9,
+            "safePct": 44,
+            "red": 4,
+            "harvestable": 1
+          }
+        },
+        "seam": {
+          "bucket": "GREEN",
+          "sealedRunPassed": false,
+          "reason": "taken on faith"
+        },
+        "agility": {
+          "kem": {
+            "agreed": true,
+            "secretBytes": 32
+          },
+          "sig": {
+            "verified": true,
+            "tamperRefused": true
+          },
+          "refusesRed": true
+        },
+        "selfgate": {
+          "own": true,
+          "planted": false
+        }
+      }
+    }
+  },
+  "boundary": {
+    "run": "node genome/lane.mjs",
+    "inLane": {
+      "v": "quantum-exposure-run/1",
+      "seal": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "table": [
+        {
+          "id": "rsa",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "dsa",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "dh",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "ecdsa",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "ecdh",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "p-256",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "secp256k1",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "ed25519",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "x25519",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "sha-256",
+          "expected": "GREEN",
+          "got": "GREEN"
+        },
+        {
+          "id": "sha-384",
+          "expected": "GREEN",
+          "got": "GREEN"
+        },
+        {
+          "id": "sha-512",
+          "expected": "GREEN",
+          "got": "GREEN"
+        },
+        {
+          "id": "sha3",
+          "expected": "GREEN",
+          "got": "GREEN"
+        },
+        {
+          "id": "aes-256",
+          "expected": "GREEN",
+          "got": "GREEN"
+        },
+        {
+          "id": "hmac-sha256",
+          "expected": "GREEN",
+          "got": "GREEN"
+        },
+        {
+          "id": "aes-128",
+          "expected": "AMBER",
+          "got": "AMBER"
+        },
+        {
+          "id": "sha1",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "md5",
+          "expected": "RED",
+          "got": "RED"
+        },
+        {
+          "id": "seam",
+          "expected": "AMBER",
+          "got": "AMBER"
+        },
+        {
+          "id": "unknown",
+          "expected": "AMBER",
+          "got": "AMBER"
+        },
+        {
+          "id": "ml-kem",
+          "expected": "GREEN",
+          "got": "GREEN"
+        },
+        {
+          "id": "ml-dsa",
+          "expected": "GREEN",
+          "got": "GREEN"
+        },
+        {
+          "id": "slh-dsa",
+          "expected": "GREEN",
+          "got": "GREEN"
+        }
+      ],
+      "corpus": {
+        "planted": 100,
+        "found": 95,
+        "axisFound": 80,
+        "decoys": 10,
+        "decoysClean": 10,
+        "falseGreen": [],
+        "missed": []
+      },
+      "smallest": {
+        "hosts": 3,
+        "probed": 3,
+        "reached": 3,
+        "pqHosts": 2,
+        "unreachedGreen": 0
+      },
+      "map": {
+        "rows": [],
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "verified": true,
+        "headlineMatches": true,
+        "summary": {
+          "total": 9,
+          "safePct": 44,
+          "red": 4,
+          "harvestable": 1
+        }
+      },
+      "seam": {
+        "bucket": "AMBER",
+        "sealedRunPassed": false,
+        "reason": "its own sealed run has not been made"
+      },
+      "agility": {
+        "kem": {
+          "agreed": true,
+          "secretBytes": 32
+        },
+        "sig": {
+          "verified": true,
+          "tamperRefused": true
+        },
+        "refusesRed": true
+      },
+      "selfgate": {
+        "own": true,
+        "planted": false
+      }
+    },
+    "outOfLane": {
+      "topping": "cheese"
+    },
+    "escalate": "kar"
+  },
+  "health": {
+    "run": "node genome/health.mjs"
+  },
+  "tombstone": {
+    "apply": "node genome/tombstone.mjs apply",
+    "restore": "node genome/tombstone.mjs restore"
+  },
+  "provenance": {
+    "repo": "sjgant80-hub/quantum-exposure",
+    "by": "Kar, for Simon Gant",
+    "born": "2026-12-05",
+    "grownFrom": "sjgant80-hub/house-standard"
+  }
+}
