@@ -59,3 +59,27 @@ One sealed run is one repository, its hosts, on one day. A host can change what 
 code; it cannot see what a library does at run time, what a hosted service does behind its door, or which key exchange a
 client that is not this machine's will offer. Every number here is the repository's own measurement; no outside party has
 re-run it yet.
+
+## Round 2: registered after round 1 failed Q2, before the scanner changed
+
+**What round 1 found.** The sealed run of 5 December 2026 (seal commit `0a98caa`) passed Q1 and Q3 to Q8 and failed Q2:
+the scanner found 78 of 128 planted uses (60%, bar 90%), and reported 4 planted RED or AMBER uses as GREEN. It read
+JavaScript well and most else badly (shell, configuration, Python's `hmac`, Go, Rust, manifests). That run stays on the
+record as it came out, and on the page in red.
+
+**What round 2 changes, and in what order.**
+1. A second blind corpus, `test/corpus2/`, is written and checked by agents that never see the scanner, round 1's corpus
+   or the run record: three writers (web code, other languages, operations and configuration) and one adversarial checker
+   each. Its files and answer key are committed and pushed **before any change to the scanner**, so GitHub's clock shows
+   the corpus came first. The scanner's author does not open it before the run.
+2. The scanner is then improved using round 1's corpus, which is now seen and is training material, nothing more.
+3. The kernels, tools, both corpora and this file are sealed again, and the sealed run is made on `test/corpus2/`.
+
+**The bars are unchanged.** Q2 is judged on `test/corpus2/` with the same bars: at least 90% of planted uses found, no
+planted RED or AMBER use reported as GREEN, at least 90% of decoy files clean. Q1 and Q3 to Q8 are judged again as
+written above. The scanner's score on round 1's corpus after the changes is recorded too, labelled as seen: it is not
+evidence and is not judged.
+
+**What round 2 cannot show.** A corpus written by language models has their habits; a real codebase has others. Passing
+round 2 means the scanner reads the kinds of code these writers produce, not every codebase. A round 3 on real
+repositories, scored by hand, would be the next honest test.

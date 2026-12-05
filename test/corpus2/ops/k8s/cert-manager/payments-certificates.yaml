@@ -1,0 +1,41 @@
+---
+# Internal CA issuer: the root keypair is created out-of-band and loaded into
+# the cert-manager namespace as secret "internal-ca-keypair".
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: internal-ca
+spec:
+  ca:
+    secretName: internal-ca-keypair
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: payments-api-tls
+  namespace: payments
+  labels:
+    app.kubernetes.io/part-of: payments
+spec:
+  secretName: payments-api-tls
+  duration: 2160h    # 90d
+  renewBefore: 360h  # 15d
+  commonName: payments.internal.example.com
+  dnsNames:
+    - payments.internal.example.com
+    - payments.payments.svc
+    - payments.payments.svc.cluster.local
+  privateKey:
+    # the HSM-backed terminator on the old card network only accepts RSA keys
+    # in PKCS#1 encoding
+    algorithm: RSA
+    encoding: PKCS1
+    size: 3072
+    rotationPolicy: Always
+  usages:
+    - server auth
+    - digital signature
+  issuerRef:
+    name: internal-ca
+    kind: ClusterIssuer
+    group: cert-manager.io

@@ -1,0 +1,50 @@
+# Internal ops dashboard. TLS is terminated on the ALB in front of this box,
+# so Caddy only listens on plain HTTP inside the VPC.
+{
+	auto_https off
+	admin localhost:2019
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 50MiB
+			roll_keep 5
+		}
+		format json
+	}
+	servers {
+		trusted_proxies static 10.0.0.0/8
+		protocols h1 h2c
+	}
+}
+
+(common_headers) {
+	header {
+		-Server
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+	}
+}
+
+http://ops-dash.internal.example.net:8080 {
+	import common_headers
+	encode zstd gzip
+
+	@admin path /admin/* /api/admin/*
+
+	# hashes generated with `caddy hash-password`; real entries live in the
+	# ops vault, these placeholders are swapped in at deploy time
+	basic_auth @admin bcrypt "Ops dashboard" {
+		oncall $2a$14$FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFA
+		release-bot $2a$14$NOTAREALHASHNOTAREALHASHNOTAREALHASHNOTAREALHASHNOTAR
+	}
+
+	handle_path /grafana/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:9090 {
+			health_uri /-/healthy
+			health_interval 15s
+		}
+	}
+}

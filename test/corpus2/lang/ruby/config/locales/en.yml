@@ -1,0 +1,34 @@
+en:
+  settings:
+    security:
+      title: "Security"
+      intro: "How Northwind protects your account and your data."
+      encryption_at_rest: "Your files are encrypted at rest with AES-256."
+      encryption_in_transit: "All traffic to Northwind uses TLS 1.2 or newer."
+      password_storage: "We never store your password. We keep a salted bcrypt hash of it."
+      two_factor:
+        heading: "Two-factor authentication"
+        enabled: "Two-factor authentication is on."
+        disabled: "Turn on two-factor authentication to protect your account."
+        recovery_codes: "Keep these recovery codes somewhere safe. Each works once."
+      ssh_keys:
+        heading: "SSH keys for Git access"
+        add_hint: "Paste a public key that starts with ssh-ed25519 or ecdsa-sha2-nistp256."
+        rsa_retired: "ssh-rsa keys signed with SHA-1 are no longer accepted. Generate an Ed25519 key instead."
+        fingerprint_label: "Fingerprint (SHA256)"
+      webhooks:
+        heading: "Webhook signing"
+        hint: "Each delivery carries an X-Northwind-Signature header: an HMAC-SHA256 of the body using your signing secret."
+        rotate: "Rotate signing secret"
+        rotated: "Signing secret rotated. Deliveries for the next 24 hours are signed with both secrets."
+      api_tokens:
+        heading: "API tokens"
+        hint: "Tokens are JWTs signed with RS256. Treat them like passwords."
+        revoke: "Revoke"
+        revoked: "Token revoked."
+  audit_log:
+    events:
+      password_changed: "Password changed"
+      two_factor_enabled: "Two-factor authentication turned on"
+      ssh_key_added: "SSH key added (%{fingerprint})"
+      signing_secret_rotated: "Webhook signing secret rotated"

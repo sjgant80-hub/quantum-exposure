@@ -1,0 +1,6 @@
+# deploy user on app hosts — rendered by infra/terraform/bastion, do not hand-edit
+# CI deploy hook: forced command, no shell
+restrict,command="/usr/local/bin/deploy-hook" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE ci-deploy@github-actions
+# break-glass (hardware keys held by the on-call leads)
+from="10.20.0.0/16",no-port-forwarding,no-agent-forwarding sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAINOTAREALKEYNOTAREALKEYNOTAREALKEYNOTAAAAABHNzaDo= priya@yubikey-5c
+from="10.20.0.0/16",no-port-forwarding,no-agent-forwarding sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEAAAABHNzaDo= marcus@yubikey-5nfc

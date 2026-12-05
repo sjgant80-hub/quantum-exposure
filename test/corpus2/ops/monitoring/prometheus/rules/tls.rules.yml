@@ -1,0 +1,62 @@
+groups:
+  - name: tls-certificates
+    interval: 5m
+    rules:
+      - record: instance:cert_days_left:min
+        expr: min by (instance) ((probe_ssl_earliest_cert_expiry - time()) / 86400)
+
+      - alert: CertificateExpiresSoon
+        expr: instance:cert_days_left:min < 14
+        for: 1h
+        labels:
+          severity: warning
+          team: platform-edge
+        annotations:
+          summary: "TLS certificate on {{ $labels.instance }} expires in {{ $value | humanize }} days"
+          description: >-
+            cert-manager should have renewed this (ECDSA leaves renew at 30 days,
+            the RSA payments cert at 15). Check the Certificate events.
+          runbook_url: https://wiki.example.net/runbooks/certificate-rotation
+
+      - alert: CertificateExpiresVerySoon
+        expr: instance:cert_days_left:min < 3
+        for: 10m
+        labels:
+          severity: critical
+          team: platform-edge
+        annotations:
+          summary: "TLS certificate on {{ $labels.instance }} expires in under 3 days"
+          runbook_url: https://wiki.example.net/runbooks/certificate-rotation
+
+  - name: tls-handshakes
+    rules:
+      - alert: LegacyCipherNegotiated
+        expr: |
+          sum by (instance, cipher) (
+            rate(nginx_ssl_handshakes_total{cipher=~".*(RC4|3DES|DES-CBC3|MD5).*"}[15m])
+          ) > 0
+        for: 5m
+        labels:
+          severity: warning
+          team: platform-edge
+        annotations:
+          summary: "{{ $labels.instance }} negotiated legacy suite {{ $labels.cipher }}"
+          description: "RC4/3DES/MD5 suites should be unreachable; a config probably drifted."
+
+      - alert: OldTLSVersionSeen
+        expr: max by (instance) (probe_tls_version_info{version=~"TLS 1.0|TLS 1.1"}) == 1
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $labels.instance }} still answers with {{ $labels.version }}"
+
+      - alert: HybridGroupShareDropped
+        expr: |
+          sum(rate(nginx_ssl_handshakes_total{curve="X25519MLKEM768"}[1h]))
+            / sum(rate(nginx_ssl_handshakes_total[1h])) < 0.25
+        for: 6h
+        labels:
+          severity: info
+        annotations:
+          summary: "Share of handshakes on the X25519MLKEM768 hybrid fell below 25%"

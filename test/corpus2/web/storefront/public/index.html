@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Larkspur &amp; Co. | Home goods made to last</title>
+  <meta name="description" content="Linen, stoneware and small-batch home goods, shipped across the UK and EU.">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-FvdRPn4Tot9GJHUyZT2hFtNX96S5/R5iT4J5bICGvjNYG8Bl6An0PouNKqwZ3FR6"
+        crossorigin="anonymous">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <header class="navbar navbar-expand-lg border-bottom">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="/">Larkspur &amp; Co.</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
+              aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <nav id="nav" class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="/shop/linen">Linen</a></li>
+          <li class="nav-item"><a class="nav-link" href="/shop/stoneware">Stoneware</a></li>
+          <li class="nav-item"><a class="nav-link" href="/journal">Journal</a></li>
+          <li class="nav-item">
+            <a class="nav-link" href="/basket" hx-get="/partials/basket-count" hx-trigger="load">Basket</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container my-5 flex-grow-1">
+    <section class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <h1 class="display-5">Slow-made for everyday use</h1>
+        <p class="lead">Everything we sell is made by people we know, in workshops we have visited.</p>
+        <a href="/shop" class="btn btn-dark btn-lg">Browse the shop</a>
+      </div>
+      <div class="col-lg-6">
+        <img src="/img/hero-1200.webp" class="img-fluid rounded" alt="Stacked stoneware bowls on a linen cloth"
+             width="1200" height="800">
+      </div>
+    </section>
+    <section id="featured" class="mt-5" hx-get="/partials/featured" hx-trigger="revealed"></section>
+  </main>
+
+  <footer class="border-top py-4 text-muted small">
+    <div class="container d-flex justify-content-between">
+      <span>&copy; Larkspur &amp; Co.</span>
+      <a href="https://www.instagram.com/" rel="noopener">Instagram</a>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-VcTJejcYHibYX4757H4KhX5y/Hh1YzfhxgBuVx7K40/BVyQYB/R3O2I/b7ZEutqc"
+          crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"
+          integrity="sha384-aP+vlk86GVg4FYQkig2emBI36u+89Id0nMUmVHynOvgv64tljpPog1XLmE97rFFL"
+          crossorigin="anonymous" defer></script>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

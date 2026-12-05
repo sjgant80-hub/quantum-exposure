@@ -1,0 +1,42 @@
+//
+// named.conf.local — corp zones on ns1/ns2.
+// Included from /etc/bind/named.conf. Validate with `named-checkconf -z`.
+//
+
+// Dynamic updates from the ISC DHCP server on dhcp01. dhcpd 4.1 cannot do
+// anything newer for TSIG, so this key stays until dhcp01 moves to Kea (NET-233).
+// The secret is a placeholder; deploy templates the real one from the vault.
+key "dhcp-ddns" {
+    algorithm hmac-md5;
+    secret "FAKEFAKEFAKEFAKEFAKEFAKE";
+};
+
+acl "corp-nets" {
+    10.0.0.0/8;
+    172.16.0.0/12;
+};
+
+zone "corp.example.net" {
+    type primary;
+    file "/var/lib/bind/db.corp.example.net";
+    allow-transfer { 10.0.0.53; };
+    also-notify { 10.0.0.53; };
+    update-policy {
+        grant dhcp-ddns wildcard *.corp.example.net. A AAAA TXT DHCID;
+    };
+};
+
+zone "10.in-addr.arpa" {
+    type primary;
+    file "/var/lib/bind/db.10";
+    allow-transfer { 10.0.0.53; };
+    update-policy {
+        grant dhcp-ddns wildcard *.10.in-addr.arpa. PTR TXT DHCID;
+    };
+};
+
+zone "lab.example.net" {
+    type primary;
+    file "/etc/bind/zones/db.lab.example.net";
+    allow-query { "corp-nets"; };
+};

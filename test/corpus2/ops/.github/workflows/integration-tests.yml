@@ -1,0 +1,53 @@
+name: integration
+
+on:
+  pull_request:
+    paths:
+      - "internal/**"
+      - "test/**"
+      - "go.mod"
+      - "go.sum"
+
+permissions:
+  contents: read
+
+jobs:
+  tls-suite:
+    name: "tls suite / ${{ matrix.suite }}"
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [handshake, cert-expiry, legacy-reject]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Run ${{ matrix.suite }} tests
+        run: go test ./test/integration/${{ matrix.suite }}/... -count=1 -v
+
+  regressions:
+    name: "regressions: sha1 / md5 / ssh-rsa rejection"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: "rejects SHA1-signed client certificates"
+        run: go test ./internal/mtls -run 'TestRejectSHA1SignedClientCert' -count=1 -v
+      - name: "rejects MD5 checksums in manifests"
+        run: go test ./internal/manifest -run 'TestManifestRejectsMD5' -count=1 -v
+      - name: "ed25519 and ecdsa host keys round-trip"
+        run: go test ./internal/sshinv -run 'TestHostKeyInventory_(Ed25519|ECDSA)' -count=1 -v
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: golangci/golangci-lint-action@v6
+        with:
+          version: v1.62
+          # gosec flags weak-crypto imports (G401/G501) in review
+          args: --enable gosec --timeout 5m

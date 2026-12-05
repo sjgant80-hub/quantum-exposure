@@ -1,0 +1,67 @@
+# Envoy sidecar for orders-api. TLS terminates on the mesh gateway; this proxy
+# only checks the bearer token and forwards plain HTTP to the app on :8081.
+admin:
+  address:
+    socket_address: { address: 127.0.0.1, port_value: 9901 }
+
+static_resources:
+  listeners:
+    - name: ingress_http
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 10000 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: ingress_http
+                use_remote_address: true
+                route_config:
+                  name: local_route
+                  virtual_hosts:
+                    - name: orders
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/healthz" }
+                          direct_response: { status: 200, body: { inline_string: "ok" } }
+                        - match: { prefix: "/" }
+                          route: { cluster: orders_app, timeout: 15s }
+                http_filters:
+                  - name: envoy.filters.http.jwt_authn
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
+                      providers:
+                        corp_idp:
+                          issuer: https://login.example.com/
+                          audiences: [orders-api]
+                          forward: true
+                          forward_payload_header: x-jwt-claims
+                          claim_to_headers:
+                            - header_name: x-user-sub
+                              claim_name: sub
+                          # pinned signing key (rotated quarterly, see ticket OPS-2291)
+                          local_jwks:
+                            inline_string: |
+                              {"keys":[{"kty":"RSA","alg":"RS256","use":"sig","kid":"corp-2026q4",
+                                "n":"NOTAREALKEYNOTAREALKEYNOTAREALKEYNOTAREALKEYNOTAREALKEYNOTAREALKEY",
+                                "e":"AQAB"}]}
+                      rules:
+                        - match: { prefix: "/healthz" }
+                        - match: { prefix: "/" }
+                          requires: { provider_name: corp_idp }
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: orders_app
+      type: STATIC
+      connect_timeout: 1s
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: orders_app
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: 127.0.0.1, port_value: 8081 }

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huddle | Room</title>
+  <link rel="stylesheet" href="/css/room.css">
+</head>
+<body>
+  <main class="stage">
+    <video id="remote" autoplay playsinline></video>
+    <video id="local" autoplay playsinline muted></video>
+    <p id="status" class="status" role="status">Connecting...</p>
+  </main>
+
+  <nav class="controls" aria-label="Call controls">
+    <button id="mute" type="button" aria-pressed="false">Mute</button>
+    <button id="camera" type="button" aria-pressed="false">Camera off</button>
+    <button id="leave" type="button" class="danger">Leave</button>
+  </nav>
+
+  <script type="module">
+    const params = new URLSearchParams(location.search);
+    const room = params.get('room');
+    const statusEl = document.getElementById('status');
+    const setStatus = (text) => { statusEl.textContent = text; };
+
+    if (!room) {
+      setStatus('No room given.');
+      throw new Error('missing ?room=');
+    }
+
+    // Short-lived TURN credentials are minted per user by the API.
+    const ice = await fetch('/api/ice-servers', { credentials: 'same-origin' }).then((r) => r.json());
+
+    const pc = new RTCPeerConnection({
+      iceServers: ice.servers,
+      bundlePolicy: 'max-bundle',
+      iceTransportPolicy: ice.relayOnly ? 'relay' : 'all',
+    });
+
+    const signal = new WebSocket(`wss://${location.host}/signal?room=${encodeURIComponent(room)}`);
+    const send = (msg) => signal.send(JSON.stringify(msg));
+
+    const local = await navigator.mediaDevices.getUserMedia({ audio: true, video: { width: 1280, height: 720 } });
+    document.getElementById('local').srcObject = local;
+    for (const track of local.getTracks()) pc.addTrack(track, local);
+
+    pc.ontrack = ({ streams: [stream] }) => {
+      document.getElementById('remote').srcObject = stream;
+      setStatus('');
+    };
+    pc.onicecandidate = ({ candidate }) => candidate && send({ type: 'candidate', candidate });
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed') setStatus('Connection lost. Trying again...');
+      if (pc.connectionState === 'failed') pc.restartIce();
+    };
+
+    signal.onmessage = async ({ data }) => {
+      const msg = JSON.parse(data);
+      switch (msg.type) {
+        case 'peer-joined': {
+          await pc.setLocalDescription(await pc.createOffer());
+          send(pc.localDescription);
+          break;
+        }
+        case 'offer': {
+          await pc.setRemoteDescription(msg);
+          await pc.setLocalDescription(await pc.createAnswer());
+          send(pc.localDescription);
+          break;
+        }
+        case 'answer':
+          await pc.setRemoteDescription(msg);
+          break;
+        case 'candidate':
+          await pc.addIceCandidate(msg.candidate);
+          break;
+        case 'peer-left':
+          setStatus('The other person left.');
+          break;
+      }
+    };
+
+    document.getElementById('mute').onclick = (e) => {
+      const [audio] = local.getAudioTracks();
+      audio.enabled = !audio.enabled;
+      e.currentTarget.setAttribute('aria-pressed', String(!audio.enabled));
+    };
+    document.getElementById('camera').onclick = (e) => {
+      const [video] = local.getVideoTracks();
+      video.enabled = !video.enabled;
+      e.currentTarget.setAttribute('aria-pressed', String(!video.enabled));
+    };
+    document.getElementById('leave').onclick = () => {
+      local.getTracks().forEach((t) => t.stop());
+      pc.close();
+      signal.close();
+      location.href = '/';
+    };
+  </script>
+</body>
+</html>
