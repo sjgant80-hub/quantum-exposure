@@ -1,12 +1,16 @@
 // reader.mjs — how a file is read, and the engine that runs rule modules over it.
 //
-//   kindOf(path)               → 'js' | 'hash' | 'hcl' | 'html' | 'xml' | 'json' | 'key' | 'skip'   how the file is read
+//   readAs(path)               → the path a file is read as (a template as the file it makes, a notebook as Python)
+//   kindOf(path)               → 'js' | 'hash' | 'dash' | 'pct' | 'hcl' | 'html' | 'xml' | 'json' | 'key' | 'skip'   how
+//                                the file is read
+//   codeOf(text)               → a notebook's code cells, each on the line its JSON holds it, every other line blank
 //   strip(text, kind)          → the text with comments blanked out, every newline kept, so line numbers stay true
 //   scanWith(modules, path, text) → [{ path, line, primitive, axis, via }]   one hit per (line, primitive, axis)
 //
 // A rule module is { NAME, applies(kind, path) → boolean, RULES: [[regex (global), fn(match, text, index, path) →
 // [[primitive, axis, via], ...]], ...] }. The engine strips comments once, runs every rule of every module that applies,
-// and settles what a file shows. Files named .env, prose (.md, .txt) and images are never read. Pure and total.
+// and settles what a file shows; each module is given the path the file is read as. Files named .env, prose (.md,
+// .txt) and images are never read; a settings template (.env.example) holds no secrets and is read. Pure and total.
 
 export const MAX = 2 * 1024 * 1024;
 const isText = (x) => typeof x === 'string';
@@ -15,23 +19,49 @@ const words = (s) => s.split(' ');
 const KEY_NAMES = words('authorized_keys authorized_keys2 known_hosts id_rsa id_ed25519 id_ecdsa id_dsa id_ed25519_sk id_ecdsa_sk');
 const KEY_EXT = words('pem crt cer key pub asc gpg csr p8');
 const C_LIKE = words('js mjs cjs ts tsx jsx mts cts go rs java kt kts swift c cc cpp cxx h hpp cs php vue svelte dart scala groovy gradle m mm zig sol');
-const HASH_LIKE = words('py pyi sh bash zsh ksh fish yml yaml toml rb conf cfg ini ps1 psm1 r pl nginx service socket cnf properties ovpn ex exs');
-const HASH_NAMES = words('dockerfile containerfile makefile caddyfile sshd_config ssh_config gemfile pipfile vagrantfile procfile brewfile gemfile.lock cargo.lock poetry.lock yarn.lock');
+const HASH_LIKE = words('py pyi sh bash zsh ksh fish yml yaml toml rb conf cfg ini ps1 psm1 psd1 r pl pm t nginx service socket timer cnf properties ovpn ex exs mk bzl star nix cmake htaccess secrets sha1 sha256 sha384 sha512 md5');
+const HASH_NAMES = words('dockerfile containerfile makefile gnumakefile caddyfile sshd_config ssh_config gemfile pipfile vagrantfile procfile brewfile podfile fastfile rakefile berksfile justfile cpanfile gemfile.lock cargo.lock poetry.lock yarn.lock uv.lock mix.lock pubspec.lock podfile.lock gopkg.lock go.sum build workspace sha1sums sha256sums sha384sums sha512sums md5sums b2sums checksums');
+const DASH = words('sql psql pgsql plsql lua rockspec hs lhs elm cabal');
+const PCT = words('erl hrl escript');
+const PCT_NAMES = words('rebar.config sys.config relx.config elvis.config');
+const JSON_NAMES = words('composer.lock pipfile.lock flake.lock deno.lock');
+// a template or example is read as the file it makes; a page template with no inner kind is an HTML page
+const MADE = /\.(?:j2|jinja2?|tpl|tmpl|template|erb|example|sample|dist|defaults?|local|in|orig)$/i;
+const PAGES = words('hbs handlebars mustache njk twig liquid ejs cshtml razor jsp aspx vm ftl gohtml');
+const NAMED = /^(?:makefile|dockerfile|containerfile|caddyfile|jenkinsfile|vagrantfile|gemfile|podfile)$/i;
 const HCL = words('tf tfvars hcl nomad');
 const XML = words('xml csproj fsproj vbproj props targets config plist');
 
-/** kindOf(path) → how the file is read. A .env file is never read: it may hold secrets, and it is not code. */
+/** readAs(path) → the path a file is read as: a template or example as the file it makes (nginx.conf.j2 → nginx.conf,
+ *  index.html.erb → index.html, named.conf.local → named.conf, Makefile.in → Makefile), a page template as an HTML page
+ *  (page.hbs → page.html), a settings template (.env.example, .env.sample, .env.template, .env.dist) as settings
+ *  (env-example.ini), and a Jupyter notebook as the Python its code cells hold (x.ipynb → x.ipynb.py) */
+export function readAs(path) {
+  if (!isText(path)) return '';
+  const p = path.replace(/\\/g, '/'), cut = p.lastIndexOf('/') + 1, dir = p.slice(0, cut), b = p.slice(cut);
+  if (/^\.env\.(?:example|sample|template|dist)$/i.test(b)) return dir + 'env-example.ini';
+  if (/\.ipynb$/i.test(b)) return p + '.py';
+  const inner = b.replace(MADE, '');
+  if (inner !== b && (/.\.[a-z0-9]+$/i.test(inner) || NAMED.test(inner))) return dir + inner;
+  if (PAGES.includes(ext(inner)) || (inner !== b && /^(?:erb|tpl|tmpl)$/i.test(ext(b)))) return dir + inner.replace(/\.[a-z0-9]+$/i, '') + '.html';
+  return p;
+}
+
+/** kindOf(path) → how the file is read, by the path it is read as. A .env file is never read: it may hold secrets, and
+ *  it is not code. */
 export function kindOf(path) {
   if (!isText(path) || path.length === 0) return 'skip';
-  const p = path.replace(/\\/g, '/').toLowerCase(), b = p.split('/').pop(), e = ext(b);
+  const p = readAs(path).toLowerCase(), b = p.split('/').pop(), e = ext(b);
   if (b.startsWith('.env')) return 'skip';
+  if (DASH.includes(e)) return 'dash';
+  if (PCT.includes(e) || PCT_NAMES.includes(b) || b.endsWith('.app.src')) return 'pct';
   if (KEY_NAMES.includes(b) || KEY_EXT.includes(e) || /^ssh_host_\w+_key$/.test(b)) return 'key';
   if (C_LIKE.includes(e) || b === 'go.mod' || b === 'jenkinsfile') return 'js';
-  if (HASH_LIKE.includes(e) || HASH_NAMES.includes(b) || /^(?:requirements|constraints)[\w.-]*\.txt$/.test(b) || /(?:^|\.)dockerfile(?:\.|$)/.test(b) || /(?:^|\/)\.ssh\/config$/.test(p)) return 'hash';
+  if (HASH_LIKE.includes(e) || HASH_NAMES.includes(b) || /^(?:requirements|constraints)[\w.-]*\.txt$/.test(b) || /^(?:(?:sha\d+|md5|b2)?sums?|checksums?)\.txt$/.test(b) || /(?:^|\.)dockerfile(?:\.|$)/.test(b) || /(?:^|\/)\.ssh\/config$/.test(p)) return 'hash';
   if (HCL.includes(e)) return 'hcl';
   if (e === 'html' || e === 'htm') return 'html';
   if (XML.includes(e)) return 'xml';
-  if (e === 'json' || b === 'composer.lock') return 'json';
+  if (e === 'json' || JSON_NAMES.includes(b)) return 'json';
   return 'skip';
 }
 
@@ -62,12 +92,51 @@ function stripHtml(t) {
   return noHtml.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (m, a, body, z) => a + stripC(body) + z);
 }
 
+// -- comments (SQL, Lua, Haskell, Elm): -- to the end of the line outside quotes, /* */ blocks (SQL), Lua --[[ ]] and
+// --[==[ ]==] blocks, Haskell {- -} blocks
+function stripDash(t) {
+  let out = '', i = 0, q = null;
+  while (i < t.length) {
+    const c = t[i], d = t[i + 1];
+    if (q) { out += c; if (c === '\\' && q === '"' && i + 1 < t.length) { out += t[i + 1]; i += 2; continue; } if (c === q || c === '\n') q = null; i++; continue; }
+    if (c === "'" || c === '"') { q = c; out += c; i++; continue; }
+    const long = c === '-' && d === '-' ? /^--\[(=*)\[/.exec(t.slice(i, i + 40)) : null;
+    if (long) { const j = t.indexOf(']' + long[1] + ']', i); const k = j === -1 ? t.length : j + long[1].length + 2; out += blank(t.slice(i, k)); i = k; continue; }
+    if (c === '-' && d === '-') { const j = t.indexOf('\n', i); const k = j === -1 ? t.length : j; out += blank(t.slice(i, k)); i = k; continue; }
+    if ((c === '/' && d === '*') || (c === '{' && d === '-')) { const j = t.indexOf(c === '/' ? '*/' : '-}', i + 2); const k = j === -1 ? t.length : j + 2; out += blank(t.slice(i, k)); i = k; continue; }
+    out += c; i++;
+  }
+  return out;
+}
+// % comments (Erlang): % to the end of the line, outside "…" strings
+const PCTLINE = /"(?:\\.|[^"\\])*(?:"|$)|%.*$/g;
+const stripPct = (t) => t.split('\n').map((line) => line.replace(PCTLINE, (m) => (m[0] === '%' ? blank(m) : m))).join('\n');
+
+/** codeOf(text) → a notebook's code cells, each source line on the line of the file that holds it, every other line
+ *  (markdown cells, outputs, metadata) blank: line numbers stay those of the notebook file */
+export function codeOf(text) {
+  if (!isText(text)) return '';
+  let type = '', src = false;
+  return text.split('\n').map((l) => {
+    const c = /^\s*"cell_type"\s*:\s*"(\w+)"/.exec(l);
+    if (c) { type = c[1]; return ''; }
+    if (/^\s*"source"\s*:\s*\[\s*$/.test(l)) { src = type === 'code'; return ''; }
+    if (!src) return '';
+    if (/^\s*\]/.test(l)) { src = false; return ''; }
+    const s = /^\s*("(?:[^"\\]|\\.)*")\s*,?\s*$/.exec(l);
+    if (!s) return '';
+    try { return JSON.parse(s[1]).replace(/\r?\n$/, '').replace(/[\r\n]/g, ' '); } catch { return ''; }
+  }).join('\n');
+}
+
 /** strip(text, kind) → comments blanked, newlines kept. */
 export function strip(text, kind) {
   if (!isText(text)) return '';
   try {
     if (kind === 'js') return stripC(text);
     if (kind === 'hash') return stripHash(text);
+    if (kind === 'dash') return stripDash(text);
+    if (kind === 'pct') return stripPct(text);
     if (kind === 'hcl') return stripHash(stripC(text));
     if (kind === 'html' || kind === 'xml') return stripHtml(text);
     return text;
@@ -84,19 +153,19 @@ const IMPORTLINE = /^\s*(?:import\b|use\s|from\s+\S+\s+import\b|(?:const|let|var
 /** scanWith(modules, path, text) → every crypto use the file shows, one hit per (line, primitive, axis). */
 export function scanWith(modules, path, text) {
   try {
-    const kind = kindOf(path);
+    const kind = kindOf(path), as = readAs(path);
     if (kind === 'skip') return [];
     if (text.length > MAX) return [];   // text that is not a string strips to nothing below, so it shows nothing
-    const t = strip(text, kind), out = [], seen = new Set();
+    const t = strip(/\.ipynb\.py$/i.test(as) ? codeOf(text) : text, kind), out = [], seen = new Set();
     for (const mod of modules) {
-      if (!mod.applies(kind, path)) continue;
+      if (!mod.applies(kind, as)) continue;
       for (const [re, fn] of mod.RULES) {
         re.lastIndex = 0;
         let m, guard = 0;
         while ((m = re.exec(t)) !== null && guard++ < 5000) {
           if (m[0].length === 0) { re.lastIndex++; continue; }
           let found = [];
-          try { found = fn(m, t, m.index, path) || []; } catch { found = []; }
+          try { found = fn(m, t, m.index, as) || []; } catch { found = []; }
           const line = lineAt(t, m.index);
           for (const [primitive, axis, via] of found) {
             if (!primitive) continue;
@@ -138,4 +207,4 @@ export function scanWith(modules, path, text) {
   } catch { return []; }
 }
 
-export default Object.freeze({ MAX, kindOf, strip, scanWith });
+export default Object.freeze({ MAX, readAs, kindOf, codeOf, strip, scanWith });

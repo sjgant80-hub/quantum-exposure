@@ -55,6 +55,85 @@ test('kindOf: every way a file is read, and the files never read', () => {
   assert.equal(k('C:\\repo\\.ssh\\config'), 'hash', 'a Windows path reads the same');
 });
 
+test('readAs: a template or example as the file it makes, a page template as a page, a notebook as Python', () => {
+  const a = (p) => R.readAs(p);
+  assert.equal(a(42), '');
+  assert.equal(a(''), '');
+  for (const s of ['j2', 'jinja', 'jinja2', 'tpl', 'tmpl', 'template', 'erb', 'example', 'sample', 'dist', 'default', 'defaults', 'local', 'in', 'orig']) assert.equal(a('etc/nginx.conf.' + s), 'etc/nginx.conf', s);
+  assert.equal(a('etc/NGINX.CONF.J2'), 'etc/NGINX.CONF', 'any case');
+  assert.equal(a('etc/nginx.conf.j2x'), 'etc/nginx.conf.j2x', 'the suffix ends the name');
+  for (const n of ['Makefile', 'Dockerfile', 'Containerfile', 'Caddyfile', 'Jenkinsfile', 'Vagrantfile', 'Gemfile', 'Podfile']) assert.equal(a(n + '.in'), n, n);
+  assert.equal(a('x.example'), 'x.example', 'an example of nothing with a kind stays as it is');
+  assert.equal(a('.bashrc.j2'), '.bashrc.j2', 'a dot name is not an inner kind');
+  assert.equal(a('a/.env.example'), 'a/env-example.ini');
+  for (const s of ['sample', 'template', 'dist', 'EXAMPLE']) assert.equal(a('.env.' + s), 'env-example.ini', s);
+  assert.equal(a('.env.local'), '.env.local', 'local settings may hold secrets: not a template');
+  assert.equal(a('.env.examples'), '.env.examples');
+  assert.equal(a('nb/Analysis.IPYNB'), 'nb/Analysis.IPYNB.py');
+  for (const s of ['hbs', 'handlebars', 'mustache', 'njk', 'twig', 'liquid', 'ejs', 'cshtml', 'razor', 'jsp', 'aspx', 'vm', 'ftl', 'gohtml']) assert.equal(a('views/page.' + s), 'views/page.html', s);
+  assert.equal(a('views/page.html.hbs'), 'views/page.html.html');
+  for (const s of ['erb', 'tpl', 'tmpl']) assert.equal(a('show.' + s), 'show.html', s);
+  assert.equal(a('show.template'), 'show.template', 'a bare .template names no page');
+  assert.equal(a('C:\\r\\named.conf.local'), 'C:/r/named.conf', 'a Windows path');
+});
+
+test('kindOf: the kinds round 3 reads', () => {
+  const k = (p) => R.kindOf(p);
+  for (const p of ['db/a.sql', 'b.psql', 'c.pgsql', 'd.plsql', 'e.lua', 'x.rockspec', 'M.hs', 'L.lhs', 'Main.elm', 'p.cabal']) assert.equal(k(p), 'dash', p);
+  for (const p of ['src/a.erl', 'include/a.hrl', 'run.escript', 'rebar.config', 'config/sys.config', 'relx.config', 'elvis.config', 'src/app.app.src']) assert.equal(k(p), 'pct', p);
+  for (const p of ['lib/A.pm', 't/a.t', 'x.psd1', 'a.mk', 'BUILD', 'WORKSPACE', 'x.bzl', 'x.star', 'flake.nix', 'x.cmake', '.htaccess', 'ipsec.secrets', 'GNUmakefile', 'Podfile', 'Fastfile', 'Rakefile', 'Berksfile', 'justfile', 'cpanfile', 'uv.lock', 'mix.lock', 'pubspec.lock', 'Podfile.lock', 'Gopkg.lock', 'go.sum', 'a.timer', 'SHA1SUMS', 'SHA256SUMS', 'SHA384SUMS', 'SHA512SUMS', 'MD5SUMS', 'B2SUMS', 'CHECKSUMS', 'f.sha1', 'f.sha256', 'f.sha384', 'f.sha512', 'f.md5', 'checksums.txt', 'checksum.txt', 'sha256sums.txt', 'sums.txt', 'md5sum.txt', 'b2sums.txt', 'nb/x.ipynb', 'nginx.conf.j2', '.env.example']) assert.equal(k(p), 'hash', p);
+  for (const p of ['Pipfile.lock', 'flake.lock', 'deno.lock', 'composer.lock']) assert.equal(k(p), 'json', p);
+  for (const p of ['page.hbs', 'index.html.erb']) assert.equal(k(p), 'html', p);
+  for (const p of ['.env', '.env.local', 'notes.txt', 'sha256.txt.bak']) assert.equal(k(p), 'skip', p);
+});
+
+test('strip: -- and % comments, and the strings they leave alone', () => {
+  assert.equal(R.strip("SELECT md5(x) -- sha1\nFROM t", 'dash'), 'SELECT md5(x)        \nFROM t');
+  assert.equal(R.strip("SELECT '--md5', \"a\\\"--\" -- c", 'dash'), "SELECT '--md5', \"a\\\"--\"     ", 'quotes keep --; a double quote may be escaped');
+  assert.equal(R.strip("'it''s' -- x", 'dash'), "'it''s'     ", "SQL doubles a quote to escape it");
+  assert.equal(R.strip("'a\\'--b", 'dash'), "'a\\'   ", 'a backslash does not escape a single quote');
+  assert.equal(R.strip("'open\n-- c", 'dash'), "'open\n    ", 'a quote ends at its line');
+  assert.equal(R.strip('--[[ md5\nsha1 ]] x', 'dash'), '        \n        x', 'a Lua long comment');
+  assert.equal(R.strip('--[==[ a ]] b ]==] y', 'dash'), '                   y', 'a Lua long comment with its level');
+  assert.equal(R.strip('--[[ open\nmd5', 'dash'), '         \n   ', 'an open long comment runs to the end');
+  assert.equal(R.strip('a /* md5 */ b {- sha1 -} c', 'dash'), 'a           b            c');
+  assert.equal(R.strip('a /* open\nmd5', 'dash'), 'a        \n   ');
+  assert.equal(R.strip('x - -y', 'dash'), 'x - -y', 'two dashes apart are code');
+  assert.equal(R.strip('x = crypto:hash(md5, D). % sha1\n"50%" % y', 'pct'), 'x = crypto:hash(md5, D).       \n"50%"    ');
+  assert.equal(R.strip('"a\\"%" %c', 'pct'), '"a\\"%"   ', 'an escaped quote does not end the string');
+  assert.equal(R.strip('"open % x', 'pct'), '"open % x', 'an open string runs to its line end');
+});
+
+test('codeOf: a notebook\'s code cells on their own lines, and nothing else', () => {
+  const nb = ['{', ' "cells": [', '  {', '   "cell_type": "markdown",', '   "metadata": {},', '   "source": [', '    "We hash with md5 here\\n"', '   ]', '  },', '  {',
+    '   "cell_type": "code",', '   "outputs": [ "md5" ],', '   "source": [', '    "import hashlib\\n",', '    "h = hashlib.sha1(b\\"x\\\\\\"y\\")\\n",', '    "a\\nb",', '    "\\u00e9\\x",', '    7,', '    "k"', '   ]', '  }', ' ]', '}'].join('\n');
+  const out = R.codeOf(nb).split('\n');
+  assert.equal(out.length, 23, 'every line kept');
+  assert.equal(out.filter((l) => l).length, 4);
+  assert.equal(out[13], 'import hashlib');
+  assert.equal(out[14], 'h = hashlib.sha1(b"x\\"y")');
+  assert.equal(out[15], 'a b', 'a newline inside a source string does not move the lines below');
+  assert.equal(out[16], '', 'a string that is not JSON is left out');
+  assert.equal(out[17], '', 'a line in the source that is not a string is left out');
+  assert.equal(out[18], 'k');
+  assert.equal(out[6], '', 'markdown is not code');
+  assert.equal(R.codeOf(42), '');
+  assert.equal(R.codeOf('"source": [\n "x"\n]'), '\n\n', 'a source list outside a code cell is not code');
+});
+
+test('scanWith: a module is given the path the file is read as; the hit keeps the real path', () => {
+  const seen = [];
+  const SPY = { NAME: 'spy', applies: (kind, p) => { seen.push(kind + ' ' + p); return /\.py$/.test(p); }, RULES: [[/sha1/g, (m, t, i, p) => [['sha1', 'integrity', 'via ' + p]]]] };
+  const nb = '{\n "cells": [\n  {\n   "cell_type": "code",\n   "source": [\n    "sha1()"\n   ]\n  }\n ]\n}';
+  const hits = R.scanWith([SPY], 'nb/a.ipynb', nb);
+  assert.deepEqual(seen, ['hash nb/a.ipynb.py']);
+  assert.deepEqual(hits.map((h) => [h.path, h.line, h.via]), [['nb/a.ipynb', 6, 'via nb/a.ipynb.py']]);
+  assert.deepEqual(R.scanWith([SPY], 'x.py', nb).map((h) => h.line), [6], 'a .py file is read as it is, JSON or not');
+  seen.length = 0;
+  R.scanWith([SPY], 'etc/named.conf.local', 'sha1');
+  assert.deepEqual(seen, ['hash etc/named.conf']);
+});
+
 test('strip: comments blanked by kind, every newline and length kept', () => {
   assert.equal(R.strip('<a><!-- md5 --></a>', 'xml'), '<a>            </a>');
   assert.equal(R.strip('{"a": "<!-- c -->"}', 'json'), '{"a": "<!-- c -->"}', 'a JSON file has no comments to blank');
