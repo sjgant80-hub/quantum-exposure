@@ -112,7 +112,9 @@ svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
       <p><b>It measures the server's side.</b> A handshake needs both ends. A browser or tool that does not offer the post-quantum mix gets the old one. This machine's tools offer it.</p>
       <p><b>AES-128 is AMBER by our policy.</b> NIST says it stays secure for decades. We still move long-lived secrets to AES-256.</p>
       <p><b>The seam is AMBER.</b> It is not a cipher at all, so a quantum computer has nothing to break in it. But its own sealed test has not been run, so we do not call it proven.</p>
-      <p><b>Every number is our own.</b> No outside party has re-run it yet. The code, the seal and the record are public, so anyone can.</p></div></details>
+      <p><b>Every number is our own.</b> No outside party has re-run it yet. The code, the seal and the record are public, so anyone can.</p>
+      <p><b>The scanner test failed twice, and both runs stay.</b> Round 1 found 60% of the planted uses. Round 2, on a fresh blind set, found 89%: one short of the 90% bar, with one decoy flagged and one use read as safe. Round 3 needs another fresh blind set.</p>
+      <p><b>That one "read as safe".</b> An SSH server whose only key exchanges are post-quantum hybrids. Its blind answer key also counts the classic half inside them as a broken lock. The key was sealed as written, so the result stands.</p></div></details>
     <details class="honest reveal"><summary>How it works, step by step</summary><div class="in">
       <svg class="flow" viewBox="0 0 640 210" role="img" aria-label="Code and services go in; a scanner and a probe find each lock; each lock is sorted and scored; the rows are chained into one record; the record makes the headline; the same check stands at the gate of every build.">
         <rect class="bx" x="10" y="20" width="120" height="40" rx="8"/><text x="70" y="45" text-anchor="middle">the code</text>
