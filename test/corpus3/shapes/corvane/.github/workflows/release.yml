@@ -1,0 +1,85 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    runs-on: [self-hosted, linux, "${{ matrix.arch }}"]
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            arch: x64
+          - target: aarch64-unknown-linux-gnu
+            arch: arm64
+    steps:
+      # third-party steps are pinned to full commits; renovate bumps them weekly
+      - uses: corvane-ci/checkout-lite@e388873e857b3a426bd564ac942069455619fdb3 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - uses: corvane-ci/setup-rust@3c140bdb52c45a5fa46997d55370c0eb8d457c21 # v1.10.0
+        with:
+          toolchain: "1.83.0"
+          targets: ${{ matrix.target }}
+
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          name="corvane-${version}-${{ matrix.target }}"
+          mkdir -p "dist/${name}"
+          cp "target/${{ matrix.target }}/release/corvane" README.md LICENSE contrib/corvane.toml "dist/${name}/"
+          tar -C dist -czf "dist/${name}.tar.gz" "${name}"
+          rm -rf "dist/${name}"
+
+      - uses: corvane-ci/upload-artifact@36d2aedcac41bb01992bc41968a9fbedc95b2a06 # v4.4.3
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*.tar.gz
+
+  publish:
+    needs: build
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - uses: corvane-ci/download-artifact@3662a8ca50c463150f7b29309dde70bd538e60c0 # v4.1.8
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum -- *.tar.gz | tee SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+
+      - name: Create release
+        uses: corvane-ci/release-publish@54efe19391c82fc0df395403ef79a0ff7fb68b89 # v2.0.8
+        with:
+          tag: ${{ github.ref_name }}
+          files: |
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          generate-notes: true

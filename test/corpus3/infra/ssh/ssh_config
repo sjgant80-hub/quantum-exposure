@@ -1,0 +1,10 @@
+Host *
+    ServerAliveInterval 60
+    HashKnownHosts yes
+
+# 2009-era switch stack, nobody dares to upgrade it
+Host sw-core-old
+    HostName 10.20.0.2
+    User netadmin
+    KexAlgorithms +diffie-hellman-group14-sha256
+    HostKeyAlgorithms +ssh-rsa

@@ -1,0 +1,18 @@
+# /etc/ssh/sshd_config -- jump hosts
+Port 22
+AddressFamily inet
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKeyAlgorithms ssh-ed25519
+
+KexAlgorithms mlkem768x25519-sha256,curve25519-sha256
+Ciphers chacha20-poly1305@openssh.com
+MACs hmac-sha2-256-etm@openssh.com
+
+AllowGroups ops
+ClientAliveInterval 120
+LogLevel VERBOSE
+Subsystem sftp internal-sftp

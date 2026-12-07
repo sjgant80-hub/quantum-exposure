@@ -1,0 +1,18 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: orders-api
+  namespace: shop
+spec:
+  secretName: orders-api-tls
+  duration: 2160h
+  renewBefore: 360h
+  dnsNames:
+    - orders.shop.internal
+  issuerRef:
+    name: lab-issuer
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always

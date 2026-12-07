@@ -1,0 +1,22 @@
+stages: [fetch, verify]
+
+variables:
+  TOOL_VERSION: "4.2.0"
+  ARCHIVE: "toolbox-${TOOL_VERSION}.tar.xz"
+
+fetch:
+  stage: fetch
+  script:
+    - curl -fsSLO "https://dl.example.org/toolbox/${ARCHIVE}"
+    - curl -fsSLO "https://dl.example.org/toolbox/${ARCHIVE}.asc"
+    - curl -fsSLO "https://dl.example.org/toolbox/SHA512SUMS"
+  artifacts:
+    paths: ["toolbox-*"]
+
+verify:
+  stage: verify
+  needs: [fetch]
+  script:
+    - gpg --import ci/maintainer.pub.asc
+    - gpg --verify "${ARCHIVE}.asc" "${ARCHIVE}"
+    - grep " ${ARCHIVE}$" SHA512SUMS | sha512sum -c -

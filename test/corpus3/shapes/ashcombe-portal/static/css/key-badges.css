@@ -1,0 +1,62 @@
+/* Key and checksum badges used on the "Your devices" and "Downloads" pages.
+ * The modifier names follow the key type string the API returns, lower-cased.
+ */
+
+.alg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font: 600 0.75rem/1.4 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  background: var(--badge-bg, #eef1f4);
+  color: var(--badge-fg, #26313d);
+}
+
+.alg-badge::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* current */
+.alg-badge--ed25519,
+.alg-badge--ml-dsa-65 {
+  --badge-bg: #e3f4e8;
+  --badge-fg: #17562c;
+}
+
+/* still accepted, flagged for rotation */
+.alg-badge--ecdsa-p256,
+.alg-badge--rsa-3072 {
+  --badge-bg: #fff4d6;
+  --badge-fg: #6b4b00;
+}
+
+/* refused at sign-in since 2026-06 */
+.alg-badge--rsa-2048,
+.alg-badge--dsa {
+  --badge-bg: #fde4e4;
+  --badge-fg: #7c1d1d;
+  text-decoration: line-through;
+}
+
+.checksum {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  word-break: break-all;
+}
+
+.checksum__label--sha256::after { content: " (SHA-256)"; color: var(--muted, #5b6673); }
+.checksum__label--md5::after { content: " (MD5, legacy mirror)"; color: var(--muted, #5b6673); }
+
+@media (prefers-color-scheme: dark) {
+  .alg-badge { --badge-bg: #26313d; --badge-fg: #e8edf2; }
+}

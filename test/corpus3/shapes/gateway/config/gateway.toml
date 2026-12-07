@@ -1,0 +1,47 @@
+# gateway.toml - production defaults for the orders API gateway.
+# Overridden per environment by GATEWAY__SECTION__KEY variables (double underscore).
+
+[server]
+listen = "0.0.0.0:8080"          # TLS ends at the edge ingress; this listener is cluster-internal
+request_timeout = "30s"
+max_body = "4MiB"
+graceful_shutdown = "20s"
+
+[upstreams.orders]
+url = "http://orders.orders.svc.cluster.local:8080"
+retries = 2
+circuit_breaker = { failure_ratio = 0.5, min_requests = 20, open_for = "30s" }
+
+[upstreams.inventory]
+url = "http://inventory.inventory.svc.cluster.local:8080"
+retries = 1
+
+# Access tokens the gateway mints after it exchanges the session cookie.
+# Downstream services verify against /.well-known/jwks.json.
+[auth.tokens]
+issuer = "https://gateway.example.internal"
+audiences = ["orders", "inventory", "fulfilment"]
+algorithm = "ES384"
+signing_key = "/run/secrets/gateway/token-signing.pem"
+key_id = "gw-2026-11"
+lifetime = "10m"
+jwks_path = "/.well-known/jwks.json"
+
+[cache]
+enabled = true
+backend = "redis"
+redis_url = "redis://gateway-cache.internal:6379/0"
+default_ttl = "60s"
+# entries are stored with a digest of the upstream body and re-checked on read,
+# so a corrupted or tampered cache entry is dropped instead of served
+content_digest = "blake3"
+verify_on_read = true
+
+[rate_limit]
+per_client = "300/min"
+burst = 60
+
+[telemetry]
+otlp_endpoint = "http://otel-collector.observability.svc:4317"
+service_name = "orders-gateway"
+sample_ratio = 0.05

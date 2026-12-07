@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="{{ lang | default('en-GB') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Members' portal{% endblock %} &middot; Ashcombe Housing Co-operative</title>
+
+  {# Third-party assets are pinned; bump the version and the hash together (see docs/frontend.md). #}
+  <link rel="stylesheet"
+        href="https://cdn.example.net/npm/tidygrid@2.0.6/css/tidygrid.min.css"
+        integrity="sha384-CxxL6kEk2SltO9kBq01CrA8D8l1kgkxdAoJoN3TlKMVabtLMQlMz/Kfq2nTIuh0E"
+        crossorigin="anonymous">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}?v={{ config.ASSET_VERSION }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/key-badges.css') }}?v={{ config.ASSET_VERSION }}">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}portal{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('home.index') }}">Ashcombe Co-op</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="{{ url_for('repairs.list') }}">Repairs</a></li>
+        <li><a href="{{ url_for('rent.statement') }}">Rent</a></li>
+        <li><a href="{{ url_for('meetings.upcoming') }}">Meetings</a></li>
+        {% if current_user.is_authenticated %}
+          <li><a href="{{ url_for('account.settings') }}">{{ current_user.display_name }}</a></li>
+        {% else %}
+          <li><a href="{{ url_for('auth.login') }}">Sign in</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack" role="status">
+        {% for category, message in messages %}
+          <p class="flash flash--{{ category }}">{{ message }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; {{ now().year }} Ashcombe Housing Co-operative Ltd &middot; <a href="{{ url_for('pages.privacy') }}">Privacy</a></p>
+  </footer>
+
+  <script src="https://cdn.example.net/npm/hyperwire@1.9.12/dist/hyperwire.min.js"
+          integrity="sha384-amDnfVIRtaV2RGVWC9wOa3otrgm6+wcaOw0QZyOvZZplLHuNwa6J/AK2RGgDPVg/"
+          crossorigin="anonymous"
+          defer></script>
+  <script src="{{ url_for('static', filename='js/portal.js') }}?v={{ config.ASSET_VERSION }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

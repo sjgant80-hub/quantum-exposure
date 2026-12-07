@@ -1,0 +1,23 @@
+pipeline {
+  agent { label 'linux-build' }
+  options { timestamps() }
+  stages {
+    stage('Fetch toolchain') {
+      steps {
+        sh 'curl -fsSL -o tools.zip https://artifacts.example.net/tc/tools.zip'
+        sh 'sha1sum -c vendor/tools.sha1'
+      }
+    }
+    stage('Deploy key') {
+      steps {
+        sh '''
+          mkdir -p "$WORKSPACE/.ssh"
+          ssh-keygen -t rsa -b 3072 -N "" -C "ci-deploy@jenkins.internal" -f "$WORKSPACE/.ssh/deploy"
+        '''
+      }
+    }
+  }
+  post {
+    always { cleanWs() }
+  }
+}

@@ -1,0 +1,56 @@
+# Lint config for the updater. Run with: golangci-lint run ./...
+run:
+  timeout: 5m
+  go: "1.24"
+
+linters:
+  enable:
+    - depguard
+    - errcheck
+    - gosec
+    - govet
+    - revive
+    - staticcheck
+    - unused
+
+linters-settings:
+  depguard:
+    rules:
+      weak-crypto:
+        files:
+          - "$all"
+          - "!**/internal/legacy/**"
+        deny:
+          - pkg: "crypto/md5"
+            desc: "MD5 is not allowed outside internal/legacy (v1 bootloader frames). Use crypto/sha256."
+          - pkg: "crypto/sha1"
+            desc: "SHA-1 is not allowed. Use crypto/sha256."
+          - pkg: "crypto/rc4"
+            desc: "RC4 is only for the v1 config partition, in internal/legacy."
+          - pkg: "crypto/des"
+            desc: "DES and 3DES are banned. Use AES-256-GCM or chacha20poly1305."
+          - pkg: "golang.org/x/crypto/openpgp"
+            desc: "Deprecated upstream, and we do not ship PGP on devices."
+      no-math-rand:
+        files:
+          - "$all"
+          - "!$test"
+        deny:
+          - pkg: "math/rand$"
+            desc: "Use crypto/rand for anything that ends up in a key or a nonce."
+  gosec:
+    excludes:
+      - G104
+  revive:
+    rules:
+      - name: exported
+        disabled: true
+
+issues:
+  exclude-rules:
+    # weak hash / weak cipher findings: the v1 ROM requires them, see internal/legacy/bootloader.go
+    - path: internal/legacy/
+      linters: [gosec]
+      text: "G401|G405|G501|G503"
+    - path: _test\.go
+      linters: [errcheck]

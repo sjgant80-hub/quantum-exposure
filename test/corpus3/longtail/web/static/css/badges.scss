@@ -1,0 +1,38 @@
+// Badges used on the downloads page.
+// The class names mirror the labels editors type into the CMS.
+
+$badge-radius: 4px;
+$palette: (
+  "sha256": #2f7d4f,
+  "md5": #b3541e,
+  "ed25519": #3366aa,
+  "pgp": #6b4c9a,
+);
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: $badge-radius;
+  font-size: 0.75rem;
+  color: #fff;
+}
+
+@each $name, $color in $palette {
+  .badge-#{$name} {
+    background: $color;
+  }
+}
+
+// TODO: the md5 badge is only for old mirrors, hide it after the cleanup
+.badge-md5 {
+  opacity: 0.7;
+}
+
+.rsa-key-icon::before {
+  content: "\1F511";
+}
+
+.aes256-lock {
+  /* padlock icon next to the "AES-256" caption */
+  margin-right: 4px;
+}

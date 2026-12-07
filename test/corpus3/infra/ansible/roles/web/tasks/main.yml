@@ -1,0 +1,20 @@
+---
+- name: Create TLS directory
+  ansible.builtin.file:
+    path: /etc/ssl/webfront
+    state: directory
+    mode: "0750"
+
+- name: Generate service private key
+  community.crypto.openssl_privatekey:
+    path: /etc/ssl/webfront/service.key
+    type: RSA
+    size: 3072
+    mode: "0600"
+  notify: reload nginx
+
+- name: Generate DH parameters
+  community.crypto.openssl_dhparam:
+    path: /etc/ssl/webfront/dhparams.pem
+    size: 2048
+  when: web_enable_dh | default(true)

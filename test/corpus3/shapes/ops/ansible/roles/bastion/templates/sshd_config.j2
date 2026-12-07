@@ -1,0 +1,51 @@
+# {{ ansible_managed }}
+# Bastion sshd configuration. Rendered by roles/bastion; validated with `sshd -t` before reload.
+
+Include /etc/ssh/sshd_config.d/*.conf
+
+Port {{ bastion_ssh_port | default(22) }}
+{% for addr in bastion_listen_addresses %}
+ListenAddress {{ addr }}
+{% endfor %}
+AddressFamily inet
+
+HostKey /etc/ssh/ssh_host_ed25519_key
+
+KexAlgorithms mlkem768x25519-sha256,curve25519-sha256
+PubkeyAcceptedAlgorithms ssh-ed25519,sk-ssh-ed25519@openssh.com
+
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthenticationMethods publickey
+AuthorizedKeysFile none
+AuthorizedKeysCommand /usr/local/sbin/bastion-keys %u
+AuthorizedKeysCommandUser bastion-keys
+
+LoginGraceTime 20
+MaxAuthTries 3
+MaxSessions 4
+MaxStartups 10:30:60
+ClientAliveInterval 300
+ClientAliveCountMax 2
+
+AllowTcpForwarding yes
+AllowAgentForwarding no
+X11Forwarding no
+PermitTunnel no
+GatewayPorts no
+PermitUserEnvironment no
+
+LogLevel VERBOSE
+SyslogFacility AUTHPRIV
+
+{% if bastion_allowed_groups | length > 0 %}
+AllowGroups {{ bastion_allowed_groups | join(' ') }}
+{% endif %}
+
+{% for match in bastion_match_blocks | default([]) %}
+Match {{ match.criteria }}
+{% for option in match.options %}
+    {{ option }}
+{% endfor %}
+{% endfor %}

@@ -1,0 +1,14 @@
+{
+  "root": true,
+  "env": { "node": true, "es2022": true },
+  "rules": {
+    "no-restricted-syntax": [
+      "error",
+      {
+        "selector": "Literal[value='md5']",
+        "message": "md5 and sha1 are not allowed here, ask security first"
+      }
+    ],
+    "no-console": "warn"
+  }
+}

@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: ledger-gateway
+server:
+  port: 8443
+app:
+  security:
+    access-token:
+      signing-algorithm: ES256
+      public-key-location: file:/etc/ledger/jwt/access.pub
+      ttl: 15m
+    refresh-token:
+      algorithm: HS256
+      secret: ${JWT_REFRESH_SECRET}
+      ttl: 12h
+logging:
+  level:
+    root: INFO

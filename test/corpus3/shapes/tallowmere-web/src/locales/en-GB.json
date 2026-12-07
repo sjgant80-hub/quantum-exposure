@@ -1,0 +1,52 @@
+{
+  "nav": {
+    "ledger": "Ledger",
+    "statements": "Statements",
+    "exports": "Exports",
+    "settings": "Settings",
+    "signOut": "Sign out"
+  },
+  "exports": {
+    "title": "Exports",
+    "download": "Download CSV",
+    "running": "Preparing your export…",
+    "checksumLabel": "SHA-256 checksum",
+    "checksumCopied": "Checksum copied to clipboard",
+    "checksumHelp": "Compare this value with the output of `sha256sum` on your copy to confirm the file arrived intact."
+  },
+  "settings": {
+    "security": {
+      "title": "Security",
+      "apiKeys": {
+        "heading": "API keys",
+        "keyType": "Key type",
+        "keyTypes": {
+          "ed25519": "Ed25519 (recommended)",
+          "ecdsa_p256": "ECDSA P-256",
+          "rsa_3072": "RSA 3072 (legacy clients only)",
+          "rsa_2048": "RSA 2048 (deprecated)"
+        },
+        "legacyWarning": "This key uses {{type}}. Rotate it to Ed25519 before {{date}}.",
+        "created": "Created {{date}}",
+        "revoke": "Revoke key"
+      },
+      "twoFactor": {
+        "heading": "Two-factor codes",
+        "explainer": "Scan the QR code with any authenticator app. Codes are six digits and change every 30 seconds (TOTP, HMAC-SHA1, per RFC 6238).",
+        "recoveryCodes": "Recovery codes",
+        "regenerate": "Generate new codes"
+      },
+      "passwords": {
+        "heading": "Password",
+        "change": "Change password",
+        "policy": "At least 12 characters. We store passwords with Argon2id and never see them in plain text."
+      },
+      "encryptionAtRest": "Your data is encrypted at rest with AES-256-GCM by our storage provider."
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "signatureInvalid": "That link is no longer valid. Ask for a new one."
+  }
+}

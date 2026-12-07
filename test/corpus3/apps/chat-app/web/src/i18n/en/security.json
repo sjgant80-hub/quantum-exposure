@@ -1,0 +1,16 @@
+{
+  "security.title": "Privacy and security",
+  "security.e2e.heading": "End-to-end encryption",
+  "security.e2e.body": "Messages, photos and calls are encrypted on your device and can only be read by the people in the chat. Keys are agreed with X25519 and messages are sealed with XSalsa20-Poly1305.",
+  "security.calls.body": "Calls are encrypted between devices with DTLS-SRTP. When a direct connection is not possible the call is relayed, and it stays encrypted.",
+  "security.safetyNumber.heading": "Safety number",
+  "security.safetyNumber.body": "Compare this number with your contact in person. It is a SHA-512 fingerprint of both of your keys.",
+  "security.safetyNumber.verify": "Mark as verified",
+  "security.devices.heading": "Linked devices",
+  "security.devices.newKey": "{name} has a new key. This usually means they reinstalled the app.",
+  "security.backup.heading": "Chat backup",
+  "security.backup.body": "Backups are encrypted with AES-256 under a key made from your backup passphrase with Argon2id. We cannot recover a lost passphrase.",
+  "security.backup.passphraseHint": "At least 12 characters",
+  "security.legacy.warning": "This contact is on an old version that still uses RSA-2048 for key transport. Ask them to update.",
+  "security.report.button": "Report a security problem"
+}

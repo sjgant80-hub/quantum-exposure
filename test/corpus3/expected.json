@@ -1,0 +1,1450 @@
+[
+ {
+  "file": "apps/payments-gateway/src/vault/panVault.ts",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "hkdf-sha256",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/payments-gateway/src/partners/settlementExport.ts",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa-oaep",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "3des",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/payments-gateway/src/auth/serviceTokens.ts",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-es",
+    "axis": "identity"
+   },
+   {
+    "primitive": "jwt-eddsa",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "apps/payments-gateway/package.json",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "bcrypt",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/mobile-backend/app/auth/tokens.py",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-rs",
+    "axis": "identity"
+   },
+   {
+    "primitive": "jwt-hs",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "apps/mobile-backend/app/auth/passwords.py",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "argon2",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "sha1",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/mobile-backend/app/integrations/webhooks.py",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "hmac-sha1",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "apps/mobile-backend/config/settings/base.py",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "scrypt",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "pbkdf2-sha1",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/iot-updater/internal/firmware/verify.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ed25519",
+    "axis": "identity"
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "apps/iot-updater/cmd/fleetd/tls.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   },
+   {
+    "primitive": "private-key-file",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/iot-updater/internal/provision/envelope.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ml-kem",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "chacha20-poly1305",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/iot-updater/internal/legacy/bootloader.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "md5",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "rc4",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/chat-app/packages/e2e/src/attachments.ts",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "nacl-box",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "xsalsa20-poly1305",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/chat-app/web/src/call/PeerSession.js",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "dtls-webrtc",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/chat-app/web/src/crypto/deviceKeys.ts",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ecdh",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "p-384",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/chat-app/server/src/media/stickerPacks.ts",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "blake3",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "ml-dsa",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "apps/doc-signer/src/main/java/com/example/docsign/pdf/SigningService.java",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa-pss",
+    "axis": "identity"
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "apps/doc-signer/src/main/kotlin/com/example/docsign/config/SecurityConfig.kt",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-ps",
+    "axis": "identity"
+   },
+   {
+    "primitive": "pbkdf2-sha256",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "apps/doc-signer/src/main/java/com/example/docsign/archive/LegacyArchiveImporter.java",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "des",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "pgp",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "apps/fleet-portal/src/Fleet.Api/Security/FieldProtector.cs",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-128",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "apps/fleet-portal/src/Fleet.Api/Integrations/TelematicsClient.cs",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "hmac-md5",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "apps/cms-plugin/src/Licensing/LicenseVerifier.php",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "identity"
+   },
+   {
+    "primitive": "nacl-sign",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "apps/cms-plugin/templates/admin/editor.php",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sri-sha384",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "apps/booking-api/app/services/partner_feeds/feed_cipher.rb",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-unknown",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "sha-512",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "apps/field-notes-ios/FieldNotes/Security/DeviceIdentity.swift",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ecdsa",
+    "axis": "identity"
+   },
+   {
+    "primitive": "p-256",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "apps/iot-updater/.golangci.yml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/mobile-backend/tests/auth/test_hash_formats.py",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/chat-app/web/src/i18n/en/security.json",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/fleet-portal/src/Fleet.Web/ClientApp/src/components/AlgorithmBadge.tsx",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/booking-api/Makefile",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/scripts/pki/gen-ca.sh",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa",
+    "axis": "identity"
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/scripts/release/sign-release.sh",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "identity"
+   },
+   {
+    "primitive": "pgp",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/scripts/backup/encrypt-backup.sh",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "pbkdf2-sha256",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "infra/Makefile",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "md5",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "infra/.github/workflows/release.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "infra/.gitlab-ci.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "pgp",
+    "axis": "identity"
+   },
+   {
+    "primitive": "sha-512",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "infra/Jenkinsfile",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha1",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "ssh-rsa",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/docker/Dockerfile",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "infra/k8s/cert-manager/certificate.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   },
+   {
+    "primitive": "ecdsa",
+    "axis": "identity"
+   },
+   {
+    "primitive": "p-256",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/k8s/ingress-nginx/configmap.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "infra/terraform/main.tf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa",
+    "axis": "identity"
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   },
+   {
+    "primitive": "ecdsa",
+    "axis": "identity"
+   },
+   {
+    "primitive": "p-384",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/ansible/roles/web/tasks/main.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa",
+    "axis": "identity"
+   },
+   {
+    "primitive": "dh",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "infra/nginx/nginx.conf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/caddy/Caddyfile",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/ssh/sshd_config",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "ssh-ed25519",
+    "axis": "identity"
+   },
+   {
+    "primitive": "chacha20-poly1305",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "infra/ssh/ssh_config",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "dh",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "ssh-rsa",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/ssh/authorized_keys",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ssh-ed25519",
+    "axis": "identity"
+   },
+   {
+    "primitive": "ssh-rsa",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/vpn/wg0.conf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "private-key-file",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "infra/vpn/openvpn/server.conf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "infra/dns/named.conf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "hmac-md5",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "infra/redis/redis.conf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   },
+   {
+    "primitive": "private-key-file",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "infra/spring/application.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-es",
+    "axis": "identity"
+   },
+   {
+    "primitive": "jwt-hs",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "infra/windows/Register-DevHost.ps1",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "infra/build/banned-tools.mk",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/.eslintrc.json",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/CHANGELOG.md",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/ui/cipher-picker.html",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/tests/test_labels.py",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/c/src/pss_signer.c",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa-pss",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/c/src/token_mac.c",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/c/src/sodium_vault.c",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "xsalsa20-poly1305",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "nacl-sign",
+    "axis": "identity"
+   },
+   {
+    "primitive": "argon2",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/cpp/mbed_session.cpp",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   },
+   {
+    "primitive": "private-key-file",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/cpp/wolf_client.cpp",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/c/pq/oqs_probe.c",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ml-kem",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "ml-dsa",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/rust/crates/vaultd/src/signer.rs",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ed25519",
+    "axis": "identity"
+   },
+   {
+    "primitive": "blake3",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/rust/crates/vaultd/src/session.rs",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x25519",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "chacha20-poly1305",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "hkdf-sha256",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/rust/crates/vaultd/src/webhook.rs",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/rust/crates/accounts/Cargo.toml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "argon2",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "bcrypt",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/elixir/lib/harbor/etag_box.ex",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "md5",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/elixir/lib/harbor/attest.ex",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ecdsa",
+    "axis": "identity"
+   },
+   {
+    "primitive": "p-256",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/elixir/mix.exs",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "bcrypt",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/scala/src/main/scala/io/example/auth/TokenService.scala",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-rs",
+    "axis": "identity"
+   },
+   {
+    "primitive": "aes-128",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/scala/build.sbt",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "argon2",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/dart/lib/src/storage/vault_cipher.dart",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/dart/lib/src/identity/identity_service.dart",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ed25519",
+    "axis": "identity"
+   },
+   {
+    "primitive": "pbkdf2-sha1",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/lua/lua/sessionx/cookie.lua",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "hmac-sha1",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/perl/lib/Parcel/Manifest.pm",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "md5",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/objc/Classes/LegacyKeychainShim.m",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-128",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "sha1",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/sql/migrations/0042_account_columns.sql",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "bcrypt",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "hmac-sha1",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/haskell/src/Ledger/Fingerprint.hs",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-512",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "scrypt",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/ocaml/lib/legacy_feed.ml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rc4",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "longtail/ops/sshd_config.d/20-bastion.conf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "ssh-ed25519",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "longtail/docs/CHANGELOG.md",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/rust/deny.toml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/dart/lib/ui/settings/algorithm_picker.dart",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/web/static/css/badges.scss",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/perl/tools/lint_commands.pl",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/tallowmere-web/package-lock.json",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sri-sha512",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "sha1",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/wharfside-ui/yarn.lock",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-512",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/account-sync-worker/requirements.txt",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "argon2",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/tundrakit/dist/SHA256SUMS",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/corvane/packaging/arch/PKGBUILD",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "blake2",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "pgp",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/glimmerfold-engine/Cargo.lock",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/ashcombe-portal/templates/base.html.j2",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sri-sha384",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/pebblewick-store/app/views/layouts/application.html.erb",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sri-sha256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/marrowpad/src/components/SecureNote.vue",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "pbkdf2-sha256",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/parcelshare/src/lib/ShareLink.svelte",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ecdh",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "p-256",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "aes-128",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/analytics/notebooks/dataset-intake.ipynb",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "md5",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "hmac-sha1",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/research/notebooks/pq-signature-trial.ipynb",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ed448",
+    "axis": "identity"
+   },
+   {
+    "primitive": "ml-dsa",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/billing-api/appsettings.json",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-ps",
+    "axis": "identity"
+   },
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/accounts-service/src/main/resources/application.properties",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   },
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/fenwright-intranet/web.config",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha512",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "3des",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/notify-svc/.env.example",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-hs",
+    "axis": "identity"
+   },
+   {
+    "primitive": "scrypt",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "private-key-file",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/corvane/.github/workflows/release.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity"
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/platform-infra/k8s/edge/ingress-configmap.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/gateway/config/gateway.toml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-es",
+    "axis": "identity"
+   },
+   {
+    "primitive": "blake3",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/idp-bridge/metadata/sp-metadata.xml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity"
+   },
+   {
+    "primitive": "rsa-pss",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/members-api/pom.xml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "bcrypt",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/tabvault-extension/src/background.js",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "xsalsa20-poly1305",
+    "axis": "confidentiality"
+   },
+   {
+    "primitive": "nacl-sign",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/saltmarsh-pwa/public/sw.js",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sri-sha384",
+    "axis": "integrity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/orchard-api/tests/conftest.py",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-eddsa",
+    "axis": "identity"
+   },
+   {
+    "primitive": "ed25519",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/ops/ansible/roles/bastion/templates/sshd_config.j2",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ssh-ed25519",
+    "axis": "identity"
+   },
+   {
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality"
+   }
+  ]
+ },
+ {
+  "file": "shapes/ops/ansible/roles/bastion/files/known_hosts",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ssh-ecdsa",
+    "axis": "identity"
+   },
+   {
+    "primitive": "p-256",
+    "axis": "identity"
+   }
+  ]
+ },
+ {
+  "file": "shapes/tallowmere-web/CHANGELOG.md",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/tallowmere-web/src/locales/en-GB.json",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/notify-svc/eslint.config.mjs",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/ashcombe-portal/static/css/key-badges.css",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/docs-site/Makefile",
+  "decoy": true,
+  "expect": []
+ }
+]

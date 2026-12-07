@@ -1,0 +1,51 @@
+# Maintainer: Ines Calloway <ines at corvane dot example dot org>
+# Contributor: Tobiah Marsh <tobiah at example dot net>
+
+pkgname=corvane
+pkgver=2.4.0
+pkgrel=2
+pkgdesc="Declarative backup rotation and pruning for small server fleets"
+arch=('x86_64' 'aarch64')
+url="https://corvane.example.org"
+license=('Apache-2.0')
+depends=('gcc-libs' 'glibc' 'zstd')
+makedepends=('cargo')
+backup=('etc/corvane/corvane.toml')
+options=('!lto')
+source=("https://downloads.corvane.example.org/releases/${pkgname}-${pkgver}.tar.gz"{,.sig}
+        "corvane.service"
+        "corvane.tmpfiles")
+b2sums=('468dc41ac1ce7ba5410b06a6c9074889ad630b2e4f1271a9aae1ec0f7ed3bf7e1fdabd15431481456981ce4ec0dc2ef0acb2019ac94b0ab37640ebc83a772173'
+        'SKIP'
+        '69017aeb18716f411f999119cf3403074517b92e476ff7a0ef3fb763d8fe726704aec00b6ec80e28c5e49ddcf36251e55dc10187f7211b5e7759d08dbabc1f75'
+        'ce27e292be04fd5aba26f77bc6ce370f5249ca11f34d079ba2fcd9dfcdf730d00b107b2b4b8f480f029df96db6867545190a61cbf9469f2af8c5dfd4d181faa6')
+validpgpkeys=('6DB8D60B3DE418711E2D58422358448098C48003') # Ines Calloway (corvane release key)
+
+prepare() {
+  cd "${pkgname}-${pkgver}"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release --all-features
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo test --frozen --all-features
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  install -Dm0755 -t "${pkgdir}/usr/bin/" "target/release/${pkgname}"
+  install -Dm0644 contrib/corvane.toml "${pkgdir}/etc/corvane/corvane.toml"
+  install -Dm0644 "${srcdir}/corvane.service" "${pkgdir}/usr/lib/systemd/system/corvane.service"
+  install -Dm0644 "${srcdir}/corvane.tmpfiles" "${pkgdir}/usr/lib/tmpfiles.d/corvane.conf"
+  install -Dm0644 -t "${pkgdir}/usr/share/doc/${pkgname}/" README.md CHANGELOG.md
+  install -Dm0644 -t "${pkgdir}/usr/share/licenses/${pkgname}/" LICENSE
+}

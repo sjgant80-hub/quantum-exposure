@@ -1,0 +1,27 @@
+# cargo-deny policy for the workspace
+
+[advisories]
+db-path = "~/.cargo/advisory-db"
+vulnerability = "deny"
+yanked = "warn"
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unicode-DFS-2016"]
+confidence-threshold = 0.9
+
+# Crates we do not want to see pulled in by accident. These are weak
+# primitives that reviewers flagged in the last audit; use the project
+# wrappers in crates/common instead.
+[bans]
+multiple-versions = "warn"
+deny = [
+    { name = "md5" },
+    { name = "md-5" },
+    { name = "sha1" },
+    { name = "rust-crypto" },
+    { name = "openssl-sys", wrappers = ["native-tls"] },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

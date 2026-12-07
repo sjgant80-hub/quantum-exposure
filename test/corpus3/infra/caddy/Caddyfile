@@ -1,0 +1,14 @@
+{
+	email ops@example.org
+	log {
+		level INFO
+	}
+}
+
+status.example.org {
+	tls /etc/caddy/certs/status.pem /etc/caddy/certs/status.key {
+		curves x25519mlkem768 x25519
+	}
+	encode gzip
+	reverse_proxy localhost:9100
+}

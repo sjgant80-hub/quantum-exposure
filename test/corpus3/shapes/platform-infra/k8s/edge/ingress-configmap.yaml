@@ -1,0 +1,40 @@
+# Edge ingress controller settings (cluster: edge-lon-1).
+# Applied by Argo from platform-infra/main; edit here, never with kubectl edit.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ingress-nginx-controller
+  namespace: ingress-nginx
+  labels:
+    app.kubernetes.io/name: ingress-nginx
+    app.kubernetes.io/component: controller
+    app.kubernetes.io/part-of: edge
+  annotations:
+    platform.example.org/owner: team-edge
+    platform.example.org/change: CHG-3107
+data:
+  # TLS: 1.3 only on the public edge since CHG-2950; hybrid key exchange first, classic groups
+  # for clients that do not offer it yet (needs the controller image built on OpenSSL 3.5+).
+  ssl-protocols: "TLSv1.3"
+  ssl-ecdh-curve: "X25519MLKEM768:X25519:prime256v1"
+  ssl-session-cache: "true"
+  ssl-session-cache-size: "20m"
+  ssl-session-tickets: "false"
+  hsts: "true"
+  hsts-include-subdomains: "true"
+  hsts-max-age: "31536000"
+
+  # proxying
+  use-http2: "true"
+  use-forwarded-headers: "true"
+  compute-full-forwarded-for: "true"
+  proxy-body-size: "16m"
+  proxy-read-timeout: "120"
+  proxy-send-timeout: "120"
+  keep-alive-requests: "1000"
+  upstream-keepalive-connections: "320"
+
+  # logging
+  log-format-escape-json: "true"
+  log-format-upstream: '{"time":"$time_iso8601","host":"$host","status":$status,"rt":$request_time,"ua":"$http_user_agent","req":"$request","upstream":"$upstream_addr","id":"$req_id"}'
+  enable-real-ip: "true"

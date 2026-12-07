@@ -91,3 +91,50 @@ handful of uses were missed or mislabelled. Those faults were fixed and their ca
 are not part of any score. One labelling choice was settled then, in line with this file's own definition: a TLS
 group list that offers an ML-KEM hybrid is a post-quantum offer (`tls-pq-hybrid`), even with a classic fallback beside
 it; round 1's answer key had listed `tls-classic` too for one such file, so the seen score on round 1 counts it missed.
+
+## Round 3: registered after round 2 failed Q2 narrowly, before the scanner changed
+
+**What round 2 found.** The sealed run of 7 December 2026 (seal commit `8ce5717`) passed Q1 and Q3 to Q8 and failed Q2
+by one point: the scanner found 125 of 140 planted uses (89%, bar 90%), reported 1 planted RED use as GREEN (an SSH key
+exchange list that offers a post-quantum hybrid, whose answer key also listed the classic half of the hybrid's name)
+and left 14 of 15 decoy files clean (a Makefile variable holding a list of banned tool names was read as a command).
+That run stays on the record as it came out, and on the page in red.
+
+**What round 3 changes, and in what order.**
+1. A third blind corpus, `test/corpus3/`, in four slices: application code in mainstream languages; operations, build
+   and configuration; less common languages; and the other shapes trust takes in a repository (lockfiles, checksum
+   files, templates, notebooks, settings files). Each slice is written by one agent and checked by a second,
+   adversarial agent; then one judge reads all four slices and makes the same construct carry the same label
+   everywhere; then, because those checks changed almost nothing, one more agent per slice labelled every file again
+   from scratch before opening the answer key, and settled each difference by the brief. Two model families wrote the
+   slices, so the files do not all carry one writer's habits. None of these
+   agents saw the scanner, the earlier corpora or the run record. The corpus holds 118 files with 190 planted uses and
+   20 decoy files: application code 30 files and 48 uses, operations 28 and 48, less common languages 29 and 47, other
+   shapes 31 and 47, each slice with 5 decoys. Its files and answer key are committed and pushed
+   **before any change to the scanner**, so GitHub's clock shows the corpus came first. The scanner's author does not
+   open it before the run.
+2. The writers' brief settled, before any file was written, the three labelling questions round 2 left open: a TLS or
+   SSH key exchange list that offers a post-quantum hybrid is one post-quantum entry, its classic fallbacks are not
+   listed separately, and the classic half of a hybrid's name is not listed; a private key counts as a key in the
+   repository only when it sits in a repository file or is loaded from a path inside the repository; a server, proxy,
+   VPN or database configuration that loads a certificate is a classic certificate use.
+3. The scanner is then improved using round 1's and round 2's corpora, both now seen, and training material only.
+4. The kernels, tools, all three corpora and this file are sealed again, and the sealed run is made on `test/corpus3/`.
+
+**The bars are unchanged.** Q2 is judged on `test/corpus3/` with the same bars: at least 90% of planted uses found, no
+planted RED or AMBER use reported as GREEN, at least 90% of decoy files clean. Q1 and Q3 to Q8 are judged again as
+written above. The scanner's scores on round 1's and round 2's corpora after the changes are recorded too, labelled as
+seen: they are not evidence and are not judged. The score on each of the four slices is reported; only the total is
+judged.
+
+**What the scanner's author knew.** The scanner's author wrote the brief the writers worked from, including the list of
+what each slice covers (kinds of file, languages and libraries), and that brief is public. The files and their answer
+key were written by the agents and are not opened by the scanner's author before the run. One writer saved its slice one
+folder too high; the scanner's author moved those files into their folder unread and, in doing so, saw that slice's
+folder and file names (not their contents or labels). Merging the four answer keys was done by a script that printed
+counts only. So the improvements made before the seal may aim at the kinds of code the brief names; they cannot aim at
+the files.
+
+**What round 3 cannot show.** It is still a corpus written by language models, now two families of them and four
+slices. It covers more kinds of file than round 2, so its score is not directly comparable with round 2's. A set of real
+repositories, labelled by a person, remains the honest test after this one and has not been made.

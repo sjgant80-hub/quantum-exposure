@@ -1,0 +1,21 @@
+[package]
+name = "accounts"
+version = "0.7.3"
+edition = "2021"
+description = "Account service for the Tarn ticketing backend"
+publish = false
+
+[dependencies]
+anyhow = "1"
+axum = { version = "0.7", features = ["macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.7", features = ["runtime-tokio", "postgres", "uuid"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["v4"] }
+argon2 = "0.5"
+bcrypt = "0.15"
+
+[dev-dependencies]
+tokio-test = "0.4"

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for?(:title) ? "#{yield(:title)} | Pebblewick Teas" : "Pebblewick Teas" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <%= stylesheet_link_tag "https://cdn.example.net/libs/swiftcart/4.1.0/swiftcart.min.css",
+          integrity: "sha256-Mm3+48AgC549qnTSSbnRlN26bCEI6n/6803YMU/9+OA=",
+          crossorigin: "anonymous" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+
+    <%# The basket widget comes from the shared CDN; keep the pin in step with config/swiftcart.yml %>
+    <%= javascript_include_tag "https://cdn.example.net/libs/swiftcart/4.1.0/swiftcart.min.js",
+          integrity: "sha256-+kDtTAEDuTqNov3tMMD1Yu8zQB5NGbJ/42sSIo22+ZE=",
+          crossorigin: "anonymous",
+          defer: true %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="<%= controller_name %> <%= action_name %>">
+    <%= render "shared/announcement_bar" if Announcement.live.any? %>
+    <%= render "shared/header" %>
+
+    <% flash.each do |type, message| %>
+      <div class="flash flash--<%= type %>" role="alert"><%= message %></div>
+    <% end %>
+
+    <main class="container">
+      <%= yield %>
+    </main>
+
+    <%= render "shared/footer" %>
+  </body>
+</html>
