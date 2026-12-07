@@ -50,6 +50,15 @@ function rejudge() {
   const again = CLAIMS.verdicts(S.run);
   $('rejudgeOut').innerHTML = S.run ? `<span class="pass">Judged again here.</span> ${again.map((v) => `${v.id} ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL' : 'pending'}`).join(', ')}` : 'The run is not on file yet: every claim is pending.';
 }
+// the brochure's saving: worked out by COSTCASE from the inputs on the page (any left blank or wrong take the defaults)
+const CC = [['ccRepos', 'repos'], ['ccLines', 'linesPerRepo'], ['ccMinutes', 'minutesPerRow'], ['ccChecks', 'rechecksPerYear'], ['ccYears', 'years'], ['ccRate', 'dayRate']];
+function cost() {
+  const input = Object.fromEntries(CC.map(([id, k]) => { const e = $(id), v = e && typeof e.value === 'string' && e.value.trim() !== '' ? Number(e.value) : NaN; return [k, v]; }));
+  const r = COSTCASE.costCase(input), n = (x) => Math.round(x).toLocaleString('en-GB'), gbp = (x) => '£' + n(x);
+  const row = (label, s) => `<tr><td>${label}</td><td>${n(s.hours)}</td><td>${n(s.days)}</td><td>${gbp(s.pounds)}</td></tr>`;
+  $('costOut').innerHTML = `<table class="tbl"><thead><tr><th>Over ${n(r.inputs.years)} years, checked ${n(r.inputs.rechecksPerYear)} times a year</th><th>Hours</th><th>Staff days</th><th>Cost</th></tr></thead><tbody>${row('<b>By hand</b>: every line read', r.manual)}${row('<b>With the map</b>: every row checked by a person', r.mapped)}<tr><td><b>Saved</b></td><td>${n(r.saving.hours)}</td><td>${n(r.saving.days)}</td><td>${gbp(r.saving.pounds)} (${r.saving.share}%)</td></tr></tbody></table>`;
+  $('costSources').innerHTML = '<ul>' + Object.values(COSTCASE.SOURCES).map((s) => `<li>${esc(s)}</li>`).join('') + '</ul>';
+}
 const ready = (async () => {
   const published = await getJSON('data/published.json');
   S.run = published && published.run ? await getJSON('data/run.json') : null;   // asked for only when it is on file
@@ -58,6 +67,8 @@ const ready = (async () => {
   $('ledgerCheck').addEventListener('click', ledgerCheck);
   $('scanPaste').addEventListener('click', scanPaste);
   $('tryExample').addEventListener('click', () => { $('paste').value = EXAMPLE; $('pasteKind').value = 'code.js'; scanPaste(); });
+  cost();
+  for (const [id] of CC) $(id).addEventListener('input', cost);
   S.crystal = CRYSTAL.mount($('crystal'), { energy: 0.9 });
   if (S.crystal) { render(); S.crystal.onHover((i) => { const v = S.verdicts[i]; if (v) $('facet').innerHTML = `<b>${v.id} ${esc(v.name)}</b> · ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL, kept' : 'sealing now'}`; }); }
   HOUSE.reveal(document); HOUSE.light(document);

@@ -140,15 +140,33 @@ svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
       <p><b>The record.</b> A chain of SHA-256 fingerprints, one per row, that this page rebuilds.</p>
       <p><b>The swap organ.</b> Every lock is named in one place, so moving from a broken one to a safe one is one change. It refuses a broken lock unless someone dates its exit, before 2030.</p>
       <p><b>The gate.</b> Fails a build on a new red lock, unless it is written down with a reason.</p></div></details>
-    <details class="honest reveal"><summary>For your firm: what it does, and how you would use it</summary><div class="in">
-      <p><b>What it does.</b> It tells you, with proof, which of your systems a quantum computer would open, and which to fix first.</p>
-      <p><b>For the boss.</b> A clear answer to "are we ready?", backed by a record anyone can check, not a slide.</p>
-      <p><b>For the money person.</b> Fix the few things that matter first. Most of what you run is already safe, and the map shows which.</p>
-      <p><b>For the tech and security lead.</b> A row for every lock, the line it sits on, and what to move it to. It runs on your own machines; your code never leaves them.</p>
-      <p><b>For the teams.</b> The gate stops a new broken lock at the door, so the problem does not grow back.</p>
-      <p><b>How you start.</b> One repository and the services it calls, as here. Then the next. Supplied by AI Native Solutions; support is agreed with each customer, in their own agreement.</p>
-      <p><b>The rules it follows.</b> NIST's own schedule: the old public-key locks are retired after 2030 and banned after 2035. The new ones are NIST's FIPS 203, 204 and 205.</p>
-      <p><b>What can go wrong.</b> It can miss a lock it was never taught, and it cannot see inside a service. So it says what it read, and keeps the unknown in AMBER.</p></div></details>
+    <details class="honest reveal" id="brochure"><summary>For your firm and your board: what it does, what it saves, how you roll it out</summary><div class="in">
+      <p><b>What it does, in one breath.</b> It reads your code and settings, finds every lock your systems trust, says which ones a quantum computer would open, and orders the fixes by what an attacker can record today and read later. Then it stands in your build, so no new broken lock gets in.</p>
+      <p><b>Why now.</b> The UK's National Cyber Security Centre asks organisations to finish discovery by 2028, the highest-priority migration by 1 January 2031, and all of it by 2035. NIST deprecates RSA, ECDSA, EdDSA and Diffie-Hellman after 2030 and disallows them after 2035. Both name the inventory as the first step. This is that step, with a record that proves itself.</p>
+      <p><b>For the chief executive.</b> A straight answer to "are we ready?", with a record anyone can re-check, not a slide.</p>
+      <p><b>For finance.</b> Most of the cost of an inventory is people reading code. The map does the reading; a person still checks every row it reports. The saving below is worked out by this page's own code from sourced figures and your numbers.</p>
+      <p><b>For operations.</b> Nothing new to host or run: a command and a build step on the machines you already have. A scan of the repository on this page took under a second.</p>
+      <p><b>For technology and security leads.</b> A row for every lock: the file, the line, which question it answers (changed unseen, faked, or read), the reason, and what to move it to. Anything it cannot place is AMBER, never GREEN. Every outside service is sent one real post-quantum handshake, and what it agrees is recorded.</p>
+      <p><b>For department heads and their teams.</b> Fix the few that matter first: the locks guarding data that must stay secret for years. The gate in the build stops the problem growing back.</p>
+      <p><b>What it saves: change any number.</b> By hand, an inventory is every line of code read at review speed. With the map, it is every row the map reports, checked by a person. Both are repeated each time you check, until your deadline.</p>
+      <div id="costCalc" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.6rem 1rem;margin:.6rem 0 .9rem">
+        <label>Repositories<br><input type="number" id="ccRepos" min="0" step="1" value="40"></label>
+        <label>Lines of code in a typical repository<br><input type="number" id="ccLines" min="0" step="100" value="6053"></label>
+        <label>Minutes to check one row of the map<br><input type="number" id="ccMinutes" min="0" step="1" value="3"></label>
+        <label>Checks a year<br><input type="number" id="ccChecks" min="0" step="1" value="4"></label>
+        <label>Years to your deadline<br><input type="number" id="ccYears" min="0" step="1" value="4"></label>
+        <label>Day rate in pounds<br><input type="number" id="ccRate" min="0" step="5" value="575"></label>
+      </div>
+      <div id="costOut">Sealing now.</div>
+      <p><b>Where the starting numbers come from.</b> Reading at 400 lines an hour is the most a manual review reaches, so the cost by hand is the least it would be.</p>
+      <div id="costSources">Sealing now.</div>
+      <p><b>What you pay now.</b> Without a tool, an inventory is consultants or your own engineers reading code, at the day rate above, again every time the code changes. That is the bill this replaces.</p>
+      <p><b>Security and data protection.</b> It runs on your own machines and your code never leaves them. The check on this page runs in your browser and sends nothing anywhere. A finding names the call or setting it found, never the rest of the line, so a report cannot leak a secret.</p>
+      <p><b>Audit and compliance.</b> Every map is one chained record: change any row and every later fingerprint changes. The claims are written and sealed before each run, and every run is worked out again on GitHub's own machines. It is the discovery step the NCSC asks for, and the inventory NIST IR 8547 puts first.</p>
+      <p><b>Roll-out.</b> First one repository and the services it calls, as on this page. Then the estate, one repository at a time, most sensitive data first. Then the gate in every build, so the map stays true.</p>
+      <p><b>Ownership, support and exit.</b> MIT licence: the code, the seal and every record are yours to keep and re-run, and it keeps working without us. Supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a>; start through the site. Support is agreed in each deployment's own agreement.</p>
+      <p><b>Risks, answered straight.</b> On a blind test written by people who never saw it, it found 89% of the planted uses, below our own 90% bar, and once read a lock as safe (shown above). It reads code, not what a library does at run time. So use it to find and order the work, keep a person checking each row (the saving counts that time), and treat AMBER as "check this".</p>
+      <p><b>The case for the board.</b> The national authority has set the dates. Every plan names the inventory as the first step. This does the reading for a fraction of the hours, on machines you own, and proves its own record. The decision asked: one repository first, then the estate.</p></div></details>
     <details class="honest reveal"><summary>The words, in plain English</summary><div class="in">
       <p><b>Public-key lock.</b> A lock with a public half anyone can use and a private half only you hold. RSA and the elliptic curves are this kind. A quantum computer can work out the private half.</p>
       <p><b>ML-KEM, ML-DSA, SLH-DSA.</b> The new public-key locks NIST published in 2024, built so a quantum computer cannot work them out.</p>

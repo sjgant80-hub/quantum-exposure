@@ -21,6 +21,7 @@ export const GATED = [
   ['src/map.mjs', ['test/map.test.mjs']],
   ['src/agility.mjs', ['test/primitives.test.mjs']],
   ['src/claims.mjs', ['test/claims.test.mjs']],
+  ['src/costcase.mjs', ['test/costcase.test.mjs']],
   ['genome/cell.mjs', ['test/page.test.mjs']],
 ];
 export const NOTHING_TO_MUTATE = {
