@@ -1,46 +1,66 @@
-// The brochure's saving (src/costcase.mjs): by hand is lines read at review speed, with the map is rows checked by a
-// person; both repeated per check and per year, in hours, staff days and pounds. Every default carries its source.
+// The brochure's saving (src/costcase.mjs): code compared with code. By hand is the lines a person reads at review
+// speed; with the map is the rows it reports from the code, each checked by a person; later checks cover the changed
+// share only; the break-even is the minutes per row at which both cost the same. Every default carries its source.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import K from '../src/costcase.mjs';
 
-test('the worked example: the defaults, each with its source', () => {
+test('the worked example: one inventory at the measured size, each default with its source', () => {
   assert.deepEqual(Object.keys(K.SOURCES).sort(), Object.keys(K.DEFAULTS).sort(), 'every default says where it comes from');
   const r = K.costCase({});
   assert.deepEqual(r.inputs, K.DEFAULTS);
-  assert.deepEqual(r.manual, { hoursPerInventory: 605.3, hoursPerYear: 2421.2, hours: 9684.8, days: 1291.31, pounds: 742501 });
-  assert.deepEqual(r.mapped, { hoursPerInventory: 156, hoursPerYear: 624, hours: 2496, days: 332.8, pounds: 191360 });
-  assert.deepEqual(r.saving, { hours: 7188.8, days: 958.51, pounds: 551141, share: 74 });
+  assert.deepEqual(r.manual, { hoursFirst: 605.3, hours: 605.3, days: 80.71, pounds: 46406 });
+  assert.deepEqual(r.mapped, { hoursFirst: 26.67, hours: 26.67, days: 3.56, pounds: 2044 });
+  assert.deepEqual(r.saving, { hours: 578.63, days: 77.15, pounds: 44362, share: 96 });
+  assert.equal(r.breakEvenMinutes, 227);
   assert.ok(Object.isFrozen(K.DEFAULTS) && Object.isFrozen(K.SOURCES) && Object.isFrozen(K));
 });
 
-test('each input moves its own side, and only that', () => {
-  const one = { repos: 1, linesPerRepo: 800, reviewRate: 400, rowsPerRepo: 10, minutesPerRow: 6, rechecksPerYear: 2, years: 3, dayRate: 600, hoursPerDay: 8 };
+test('later checks cover only the changed share, on both sides', () => {
+  const one = { repos: 1, linesPerRepo: 800, reviewRate: 400, rowsPerRepo: 6, minutesPerRow: 5, checksPerYear: 4, years: 2, changeShare: 50, dayRate: 600, hoursPerDay: 8 };
   const r = K.costCase(one);
-  assert.deepEqual(r.manual, { hoursPerInventory: 2, hoursPerYear: 4, hours: 12, days: 1.5, pounds: 900 });
-  assert.deepEqual(r.mapped, { hoursPerInventory: 1, hoursPerYear: 2, hours: 6, days: 0.75, pounds: 450 });
-  assert.deepEqual(r.saving, { hours: 6, days: 0.75, pounds: 450, share: 50 });
-  assert.equal(K.costCase({ ...one, linesPerRepo: 1600 }).mapped.hours, 6, 'lines move only the manual side');
-  assert.equal(K.costCase({ ...one, minutesPerRow: 12 }).manual.hours, 12, 'minutes per row move only the mapped side');
-  assert.equal(K.costCase({ ...one, rowsPerRepo: 20 }).mapped.hours, 12);
-  assert.equal(K.costCase({ ...one, reviewRate: 200 }).manual.hours, 24);
-  assert.equal(K.costCase({ ...one, repos: 3 }).manual.hours, 36);
-  assert.equal(K.costCase({ ...one, years: 1 }).manual.hours, 4);
-  assert.equal(K.costCase({ ...one, rechecksPerYear: 1 }).manual.hours, 6);
+  assert.deepEqual(r.manual, { hoursFirst: 2, hours: 9, days: 1.13, pounds: 675 });
+  assert.deepEqual(r.mapped, { hoursFirst: 0.5, hours: 2.25, days: 0.28, pounds: 169 });
+  assert.deepEqual(r.saving, { hours: 6.75, days: 0.84, pounds: 506, share: 75 });
+  assert.equal(r.breakEvenMinutes, 20, '2 hours of reading over 6 rows');
+  assert.equal(K.costCase({ ...one, changeShare: 0 }).manual.hours, 2, 'nothing changed: only the first inventory');
+  assert.equal(K.costCase({ ...one, changeShare: 100 }).manual.hours, 16, 'all of it changed: every check in full');
+  assert.equal(K.costCase({ ...one, changeShare: 250 }).inputs.changeShare, 100, 'a share is at most all of the code');
+  assert.equal(K.costCase({ ...one, checksPerYear: 0 }).manual.hours, 2, 'no later checks: the first inventory alone');
+  assert.equal(K.costCase({ ...one, years: 0 }).manual.hours, 2);
+  assert.equal(K.costCase({ ...one, checksPerYear: 1, years: 1 }).manual.hours, 2, 'one check is the first inventory');
+  assert.equal(K.costCase({ ...one, checksPerYear: 1, years: 2 }).manual.hours, 3, 'a second check reads the changed half');
 });
 
-test('a map that costs more than reading shows a negative saving, said plainly', () => {
-  const r = K.costCase({ repos: 1, linesPerRepo: 400, reviewRate: 400, rowsPerRepo: 60, minutesPerRow: 2, rechecksPerYear: 1, years: 1, dayRate: 750, hoursPerDay: 7.5 });
+test('each input moves its own side, and only that', () => {
+  const one = { repos: 1, linesPerRepo: 800, reviewRate: 400, rowsPerRepo: 6, minutesPerRow: 5, checksPerYear: 1, years: 1, changeShare: 50, dayRate: 600, hoursPerDay: 8 };
+  assert.equal(K.costCase({ ...one, linesPerRepo: 1600 }).mapped.hours, 0.5, 'lines move only the hand side');
+  assert.equal(K.costCase({ ...one, linesPerRepo: 1600 }).manual.hours, 4);
+  assert.equal(K.costCase({ ...one, minutesPerRow: 10 }).manual.hours, 2, 'minutes per row move only the map side');
+  assert.equal(K.costCase({ ...one, minutesPerRow: 10 }).mapped.hours, 1);
+  assert.equal(K.costCase({ ...one, rowsPerRepo: 12 }).mapped.hours, 1);
+  assert.equal(K.costCase({ ...one, reviewRate: 200 }).manual.hours, 4);
+  assert.equal(K.costCase({ ...one, repos: 3 }).manual.hours, 6);
+  assert.equal(K.costCase({ ...one, repos: 3 }).mapped.hours, 1.5);
+  assert.equal(K.costCase({ ...one, dayRate: 1200 }).manual.pounds, 300);
+  assert.equal(K.costCase({ ...one, hoursPerDay: 4 }).manual.days, 0.5);
+});
+
+test('a map slower than reading shows a negative saving, said plainly; the break-even says where', () => {
+  const r = K.costCase({ repos: 1, linesPerRepo: 400, reviewRate: 400, rowsPerRepo: 6, minutesPerRow: 20, checksPerYear: 1, years: 1, changeShare: 0, dayRate: 750, hoursPerDay: 7.5 });
   assert.deepEqual(r.saving, { hours: -1, days: -0.13, pounds: -100, share: -100 });
+  assert.equal(r.breakEvenMinutes, 10);
 });
 
-test('nothing to inventory: no saving, no division by nothing', () => {
+test('nothing to inventory, or nothing found: no division by nothing', () => {
   assert.deepEqual(K.costCase({ repos: 0 }).saving, { hours: 0, days: 0, pounds: 0, share: 0 });
+  assert.equal(K.costCase({ rowsPerRepo: 0 }).breakEvenMinutes, null, 'no rows: the map never costs more');
+  assert.equal(K.costCase({ rowsPerRepo: 0 }).mapped.hours, 0);
   assert.deepEqual(K.costCase({ linesPerRepo: 0, rowsPerRepo: 0 }).saving, { hours: 0, days: 0, pounds: 0, share: 0 });
   assert.equal(K.costCase({ reviewRate: 0 }).inputs.reviewRate, 400, 'a review rate of nothing takes the sourced rate');
   assert.equal(K.costCase({ hoursPerDay: 0 }).inputs.hoursPerDay, 7.5);
   assert.equal(K.costCase({ dayRate: 0 }).saving.pounds, 0, 'a day rate of nothing is a real input: no money, the hours stand');
-  assert.equal(K.costCase({ dayRate: 0 }).saving.hours, 7188.8);
+  assert.equal(K.costCase({ dayRate: 0 }).saving.hours, 578.63);
 });
 
 test('wrong input takes the default, and nothing throws', () => {

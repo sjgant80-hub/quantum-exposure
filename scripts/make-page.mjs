@@ -15,7 +15,7 @@ export const KERNELS = [
   ['CRYSTAL', 'vendor/house/crystal.js'], ['HOUSE', 'vendor/house/house.js'], ['PRIMITIVES', 'src/primitives.mjs'], ['BOUNDARY', 'src/boundary.mjs'], ['TRIAGE', 'src/triage.mjs'], ['MAP', 'src/map.mjs'], ['LEXICON', 'src/lexicon.mjs'], ['READER', 'src/reader.mjs'], ['RULES_BASE', 'src/rules-base.mjs'], ['RULES_WEB', 'src/rules-web.mjs'], ['RULES_PYTHON', 'src/rules-python.mjs'], ['RULES_NATIVE', 'src/rules-native.mjs'], ['RULES_OPS', 'src/rules-ops.mjs'], ['RULES_CONFIG', 'src/rules-config.mjs'], ['DETECT', 'src/detect.mjs'], ['AGILITY', 'src/agility.mjs'], ['CLAIMS', 'src/claims.mjs'], ['COSTCASE', 'src/costcase.mjs'],
 ];
 // what bake() writes into the page: these ids, and every data-bind
-export const BAKED = ['facet', 'receipts', 'claimStack', 'headline', 'firstThree', 'boundaryTable', 'costOut', 'costSources'];
+export const BAKED = ['facet', 'receipts', 'claimStack', 'headline', 'firstThree', 'boundaryTable', 'costOut', 'costSources', 'split', 'firstNote', 'mapTable'];
 const LF = (s) => s.split('\r\n').join('\n');
 const nsOf = (spec, from) => {
   const name = spec.split('/').pop();

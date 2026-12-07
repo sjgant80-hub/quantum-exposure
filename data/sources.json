@@ -252,7 +252,9 @@
    "bucket": "AMBER",
    "agrees": false,
    "source": "https://www.rfc-editor.org/rfc/rfc6151.html",
-   "note": "Table says RED (broken classically). RFC 6151 says the attacks on HMAC-MD5 do not seem to indicate a practical vulnerability as a MAC, while new protocol designs should not use it. That is the same position the table already gives hmac-sha1 (AMBER: not broken as a MAC, retire it). Suggest AMBER, or keep RED only as a stated house policy, not as 'broken'."
+   "note": "Table says RED (broken classically). RFC 6151 says the attacks on HMAC-MD5 do not seem to indicate a practical vulnerability as a MAC, while new protocol designs should not use it. That is the same position the table already gives hmac-sha1 (AMBER: not broken as a MAC, retire it). Suggest AMBER, or keep RED only as a stated house policy, not as 'broken'.",
+   "tableNow": "AMBER",
+   "settled": "Settled before the round-1 seal: the table now rules HMAC-MD5 AMBER, as this source supports."
   },
   {
    "id": "git-sha1",
@@ -441,14 +443,18 @@
    "bucket": "GREEN",
    "agrees": false,
    "source": "https://csrc.nist.gov/projects/post-quantum-cryptography/faqs",
-   "note": "Table says AMBER with 'Grover leaves about 64 bits; not for secrets meant to last'. NIST's PQC FAQ says Grover will likely give little or no advantage against AES, that AES-128 will remain secure for decades, and that applications can keep using 128, 192 or 256-bit keys. IR 8547 final Table 6 rates AES-128 security category 1 (the reference point of category 1). The 2016 IR 8105 said 'larger key sizes needed'; NIST's current position superseded it. Keep AMBER only as a stated policy stricter than NIST (e.g. CNSA 2.0, unconfirmed here), and drop the 64-bit claim from the why text."
+   "note": "Table says AMBER with 'Grover leaves about 64 bits; not for secrets meant to last'. NIST's PQC FAQ says Grover will likely give little or no advantage against AES, that AES-128 will remain secure for decades, and that applications can keep using 128, 192 or 256-bit keys. IR 8547 final Table 6 rates AES-128 security category 1 (the reference point of category 1). The 2016 IR 8105 said 'larger key sizes needed'; NIST's current position superseded it. Keep AMBER only as a stated policy stricter than NIST (e.g. CNSA 2.0, unconfirmed here), and drop the 64-bit claim from the why text.",
+   "tableNow": "AMBER",
+   "settled": "Settled before the round-1 seal: the table keeps AES-128 AMBER by policy only (secrets meant to last go to AES-256), and its reason now says NIST holds AES-128 secure for decades; the source's GREEN is noted on the page."
   },
   {
    "id": "aes-192",
    "bucket": "GREEN",
    "agrees": false,
    "source": "https://csrc.nist.gov/pubs/ir/8547/final",
-   "note": "Table says AMBER ('Grover leaves about 96 bits'). IR 8547 Table 6 rates AES-192 category 3, and the NIST FAQ says current applications can continue to use 192-bit keys."
+   "note": "Table says AMBER ('Grover leaves about 96 bits'). IR 8547 Table 6 rates AES-192 category 3, and the NIST FAQ says current applications can continue to use 192-bit keys.",
+   "tableNow": "GREEN",
+   "settled": "Settled before the round-1 seal: the table now rules AES-192 GREEN, as this source supports."
   },
   {
    "id": "aes-unknown",

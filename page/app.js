@@ -11,18 +11,41 @@ const pill = (b) => `<span class="pill b-${esc(b)}">${esc(b)}</span>`;
 const NAME = { 'tls-classic': 'handshake on an old lock', 'tls-pq-hybrid': 'handshake with the post-quantum mix', 'x509-classic': 'certificate signed with an old lock', 'aes-128': 'AES-128', 'aes-256': 'AES-256', 'aes-unknown': 'AES, size not shown', 'pbkdf2-sha256': 'PBKDF2 with SHA-256', unknown: 'not identified' };
 const named = (id) => NAME[id] || id;
 
+const isHost = (r) => String(r.location).startsWith('host ');
+const count = (rows, f) => rows.filter(f).length;
+// split(rows, run) → what the rows are made of: code against services, our reds against the vendors', and the
+// sessions whose strong cipher does not help because their key agreement can be recorded
+function split(rows, run) {
+  const code = rows.filter((r) => !isHost(r)), host = rows.filter(isHost), red = host.filter((r) => r.bucket === 'RED');
+  const certs = count(red, (r) => r.primitive === 'x509-classic'), kx = red.filter((r) => r.primitive === 'tls-classic');
+  const s = run && run.smallest ? run.smallest : {};
+  return `${count(code, () => true)} rows come from the repository's own code, ${count(code, (r) => r.bucket === 'RED')} of them RED; ${host.length} from its ${esc(s.hosts ?? '?')} services. Of the ${red.length} RED there, ${certs} are certificates, which cannot be recorded for later; ${kx.length} ${kx.length === 1 ? 'is a key agreement' : 'are key agreements'} that can, whatever cipher the session uses. Run ${esc(String(run && run.at || '').slice(0, 10))}.`;
+}
+// firstNote(top) → when the first fixes are other companies' servers, what a buyer can actually do
+function firstNote(top) {
+  const theirs = count(top, isHost);
+  return theirs ? `${theirs === top.length ? 'All' : theirs} of these are other companies' servers, which you cannot change. You can ask the vendor for a date, put it in the contract, choose a provider that already offers the mix, or route the calls through a gateway you control that does.` : 'These are in code you control.';
+}
+// mapTable(rows) → every row of the map, in its fix order
+function mapTable(rows) {
+  return `<table class="tbl"><thead><tr><th>Where</th><th>Lock</th><th>Question</th><th>Colour</th><th>Years secret</th><th>What to do</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(isHost(r) ? String(r.location).slice(5) : r.location)}</td><td>${esc(named(r.primitive))}</td><td>${esc(r.axis)}</td><td>${pill(r.bucket)}</td><td>${esc(r.hndl > 0 ? r.hndl : '')}</td><td>${esc(r.action || '')}</td></tr>`).join('')}</tbody></table>`;
+}
+
 function render() {
   const run = S.run, rows = run && run.map && Array.isArray(run.map.rows) ? run.map.rows : [];
   S.verdicts = CLAIMS.verdicts(run);
   const rc = CLAIMS.receipts(run);
-  $('receipts').innerHTML = rc.length ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="was">${esc(r.was)}</span><span class="arrow">→</span><span class="now">${esc(r.now)}</span></div><div class="lab">${esc(r.label)}</div><a class="src" href="data/run.json">receipt</a></div>`).join('') : RECEIPTS_SEALING;
+  $('receipts').innerHTML = rc.length ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="now">${esc(r.now)}</span><span class="arrow"> of </span><span class="was">${esc(r.was)}</span></div><div class="lab">${esc(r.label)}</div><a class="src" href="data/run.json">receipt</a></div>`).join('') : RECEIPTS_SEALING;
   $('headline').innerHTML = rows.length ? esc(MAP.headline(MAP.summary(rows))) : SEALING;
+  $('split').innerHTML = rows.length ? split(rows, run) : SEALING;
+  $('mapTable').innerHTML = rows.length ? mapTable(rows) : SEALING;
   const red = rows.filter((r) => r.bucket === 'RED');
   $('firstThree').innerHTML = red.length ? red.slice(0, 3).map((r, i) => `<div class="srow red"><div class="d">0${i + 1}</div><div class="nm"><b>${esc(named(r.primitive))} · ${esc(r.location)}</b><span>${r.hndl > 0 ? 'Can be recorded today, and must stay secret ' + esc(r.hndl) + ' years.' : 'Cannot be recorded for later, but must move before 2030.'} ${esc(r.action)}</span><span class="tag rd">${esc(r.axis)}</span></div></div>`).join('') : rows.length ? '<div class="srow"><div class="d">00</div><div class="nm"><b>Nothing RED.</b><span>Every lock found survives.</span></div></div>' : SEALING;
+  $('firstNote').innerHTML = red.length ? firstNote(red.slice(0, 3)) : rows.length ? '' : SEALING;
   const probes = run && Array.isArray(run.probes) ? run.probes : [];
   $('boundaryTable').innerHTML = probes.length ? `<table class="tbl"><thead><tr><th>Service</th><th>Key agreement</th><th>Cipher</th><th>Certificate</th></tr></thead><tbody>${probes.map((p) => { const g = BOUNDARY.groupPrimitive(p.group), b = PRIMITIVES.classify(p.ok ? g : 'unknown').bucket; return `<tr><td><b>${esc(p.host)}</b></td><td>${pill(b)} ${esc(p.ok ? p.group : 'not reached')}</td><td>${esc(p.cipher || '')}</td><td>${esc(p.certSig || '')}</td></tr>`; }).join('')}</tbody></table>` : SEALING;
   const past = Array.isArray(run && run.history) ? run.history : [];
-  $('claimStack').innerHTML = past.map((h) => { const failed = (h.verdicts || []).filter((v) => v.pass === false).map((v) => v.id); return `<div class="srow ${failed.length ? 'red' : ''}"><div class="d">R${esc(h.round)}</div><div class="nm"><b>Round ${esc(h.round)}, kept as it came out</b><span>${esc((h.verdicts || []).filter((v) => v.pass === true).length)} of ${esc((h.verdicts || []).length)} claims passed${failed.length ? '; failed: ' + esc(failed.join(', ')) : ''}. The scanner found ${esc(h.found)} of ${esc(h.planted)} planted uses, ${esc(h.falseGreen)} reported GREEN that were not, ${esc(h.decoysClean)} of ${esc(h.decoys)} decoys clean.</span><span class="tag ${failed.length ? 'rd' : 'cy'}">${failed.length ? 'fail · kept' : 'pass'}</span></div></div>`; }).join('') + S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span>${esc(v.pass === null ? v.bar : v.result)}</span><span class="tag ${v.pass === true ? 'cy' : v.pass === false ? 'rd' : 'gd'}">${v.pass === true ? 'pass' : v.pass === false ? 'fail · kept' : 'sealing now'}</span></div></div>`).join('');
+  $('claimStack').innerHTML = past.map((h) => { const failed = (h.verdicts || []).filter((v) => v.pass === false).map((v) => v.id); return `<div class="srow ${failed.length ? 'red' : ''}"><div class="d">R${esc(h.round)}</div><div class="nm"><b>Round ${esc(h.round)}, kept as it came out</b><span>${esc((h.verdicts || []).filter((v) => v.pass === true).length)} of ${esc((h.verdicts || []).length)} claims passed${failed.length ? '; failed: ' + esc(failed.join(', ')) : ''}. The scanner found ${esc(h.found)} of ${esc(h.planted)} planted uses, ${esc(h.falseGreen)} reported GREEN that were not, ${esc(h.decoysClean)} of ${esc(h.decoys)} decoys clean. <a href="data/rounds/round-${esc(h.round)}.json">The record</a>.</span><span class="tag ${failed.length ? 'rd' : 'cy'}">${failed.length ? 'fail · kept' : 'pass'}</span></div></div>`; }).join('') + S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span>${esc(v.pass === null ? v.bar : v.result)}</span><span class="tag ${v.pass === true ? 'cy' : v.pass === false ? 'rd' : 'gd'}">${v.pass === true ? 'pass' : v.pass === false ? 'fail · kept' : 'sealing now'}</span></div></div>`).join('');
   const n = (p) => S.verdicts.filter((v) => v.pass === p).length;
   $('facet').innerHTML = run ? `${n(true)} claims passed · ${n(false)} failed and kept · point at a face` : 'Sealing now · the gold faces are its claims';
   if (S.crystal) S.crystal.setFaces(Array.from({ length: 32 }, (_, i) => (S.verdicts[i] ? (S.verdicts[i].pass === true ? 1 : S.verdicts[i].pass === false ? 3 : 2) : 0)));
@@ -51,12 +74,12 @@ function rejudge() {
   $('rejudgeOut').innerHTML = S.run ? `<span class="pass">Judged again here.</span> ${again.map((v) => `${v.id} ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL' : 'pending'}`).join(', ')}` : 'The run is not on file yet: every claim is pending.';
 }
 // the brochure's saving: worked out by COSTCASE from the inputs on the page (any left blank or wrong take the defaults)
-const CC = [['ccRepos', 'repos'], ['ccLines', 'linesPerRepo'], ['ccMinutes', 'minutesPerRow'], ['ccChecks', 'rechecksPerYear'], ['ccYears', 'years'], ['ccRate', 'dayRate']];
+const CC = [['ccRepos', 'repos'], ['ccLines', 'linesPerRepo'], ['ccRows', 'rowsPerRepo'], ['ccMinutes', 'minutesPerRow'], ['ccChecks', 'checksPerYear'], ['ccYears', 'years'], ['ccChange', 'changeShare'], ['ccRate', 'dayRate']];
 function cost() {
   const input = Object.fromEntries(CC.map(([id, k]) => { const e = $(id), v = e && typeof e.value === 'string' && e.value.trim() !== '' ? Number(e.value) : NaN; return [k, v]; }));
-  const r = COSTCASE.costCase(input), n = (x) => Math.round(x).toLocaleString('en-GB'), gbp = (x) => '£' + n(x);
+  const r = COSTCASE.costCase(input), n = (x) => Math.round(x).toLocaleString('en-GB'), gbp = (x) => (x < 0 ? '\u2212£' : '£') + n(Math.abs(x));
   const row = (label, s) => `<tr><td>${label}</td><td>${n(s.hours)}</td><td>${n(s.days)}</td><td>${gbp(s.pounds)}</td></tr>`;
-  $('costOut').innerHTML = `<table class="tbl"><thead><tr><th>Over ${n(r.inputs.years)} years, checked ${n(r.inputs.rechecksPerYear)} times a year</th><th>Hours</th><th>Staff days</th><th>Cost</th></tr></thead><tbody>${row('<b>By hand</b>: every line read', r.manual)}${row('<b>With the map</b>: every row checked by a person', r.mapped)}<tr><td><b>Saved</b></td><td>${n(r.saving.hours)}</td><td>${n(r.saving.days)}</td><td>${gbp(r.saving.pounds)} (${r.saving.share}%)</td></tr></tbody></table>`;
+  $('costOut').innerHTML = `<table class="tbl"><thead><tr><th>${r.inputs.checksPerYear * r.inputs.years > 1 ? n(r.inputs.checksPerYear * r.inputs.years) + ' checks, the later ones on the changed code' : 'One inventory'}</th><th>Hours</th><th>Staff days</th><th>Cost</th></tr></thead><tbody>${row('<b>By hand</b>: every line read', r.manual)}${row('<b>With the map</b>: every row checked by a person', r.mapped)}<tr><td><b>${r.saving.hours < 0 ? 'Costs more with the map' : 'Saved'}</b></td><td>${n(Math.abs(r.saving.hours))}</td><td>${n(Math.abs(r.saving.days))}</td><td>${gbp(Math.abs(r.saving.pounds))} (${Math.abs(r.saving.share)}%)</td></tr></tbody></table><p>${r.breakEvenMinutes === null ? 'With no rows to check, the map costs no checking time.' : 'The map stops saving time if one row takes longer than ' + n(r.breakEvenMinutes) + ' minutes to check.'}</p>`;
   $('costSources').innerHTML = '<ul>' + Object.values(COSTCASE.SOURCES).map((s) => `<li>${esc(s)}</li>`).join('') + '</ul>';
 }
 const ready = (async () => {
