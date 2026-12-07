@@ -1,4 +1,5 @@
 name: gate
+# Node 25 for the tests and the mutation gate: the tests make real ML-KEM, ML-DSA and SLH-DSA keys, which node:crypto has from Node 24.7 on.
 # Built from the house standard: tests (the page build and the ship gate among them), the seal, a mutation witness
 # that must be CLEAN on every gated file with the counts committed in data/gates.json, and the estate genome's birth check.
 on: [push, pull_request, workflow_dispatch]
@@ -10,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '22' }
+        with: { node-version: '25' }
       - name: tests (the page build and the house standard among them)
         run: node --test test/*.test.mjs
       - name: nothing sealed has changed
@@ -33,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '22' }
+        with: { node-version: '25' }
       - name: CLEAN, with the counts as committed
         run: |
           git clone --depth 1 --branch v0.6 https://github.com/sjgant80-hub/witness.git .witness
