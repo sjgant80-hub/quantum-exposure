@@ -3,7 +3,7 @@ description: 'Fail the build when a new lock that a quantum computer breaks (RSA
 branding: { icon: 'shield', color: 'green' }
 inputs:
   path: { description: 'The folder to scan', required: false, default: '.' }
-  accepted: { description: 'The accepted list: [{ path, primitive, why }]', required: false, default: '' }
+  accepted: { description: 'Path to the accepted-list file, JSON [{ path, primitive, why }] (default: <path>/data/accepted.json). A pin of this action by commit id is a SHA-1 the gate reports: accept it there with its reason.', required: false, default: '' }
   skip: { description: 'Path prefixes to leave out, comma separated (for example test fixtures)', required: false, default: '' }
 runs:
   using: 'composite'

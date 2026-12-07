@@ -38,8 +38,18 @@ As a GitHub Action:
 
 ```yaml
 - uses: sjgant80-hub/quantum-exposure@<commit>   # pin to a commit you have read
-  with: { path: '.', skip: 'test/' }
+  with: { path: '.', skip: 'test/' }               # accepted: defaults to <path>/data/accepted.json
 ```
+
+**On day one the gate flags its own pin.** A commit id is a SHA-1 (git's object name), and the gate reports every lock
+resting on SHA-1. Pinning an action by commit is still what GitHub's hardening guide advises, so write the pin into your
+accepted list with its reason, in `data/accepted.json`:
+
+```json
+[{ "path": ".github/workflows/quantum.yml", "primitive": "git-sha1", "why": "GitHub Actions pinned by commit id, as GitHub's hardening guide advises" }]
+```
+
+Every accepted entry needs a reason of at least ten characters, and covers that one file and that one lock.
 
 ## How it is held to itself
 
