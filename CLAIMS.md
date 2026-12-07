@@ -131,8 +131,9 @@ judged.
 what each slice covers (kinds of file, languages and libraries), and that brief is public. The files and their answer
 key were written by the agents and are not opened by the scanner's author before the run. One writer saved its slice one
 folder too high; the scanner's author moved those files into their folder unread and, in doing so, saw that slice's
-folder and file names (not their contents or labels). Merging the four answer keys was done by a script that printed
-counts only. So the improvements made before the seal may aim at the kinds of code the brief names; they cannot aim at
+folder and file names (not their contents or labels); and when the corpus was committed, a status line showed the
+scanner's author the names of two files of the application slice. Merging the four answer keys was done by a script
+that printed counts only. So the improvements made before the seal may aim at the kinds of code the brief names; they cannot aim at
 the files.
 
 **What round 3 cannot show.** It is still a corpus written by language models, now two families of them and four

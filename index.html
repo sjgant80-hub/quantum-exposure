@@ -1188,14 +1188,16 @@ function stripHtml(t) {
 }
 
 // -- comments (SQL, Lua, Haskell, Elm): -- to the end of the line outside quotes, /* */ blocks (SQL), Lua --[[ ]] and
-// --[==[ ]==] blocks, Haskell {- -} blocks
+// --[==[ ]==] blocks, Haskell {- -} blocks. LONG is sticky: it reads a Lua long comment's opening at one place only.
+const LONG = /--\[(=*)\[/y;
 function stripDash(t) {
   let out = '', i = 0, q = null;
   while (i < t.length) {
     const c = t[i], d = t[i + 1];
     if (q) { out += c; if (c === '\\' && q === '"' && i + 1 < t.length) { out += t[i + 1]; i += 2; continue; } if (c === q || c === '\n') q = null; i++; continue; }
     if (c === "'" || c === '"') { q = c; out += c; i++; continue; }
-    const long = c === '-' && d === '-' ? /^--\[(=*)\[/.exec(t.slice(i, i + 40)) : null;
+    LONG.lastIndex = i;
+    const long = LONG.exec(t);
     if (long) { const j = t.indexOf(']' + long[1] + ']', i); const k = j === -1 ? t.length : j + long[1].length + 2; out += blank(t.slice(i, k)); i = k; continue; }
     if (c === '-' && d === '-') { const j = t.indexOf('\n', i); const k = j === -1 ? t.length : j; out += blank(t.slice(i, k)); i = k; continue; }
     if ((c === '/' && d === '*') || (c === '{' && d === '-')) { const j = t.indexOf(c === '/' ? '*/' : '-}', i + 2); const k = j === -1 ? t.length : j + 2; out += blank(t.slice(i, k)); i = k; continue; }

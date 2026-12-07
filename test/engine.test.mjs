@@ -99,6 +99,9 @@ test('strip: -- and % comments, and the strings they leave alone', () => {
   assert.equal(R.strip('a /* md5 */ b {- sha1 -} c', 'dash'), 'a           b            c');
   assert.equal(R.strip('a /* open\nmd5', 'dash'), 'a        \n   ');
   assert.equal(R.strip('x - -y', 'dash'), 'x - -y', 'two dashes apart are code');
+  assert.equal(R.strip('2*3 {x} a-b /x -[[ y', 'dash'), '2*3 {x} a-b /x -[[ y', 'a star, a dash or a bracket after other code opens nothing');
+  assert.equal(R.strip('"a\\', 'dash'), '"a\\', 'a backslash that ends the text');
+  assert.equal(R.strip('x--[[', 'dash'), 'x    ', 'a long comment opened at the very end');
   assert.equal(R.strip('x = crypto:hash(md5, D). % sha1\n"50%" % y', 'pct'), 'x = crypto:hash(md5, D).       \n"50%"    ');
   assert.equal(R.strip('"a\\"%" %c', 'pct'), '"a\\"%"   ', 'an escaped quote does not end the string');
   assert.equal(R.strip('"open % x', 'pct'), '"open % x', 'an open string runs to its line end');

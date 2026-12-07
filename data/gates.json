@@ -1,7 +1,7 @@
 {
  "witness": "v0.6",
- "total": 878,
- "killed": 878,
+ "total": 920,
+ "killed": 920,
  "clean": true,
  "files": {
   "src/primitives.mjs": {
@@ -59,8 +59,8 @@
    "clean": true
   },
   "src/reader.mjs": {
-   "total": 72,
-   "killed": 72,
+   "total": 114,
+   "killed": 114,
    "ignored": 0,
    "clean": true
   },
