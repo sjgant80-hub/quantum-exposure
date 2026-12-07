@@ -3,8 +3,10 @@
 // data/run.json: the classifier against the brief's table, the scanner against the blind corpus, the smallest seal (one
 // repository and every outside host it calls, each probed on the day), the map and its ledger, the seam, the
 // post-quantum suite on this machine, and the gate on this repository's own code.
-//   node tools/run.mjs --repo <folder> --name <label> --class <data class> [--seam <one-way-seam folder>]
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+//   node tools/run.mjs --repo <folder> --name <label> --class <data class> [--seam <one-way-seam folder>] [--corpus <dir>]
+// Every earlier run made under another seal is kept as it came out, in data/rounds/round-N.json, and summed up in the
+// new record's history; when the run is scored on a newer corpus, the score on the older one is recorded as seen.
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -17,7 +19,7 @@ import { probe, opensslVersion } from './probe.mjs';
 import { prove } from './agility.mjs';
 
 const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i < 0 ? undefined : args[i + 1]; };
-const repo = opt('--repo'), name = opt('--name'), cls = opt('--class'), seamDir = opt('--seam');
+const repo = opt('--repo'), name = opt('--name'), cls = opt('--class'), seamDir = opt('--seam'), corpusDir = opt('--corpus') || 'test/corpus';
 if (!repo || !name || !cls) { console.error('usage: node tools/run.mjs --repo <folder> --name <label> --class <data class> [--seam <folder>]'); process.exit(2); }
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
@@ -26,13 +28,25 @@ const sealCheck = spawnSync(process.execPath, ['scripts/seal.mjs', '--check'], {
 if (sealCheck.status !== 0 || !existsSync('SEAL.json')) { console.error('the seal does not hold: ' + (sealCheck.stdout || sealCheck.stderr)); process.exit(1); }
 const seal = sha(readFileSync('SEAL.json'));
 
+// 1b an earlier run under another seal is kept as it came out, never overwritten
+mkdirSync('data/rounds', { recursive: true });
+const roundFiles = () => readdirSync('data/rounds').filter((f) => /^round-\d+\.json$/.test(f)).sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+if (existsSync('data/run.json')) {
+  const prior = JSON.parse(readFileSync('data/run.json', 'utf8'));
+  if (prior.seal !== seal) writeFileSync(`data/rounds/round-${roundFiles().length + 1}.json`, readFileSync('data/run.json'));
+}
+const history = roundFiles().map((f) => { const r = JSON.parse(readFileSync('data/rounds/' + f, 'utf8')); return { round: Number(f.match(/\d+/)[0]), seal: r.seal, at: r.at, corpus: r.corpus.dir || 'test/corpus', found: r.corpus.found, planted: r.corpus.planted, falseGreen: r.corpus.falseGreen.length, decoysClean: r.corpus.decoysClean, decoys: r.corpus.decoys, verdicts: C.verdicts(r).map(({ id, pass }) => ({ id, pass })) }; });
+
 // 2 the classifier against the brief
 const table = Object.entries(C.BRIEF_TABLE).map(([id, expected]) => ({ id, expected, got: P.classify(id).bucket }));
 
-// 3 the scanner against the blind corpus
-const expected = JSON.parse(readFileSync('test/corpus/expected.json', 'utf8')), byFile = {};
-for (const e of expected) { let t = ''; try { t = readFileSync(join('test/corpus', e.file), 'utf8'); } catch { t = ''; } byFile[e.file] = D.scan(e.file, t); }
-const corpus = C.corpusScore(expected, { byFile, bucketOf: (id) => P.classify(id).bucket });
+// 3 the scanner against the blind corpus, and (labelled seen) against an older corpus it was improved on
+const scoreOn = (dir) => {
+  const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')), byFile = {};
+  for (const e of expected) { let t = ''; try { t = readFileSync(join(dir, e.file), 'utf8'); } catch { t = ''; } byFile[e.file] = D.scan(e.file, t); }
+  return { ...C.corpusScore(expected, { byFile, bucketOf: (id) => P.classify(id).bucket }), files: expected.length, dir };
+};
+const corpus = scoreOn(corpusDir), seen = corpusDir === 'test/corpus' ? null : { ...scoreOn('test/corpus'), note: 'seen: the scanner was improved on this corpus, so this score is not evidence and is not judged' };
 
 // 4 the smallest seal: one repository, and every outside host it calls, probed now
 const commit = spawnSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
@@ -64,7 +78,7 @@ const selfgate = { own: M.gate(own, accepted).ok, ownRed: M.gate(own, accepted).
 
 const run = {
   v: 'quantum-exposure-run/1', seal, at: new Date().toISOString(), node: process.versions.node, openssl: opensslVersion(),
-  table, corpus: { ...corpus, files: expected.length }, smallest, probes: probeRecord,
+  round: history.length + 1, history, table, corpus, seen, smallest, probes: probeRecord,
   map: { rows, head, verified, summary, headline, headlineMatches: JSON.stringify(M.summary(rows)) === JSON.stringify(summary) && M.headline(summary) === headline },
   seam, agility, selfgate,
 };

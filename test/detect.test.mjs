@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import D from '../src/detect.mjs';
+import R from '../src/reader.mjs';
 
 const HOSTILE = [null, undefined, 7, NaN, {}, [], () => 1, Symbol('x'), true];
 // "line primitive axis" for each hit, in order
@@ -64,20 +65,48 @@ test('Node crypto: hashes, MACs, ciphers, signatures, key pairs, key exchange, K
     "crypto.createCipheriv('aes-gcm-ish', k, iv); crypto.createCipheriv('bf-cbc', k, iv); crypto.generateKeyPairSync('dh', {});", // 18
   ].join('\n');
   assert.deepEqual(hits('a.js', code), [
-    '2 md5 integrity', '2 sha-256 integrity', '3 unknown integrity', '4 hmac-sha1 integrity', '4 hmac-sha512 integrity',
-    '5 aes-128 confidentiality', '5 aes-256 confidentiality', '6 3des confidentiality', '6 rc4 confidentiality', '7 unknown confidentiality',
-    '8 rsa identity', '8 unknown identity', '9 ecdsa identity', '9 rsa identity', '10 ml-kem confidentiality', '10 x25519 confidentiality',
-    '11 ml-dsa identity', '11 slh-dsa identity', '11 unknown identity', '12 dh confidentiality', '12 ecdh confidentiality', '13 rsa-oaep confidentiality', '14 ml-kem confidentiality',
+    // lines 3 and 7 pass an algorithm held in a name the file does not resolve: the scanner takes every name of that
+    // kind the file writes (rules-web), so a call that may use a broken one is never read as safe
+    '2 md5 integrity', '2 sha-256 integrity', '3 md5 integrity', '3 sha-256 integrity', '3 sha-512 integrity', '3 sha1 integrity',
+    '4 hmac-sha1 integrity', '4 hmac-sha512 integrity',
+    '5 aes-128 confidentiality', '5 aes-256 confidentiality', '6 3des confidentiality', '6 rc4 confidentiality',
+    '7 3des confidentiality', '7 aes-128 confidentiality', '7 aes-256 confidentiality', '7 chacha20-poly1305 confidentiality', '7 des confidentiality', '7 rc4 confidentiality',
+    '8 ecdsa identity',
+    '8 rsa identity', '9 ecdsa identity', '9 rsa identity', '10 ml-kem confidentiality', '10 x25519 confidentiality',
+    '11 ml-dsa identity', '11 slh-dsa identity', '12 dh confidentiality', '12 ecdh confidentiality', '13 rsa-oaep confidentiality', '14 ml-kem confidentiality',
     '15 pbkdf2-sha1 confidentiality', '15 pbkdf2-sha256 confidentiality', '16 hkdf-sha256 confidentiality', '16 scrypt confidentiality',
-    '17 aes-256 confidentiality', '17 chacha20-poly1305 confidentiality', '17 des confidentiality', '18 aes-unknown confidentiality', '18 dh confidentiality', '18 unknown confidentiality',
+    '17 aes-256 confidentiality', '17 chacha20-poly1305 confidentiality', '17 des confidentiality', '18 aes-unknown confidentiality', '18 dh confidentiality',
   ]);
-  assert.ok(vias('a.js', code).includes('createSign/createVerify rsa-sha256') && vias('a.js', code).includes('createSign/createVerify sha256'));
+  assert.ok(vias('a.js', code).includes('createSign/createVerify rsa-sha256') && vias('a.js', "crypto.createVerify('sha256');").includes('createSign/createVerify sha256'));
   assert.deepEqual(hits('a.js', "crypto.createHash('whirlpool'); crypto.createHmac('ripemd', k);"), ['1 unknown integrity']);
   assert.deepEqual(hits('a.js', 'crypto.createSign();'), ['1 unknown identity']);
+  // the engine settles what a line shows, whatever module found it: a stand-in module, one letter per finding
+  const fake = { applies: () => true, RULES: [[/\bU\b/g, () => [['unknown', 'identity', 'u']]], [/\bR\b/g, () => [['rsa', 'identity', 'r']]], [/\bH\b/g, () => [['sha-256', 'integrity', 'h']]], [/\bA\b/g, () => [['aes-unknown', 'confidentiality', 'a']]], [/\bS\b/g, () => [['aes-256', 'confidentiality', 's']]]] };
+  const fh = (t) => R.scanWith([fake], 'a.js', t).map((h) => `${h.line} ${h.primitive} ${h.axis}`);
+  assert.deepEqual(fh('U R'), ['1 rsa identity'], 'an unknown is dropped where the line names the use on the same axis');
+  assert.deepEqual(fh('U H'), ['1 sha-256 integrity', '1 unknown identity'], 'an unknown stays when what the line names is on another axis');
+  assert.deepEqual(fh('R\nU'), ['1 rsa identity', '2 unknown identity'], 'and when it is named on another line');
+  assert.deepEqual(fh('A S'), ['1 aes-256 confidentiality'], 'an AES of unknown size is dropped where the line states the size');
+  assert.deepEqual(fh('A\nS'), ['1 aes-unknown confidentiality', '2 aes-256 confidentiality'], 'not when the size is on another line');
+  assert.deepEqual(fh('A U H'), ['1 aes-unknown confidentiality', '1 sha-256 integrity', '1 unknown identity'], 'nor by a use on another axis');
+  // a hash whose only evidence is an import line, in a file that uses it inside an HMAC, PBKDF2 or HKDF, is that use
+  const kdf = { applies: () => true, RULES: [[/\bS1\b/g, () => [['sha1', 'integrity', 's1']]], [/\bM1\b/g, () => [['hmac-sha1', 'integrity', 'm1']]], [/\bS2\b/g, () => [['sha-256', 'integrity', 's2']]], [/\bP2\b/g, () => [['pbkdf2-sha256', 'confidentiality', 'p2']]], [/\bK2\b/g, () => [['hkdf-sha256', 'confidentiality', 'k2']]]] };
+  const kh = (t) => R.scanWith([kdf], 'a.js', t).map((h) => `${h.line} ${h.primitive}`);
+  assert.deepEqual(kh('import S1\nM1'), ['2 hmac-sha1'], 'an import of the hash HMAC uses is not a bare use');
+  assert.deepEqual(kh('import S1\nS1 M1'), ['2 hmac-sha1', '2 sha1'], 'a call of the hash keeps its own hit');
+  assert.deepEqual(kh('S1\nM1'), ['1 sha1', '2 hmac-sha1'], 'a line that is not an import is a use');
+  assert.deepEqual(kh('import S1'), ['1 sha1'], 'an import with no derived use stays');
+  assert.deepEqual(kh('import S1\nP2'), ['1 sha1', '2 pbkdf2-sha256'], 'only the hash the derived use holds');
+  for (const imp of ['use S2', 'from x import S2', 'const { a } = require(S2)', '  "crypto/S2"', 'import S2;']) {
+    assert.deepEqual(kh(imp + '\nP2'), ['2 pbkdf2-sha256'], imp);
+    assert.deepEqual(kh(imp + '\nK2'), ['2 hkdf-sha256'], imp);
+  }
+  assert.deepEqual(kh('x = "crypto/S2" + y\nP2'), ['1 sha-256', '2 pbkdf2-sha256'], 'a quoted path inside an expression is not an import line');
   assert.deepEqual(hits('a.js', "crypto.createCipheriv('des3', k, iv); crypto.createCipheriv('3des-cbc', k, iv); crypto.createCipheriv('des-ede3', k, iv);"), ['1 3des confidentiality']);
 });
 
 test('WebCrypto: digests, the named algorithms, curves, AES sizes, HMAC, PBKDF2 and HKDF', () => {
+  const sub = (p, s) => hits(p, s + '; crypto.subtle');   // WebCrypto names count in a file that uses crypto.subtle
   const code = [
     "await crypto.subtle.digest('SHA-1', b); await crypto.subtle.digest({ name: 'SHA-512' }, b);",  // 1
     "await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048 }, true, u);",         // 2
@@ -90,22 +119,22 @@ test('WebCrypto: digests, the named algorithms, curves, AES sizes, HMAC, PBKDF2 
     "const kdf = { name: 'PBKDF2', hash: { name: 'SHA-1' }, salt, iterations: 1e5 };",             // 9
     "const h = { name: 'HKDF', hash: 'SHA-256' };",                                               // 10
   ].join('\n');
-  assert.deepEqual(hits('w.js', code), ['1 sha-512 integrity', '1 sha1 integrity', '2 rsa-oaep confidentiality', '3 rsa-pkcs1 identity', '3 rsa-pss identity', '4 p-384 identity', '5 ed25519 identity', '5 x25519 confidentiality', '6 aes-256 confidentiality', '7 aes-256 confidentiality', '8 hmac-sha256 integrity', '9 pbkdf2-sha1 confidentiality', '10 hkdf-sha256 confidentiality']);
+  assert.deepEqual(sub('w.js', code), ['1 sha-512 integrity', '1 sha1 integrity', '2 rsa-oaep confidentiality', '3 rsa-pkcs1 identity', '3 rsa-pss identity', '4 p-384 identity', '5 ed25519 identity', '5 x25519 confidentiality', '6 aes-256 confidentiality', '7 aes-256 confidentiality', '8 hmac-sha256 integrity', '9 pbkdf2-sha1 confidentiality', '10 hkdf-sha256 confidentiality']);
   assert.equal(D.scan('w.js', code)[9].via, 'WebCrypto AES-GCM (key made at 256 in this file)', 'an unsized use takes the size its key was made at');
   // two sizes in one file: the unsized use stays unknown
-  assert.deepEqual(hits('w.js', "a({ name: 'AES-GCM', length: 128 });\n\n\n\n\n\n\n\n\nb({ name: 'AES-CTR', length: 256 });\n\n\n\n\n\n\n\n\nc({ name: 'AES-KW' });"), ['1 aes-128 confidentiality', '10 aes-256 confidentiality', '19 aes-unknown confidentiality']);
-  assert.deepEqual(hits('w.js', "x({ name: 'AES-CBC' });"), ['1 aes-unknown confidentiality']);
-  assert.deepEqual(hits('w.js', "x({name:'AES-GCM',length:256})"), ['1 aes-256 confidentiality'], 'the closing brace is part of the object');
-  assert.deepEqual(hits('w.js', "name: 'AES-GCM', length: 256 }"), ['1 aes-unknown confidentiality'], 'no object around it: the size is not read from loose text');
-  assert.deepEqual(hits('w.js', "x({ name: 'AES-GCM', " + 'pad: 1, '.repeat(60) + 'length: 256 })'), ['1 aes-unknown confidentiality'], 'an object over 400 characters is not read');
-  assert.deepEqual(hits('w.js', "x({ length: 256, name: 'AES-GCM' }); y({ x: 1 })"), ['1 aes-256 confidentiality'], 'the size may come before the name');
-  assert.deepEqual(hits('w.js', "{ name: 'AES-GCM', length: 256 }"), ['1 aes-256 confidentiality'], 'an object at the very start of the file');
-  { const head = "x({ name: 'AES-GCM', length: 256, p: '"; const at = (n) => hits('w.js', head + 'z'.repeat(n) + "' })")[0]; const span = head.length + 2 - head.indexOf('{'); assert.equal(at(400 - span), '1 aes-256 confidentiality', 'an object spanning exactly 400 characters is read'); assert.equal(at(401 - span), '1 aes-unknown confidentiality', 'one more and it is not'); }
-  assert.deepEqual(hits('w.js', "k({ name: 'AES-GCM', length: 256 });\nconst c = CryptoJS.AES.encrypt(m, p);"), ['1 aes-256 confidentiality', '2 aes-unknown confidentiality'], 'only a WebCrypto use takes the size its key was made at');
-  assert.deepEqual(hits('w.js', "m({ name: 'HMAC' }); p({ name: 'PBKDF2' });"), ['1 pbkdf2-sha1 confidentiality', '1 unknown integrity'].length === 2 ? ['1 unknown confidentiality', '1 unknown integrity'] : []);
-  assert.deepEqual(hits('w.js', "k({ name: 'ECDH', namedCurve: 'P-256' });\n" + 'z();\n'.repeat(12) + "s({ name: 'ECDSA' }); c({ namedCurve: 'secp256k1' });"), ['1 p-256 confidentiality', '14 ecdsa identity', '14 secp256k1 identity'].filter((x) => x !== '14 ecdsa identity'));
-  assert.deepEqual(hits('w.js', "c({ namedCurve: 'brainpool' });"), ['1 unknown identity']);
-  assert.deepEqual(hits('w.js', "subtle.generateKey({ name: 'Ed448' }); subtle.generateKey({ name: 'X448' });"), ['1 ed448 identity', '1 x448 confidentiality']);
+  assert.deepEqual(sub('w.js', "a({ name: 'AES-GCM', length: 128 });\n\n\n\n\n\n\n\n\nb({ name: 'AES-CTR', length: 256 });\n\n\n\n\n\n\n\n\nc({ name: 'AES-KW' });"), ['1 aes-128 confidentiality', '10 aes-256 confidentiality', '19 aes-unknown confidentiality']);
+  assert.deepEqual(sub('w.js', "x({ name: 'AES-CBC' });"), ['1 aes-unknown confidentiality']);
+  assert.deepEqual(sub('w.js', "x({name:'AES-GCM',length:256})"), ['1 aes-256 confidentiality'], 'the closing brace is part of the object');
+  assert.deepEqual(sub('w.js', "name: 'AES-GCM', length: 256 }"), ['1 aes-unknown confidentiality'], 'no object around it: the size is not read from loose text');
+  assert.deepEqual(sub('w.js', "x({ name: 'AES-GCM', " + 'pad: 1, '.repeat(60) + 'length: 256 })'), ['1 aes-unknown confidentiality'], 'an object over 400 characters is not read');
+  assert.deepEqual(sub('w.js', "x({ length: 256, name: 'AES-GCM' }); y({ x: 1 })"), ['1 aes-256 confidentiality'], 'the size may come before the name');
+  assert.deepEqual(sub('w.js', "{ name: 'AES-GCM', length: 256 }"), ['1 aes-256 confidentiality'], 'an object at the very start of the file');
+  { const head = "x({ name: 'AES-GCM', length: 256, p: '"; const at = (n) => sub('w.js', head + 'z'.repeat(n) + "' })")[0]; const span = head.length + 2 - head.indexOf('{'); assert.equal(at(400 - span), '1 aes-256 confidentiality', 'an object spanning exactly 400 characters is read'); assert.equal(at(401 - span), '1 aes-unknown confidentiality', 'one more and it is not'); }
+  assert.deepEqual(sub('w.js', "k({ name: 'AES-GCM', length: 256 });\nconst c = CryptoJS.AES.encrypt(m, p);"), ['1 aes-256 confidentiality', '2 aes-unknown confidentiality'], 'only a WebCrypto use takes the size its key was made at');
+  assert.deepEqual(sub('w.js', "m({ name: 'HMAC' }); p({ name: 'PBKDF2' });"), ['1 pbkdf2-sha1 confidentiality', '1 unknown integrity'].length === 2 ? ['1 unknown confidentiality', '1 unknown integrity'] : []);
+  assert.deepEqual(sub('w.js', "k({ name: 'ECDH', namedCurve: 'P-256' });\n" + 'z();\n'.repeat(12) + "s({ name: 'ECDSA' }); c({ namedCurve: 'secp256k1' });"), ['1 p-256 confidentiality', '14 ecdsa identity', '14 secp256k1 identity'].filter((x) => x !== '14 ecdsa identity'));
+  assert.deepEqual(sub('w.js', "c({ namedCurve: 'brainpool' });"), ['1 unknown identity']);
+  assert.deepEqual(sub('w.js', "subtle.generateKey({ name: 'Ed448' }); subtle.generateKey({ name: 'X448' });"), ['1 ed448 identity', '1 x448 confidentiality']);
 });
 
 test('JWT, and the libraries: forge, elliptic, noble, NaCl and libsodium, PGP, SSH, chains, crypto-js, password hashing, WebRTC', () => {
@@ -132,15 +161,15 @@ test('JWT, and the libraries: forge, elliptic, noble, NaCl and libsodium, PGP, S
   ].join('\n');
   assert.deepEqual(hits('l.js', code), [
     '1 jwt-es identity', '1 jwt-rs identity', '2 jwt-eddsa identity', '2 jwt-hs identity', '2 jwt-ps identity', '3 rsa identity', '4 ed25519 identity', '4 md5 integrity',
-    '5 ed25519 identity', '5 secp256k1 identity', '5 unknown identity', '6 p-256 identity', '6 secp256k1 identity', '7 ed25519 identity', '7 ml-kem confidentiality', '8 ml-dsa identity', '8 secp256k1 identity',
+    '5 ed25519 identity', '5 secp256k1 identity', '6 p-256 identity', '6 secp256k1 identity', '7 ed25519 identity', '7 ml-kem confidentiality', '8 ml-dsa identity', '8 secp256k1 identity',
     '9 nacl-box confidentiality', '9 nacl-sign identity', '9 xsalsa20-poly1305 confidentiality', '10 ed25519 identity', '10 nacl-box confidentiality', '10 x25519 confidentiality',
     '11 argon2 identity', '11 blake2 integrity', '11 chacha20-poly1305 confidentiality', '11 xsalsa20-poly1305 confidentiality', '12 pgp confidentiality', '12 pgp identity',
-    '13 secp256k1 identity', '13 unknown identity', '14 argon2 identity', '14 bcrypt identity', '14 ed25519 identity',
+    '13 secp256k1 identity', '14 argon2 identity', '14 bcrypt identity', '14 ed25519 identity',
     '15 aes-unknown confidentiality', '15 hmac-sha1 integrity', '15 md5 integrity', '15 pbkdf2-sha1 confidentiality', '16 3des confidentiality', '16 rc4 confidentiality', '16 sha-256 integrity', '16 sha3 integrity',
     '17 dtls-webrtc confidentiality', '18 des confidentiality', '18 hmac-md5 integrity', '18 hmac-sha256 integrity', '18 hmac-sha512 integrity', '18 sha-512 integrity', '18 sha1 integrity',
     '19 bcrypt identity', '19 secp256k1 identity',
   ]);
-  assert.ok(vias('l.js', code).includes('NaCl box') && vias('l.js', code).includes('libsodium sign') && vias('l.js', code).includes('ssh2 (key type not shown)'));
+  assert.ok(vias('l.js', code).includes('NaCl box') && vias('l.js', code).includes('libsodium sign') && vias('l.js', "const { Client } = require('ssh2');").includes('ssh2 (key type not shown)'));
   assert.deepEqual(hits('l.js', "import { bls12_381 } from '@noble/curves/bls12-381'; import { ed448 } from '@noble/curves/ed448';"), ['1 bls12-381 identity', '1 ed448 identity']);
   assert.deepEqual(hits('l.js', "import { p384 } from '@noble/curves/nist';"), ['1 p-256 identity']);
 });
@@ -177,15 +206,22 @@ test('Python, Go and Rust', () => {
   assert.deepEqual(hits('m.go', go), ['2 ed25519 identity', '3 ml-kem confidentiality', '4 sha1 integrity', '5 aes-unknown confidentiality', '6 ecdh confidentiality', '7 unknown integrity']);
   assert.deepEqual(hits('m.go', 'import "crypto/rsa"\nimport "crypto/ecdsa"\nimport "crypto/dsa"\nimport "crypto/md5"\nimport "crypto/sha256"\nimport "crypto/sha512"'), ['1 rsa identity', '2 ecdsa identity', '3 dsa identity', '4 md5 integrity', '5 sha-256 integrity', '6 sha-512 integrity']);
   const rs = 'use ed25519_dalek::SigningKey;\nuse x25519_dalek::StaticSecret;\nuse ml_kem::KemCore;\nuse sha2::Sha256;\nuse k256::ecdsa;\nuse rsa::RsaPrivateKey;\nuse aes_gcm::Aes256Gcm;\nuse md5;\nuse sha1;\nuse p256::ecdsa;';
-  assert.deepEqual(hits('m.rs', rs), ['1 ed25519 identity', '2 x25519 confidentiality', '3 ml-kem confidentiality', '4 sha-256 integrity', '5 secp256k1 identity', '6 rsa identity', '7 aes-unknown confidentiality', '8 md5 integrity', '9 sha1 integrity', '10 p-256 identity']);
+  assert.deepEqual(hits('m.rs', rs), ['1 ed25519 identity', '2 x25519 confidentiality', '3 ml-kem confidentiality', '4 sha-256 integrity', '5 secp256k1 identity', '6 rsa identity', '7 aes-256 confidentiality', '8 md5 integrity', '9 sha1 integrity', '10 p-256 identity']);
 });
 
 test('keys, certificates, SSH lines, integrity hashes, TLS groups and pinned actions', () => {
-  assert.deepEqual(hits('k.pem', '-----BEGIN RSA PRIVATE KEY-----\nMIIfake\n-----END RSA PRIVATE KEY-----'), ['1 private-key-file confidentiality', '1 rsa identity']);
-  assert.deepEqual(hits('k.pem', '-----BEGIN EC PRIVATE KEY-----\n-----BEGIN DSA PRIVATE KEY-----\n-----BEGIN PRIVATE KEY-----\n-----BEGIN OPENSSH PRIVATE KEY-----'), ['1 ecdsa identity', '1 private-key-file confidentiality', '2 dsa identity', '2 private-key-file confidentiality', '3 private-key-file confidentiality', '4 private-key-file confidentiality']);
-  assert.deepEqual(hits('k.asc', '-----BEGIN PGP PRIVATE KEY BLOCK-----\n-----BEGIN PGP PUBLIC KEY BLOCK-----\n-----BEGIN PGP SIGNATURE-----'), ['1 pgp identity', '1 private-key-file confidentiality', '2 pgp identity', '3 pgp identity']);
-  assert.deepEqual(hits('k.crt', '-----BEGIN CERTIFICATE-----\nMIIfake'), ['1 x509-classic identity']);
-  assert.deepEqual(hits('authorized_keys', 'ssh-ed25519 AAAAC3fake me@box\nssh-rsa AAAAB3fake you@box\necdsa-sha2-nistp256 AAAAE2fake x\nssh-dss AAAAB3fake y\nssh-rsa NOTAKEY'), ['1 ssh-ed25519 identity', '2 ssh-rsa identity', '3 ssh-ecdsa identity', '4 dsa identity']);
+  // a key block counts with a body after its header (8 base64 characters at least); a header alone is a marker or a placeholder
+  assert.deepEqual(hits('k.pem', '-----BEGIN RSA PRIVATE KEY-----\nMIIEFAKEfakeFAKE\n-----END RSA PRIVATE KEY-----'), ['1 private-key-file confidentiality', '1 rsa identity']);
+  assert.deepEqual(hits('k.pem', ['EC ', 'DSA ', '', 'OPENSSH '].map((k) => '-----BEGIN ' + k + 'PRIVATE KEY-----\nMIIEFAKEfake').join('\n')), ['1 ecdsa identity', '1 private-key-file confidentiality', '3 dsa identity', '3 private-key-file confidentiality', '5 private-key-file confidentiality', '7 private-key-file confidentiality']);
+  assert.deepEqual(hits('k.pem', '-----BEGIN PRIVATE KEY-----\nABCDEFGH'), ['1 private-key-file confidentiality'], 'eight characters of body are enough');
+  assert.deepEqual(hits('k.pem', '-----BEGIN PRIVATE KEY-----\nABCDEFG\n-----BEGIN EC PRIVATE KEY-----\n-----END EC PRIVATE KEY-----'), [], 'seven are not, and a header followed by another header is no key');
+  assert.deepEqual(hits('a.py', 'KEY = "-----BEGIN RSA PRIVATE KEY-----\\nMIIEFAKEfakeFAKE\\n-----END RSA PRIVATE KEY-----"'), ['1 private-key-file confidentiality', '1 rsa identity'], 'a key held in a string in code is a key in the repository');
+  assert.deepEqual(hits('m.py', "MARKERS = ['-----BEGIN RSA PRIVATE KEY-----', '-----BEGIN CERTIFICATE-----', '-----BEGIN PGP SIGNATURE-----']"), [], 'headers a scanner searches for are not keys');
+  assert.deepEqual(hits('k.asc', '-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBFAKEfake\n-----BEGIN PGP PUBLIC KEY BLOCK-----\nmQENBFAKEfake\n-----BEGIN PGP SIGNATURE-----\nVersion: GnuPG v2\n\niQEzBAABFAKE'), ['1 pgp identity', '1 private-key-file confidentiality', '3 pgp identity', '5 pgp identity']);
+  assert.deepEqual(hits('k.crt', '-----BEGIN CERTIFICATE-----\nMIIDfakeFAKE'), ['1 x509-classic identity']);
+  assert.deepEqual(hits('d.html', '<textarea placeholder="-----BEGIN CERTIFICATE-----&#10;…"></textarea>'), [], 'a placeholder is not a certificate');
+  assert.deepEqual(hits('authorized_keys', 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5FAKE me@box\nssh-rsa AAAAB3NzaC1yc2EFAKE you@box\necdsa-sha2-nistp256 AAAAE2VjZHNhFAKE x\nssh-dss AAAAB3NzaC1kc3MFAKE y\nssh-rsa NOTAKEY\nssh-ed25519 AAAA…\nssh-rsa AAAAB3fake'), ['1 ssh-ed25519 identity', '2 ssh-rsa identity', '3 ssh-ecdsa identity', '4 dsa identity'], 'a key line needs its key: AAAA and at least 8 more');
+  assert.deepEqual(hits('e.rs', '#[error("expected a line like: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI you@laptop")]'), [], 'an example key line in a message string is words');
   assert.deepEqual(hits('i.html', '<script src="https://cdn.example.net/x.js" integrity="sha384-abc" crossorigin></script><link integrity=\'SHA512-def\'>'), ['1 sri-sha384 integrity', '1 sri-sha512 integrity']);
   assert.deepEqual(hits('package-lock.json', '{ "integrity": "sha512-aaa", "x": { "integrity": "sha1-bbb" } }\n"integrity": "sha256-c"'), ['1 sha1 integrity', '1 sri-sha512 integrity', '2 sri-sha256 integrity']);
   assert.deepEqual(hits('t.js', "tls.connect({ ecdhCurve: 'X25519MLKEM768:X25519' }); tls.createServer({ ecdhCurve: 'P-256' });"), ['1 tls-classic confidentiality', '1 tls-pq-hybrid confidentiality']);
@@ -246,4 +282,11 @@ test('endpoints: the hosts the code calls, never a link; scripts say whether the
   assert.deepEqual(D.endpoints('a.js', 'fetch("https://' + 'a.example.org/x")'.padEnd(10) + ' '.repeat(2 * 1024 * 1024)), []);
   for (const bad of HOSTILE) { assert.deepEqual(D.endpoints(bad, 'x'), []); assert.deepEqual(D.endpoints('a.js', bad), []); }
   assert.equal(D.SDK_HOSTS['@anthropic-ai/sdk'], 'api.anthropic.com'); assert.equal(Object.isFrozen(D.SDK_HOSTS), true); assert.equal(Object.isFrozen(D), true);
+});
+
+test('a WebRTC certificate takes WebCrypto names; Python scrypt is read in Python', () => {
+  assert.deepEqual(hits('c.html', "<script>const c = await RTCPeerConnection.generateCertificate({ name: 'ECDSA', namedCurve: 'P-256' });</script>"), ['1 dtls-webrtc confidentiality', '1 p-256 identity']);
+  assert.deepEqual(hits('c.js', "const k = { name: 'ECDSA', namedCurve: 'P-256' };"), [], 'the same names with no WebCrypto use are words');
+  assert.deepEqual(hits('p.py', 'k = hashlib.scrypt(pw, salt=s, n=2**14, r=8, p=1)'), ['1 scrypt confidentiality']);
+  assert.deepEqual(hits('p.py', "NOTE = 'we call hashlib.scrypt( here'"), [], 'and not in a string');
 });

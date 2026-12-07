@@ -3,7 +3,7 @@
 // what was published. Before the run is made there is nothing to re-derive, and this says so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import P from '../src/primitives.mjs';
@@ -29,9 +29,25 @@ test('every claim, judged again here, is what was published', { skip: !made }, (
 
 test('the classifier table and the blind corpus score, worked out again from the sealed files', { skip: !made }, () => {
   assert.deepEqual(run.table, Object.entries(K.BRIEF_TABLE).map(([id, expected]) => ({ id, expected, got: P.classify(id).bucket })));
-  const expected = JSON.parse(read('test/corpus/expected.json')), byFile = {};
-  for (const e of expected) byFile[e.file] = D.scan(e.file, readFileSync(new URL('../' + join('test/corpus', e.file).split('\\').join('/'), import.meta.url), 'utf8'));
-  assert.deepEqual({ ...K.corpusScore(expected, { byFile, bucketOf: (id) => P.classify(id).bucket }), files: expected.length }, run.corpus);
+  const scoreOn = (dir) => {
+    const expected = JSON.parse(read(dir + '/expected.json')), byFile = {};
+    for (const e of expected) byFile[e.file] = D.scan(e.file, readFileSync(new URL('../' + join(dir, e.file).split('\\').join('/'), import.meta.url), 'utf8'));
+    return { ...K.corpusScore(expected, { byFile, bucketOf: (id) => P.classify(id).bucket }), files: expected.length };
+  };
+  const { dir = 'test/corpus', ...corpus } = run.corpus;
+  assert.deepEqual(scoreOn(dir), corpus);
+  if (run.seen) { const { dir: seenDir, note, ...seen } = run.seen; assert.deepEqual(scoreOn(seenDir), seen, 'the score on the seen corpus, worked out again'); }
+});
+
+test('every earlier round is kept as it came out, and the history is what those records say', { skip: !made }, () => {
+  const files = existsSync(new URL('../data/rounds', import.meta.url)) ? readdirSync(new URL('../data/rounds', import.meta.url)).filter((f) => /^round-\d+\.json$/.test(f)) : [];
+  assert.equal((run.history || []).length, files.length);
+  for (const h of run.history || []) {
+    const r = JSON.parse(read(`data/rounds/round-${h.round}.json`));
+    assert.equal(h.seal, r.seal); assert.equal(h.found, r.corpus.found); assert.equal(h.planted, r.corpus.planted); assert.equal(h.falseGreen, r.corpus.falseGreen.length);
+    assert.deepEqual(h.verdicts, K.verdicts(r).map(({ id, pass }) => ({ id, pass })));
+    assert.notEqual(r.seal, run.seal, 'a kept round was made under another seal');
+  }
 });
 
 test('the map: its record rebuilds to the head, and its headline is the rows\' own', { skip: !made }, async () => {

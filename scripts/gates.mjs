@@ -7,6 +7,14 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 export const GATED = [
   ['src/primitives.mjs', ['test/primitives.test.mjs']],
+  ['src/lexicon.mjs', ['test/detect.test.mjs', 'test/engine.test.mjs']],
+  ['src/reader.mjs', ['test/detect.test.mjs', 'test/engine.test.mjs']],
+  ['src/rules-base.mjs', ['test/detect.test.mjs', 'test/engine.test.mjs']],
+  ['src/rules-web.mjs', ['test/rules-web.test.mjs']],
+  ['src/rules-python.mjs', ['test/rules-python.test.mjs']],
+  ['src/rules-native.mjs', ['test/rules-native.test.mjs', 'test/engine.test.mjs']],
+  ['src/rules-ops.mjs', ['test/rules-ops.test.mjs']],
+  ['src/rules-config.mjs', ['test/rules-config.test.mjs']],
   ['src/detect.mjs', ['test/detect.test.mjs']],
   ['src/boundary.mjs', ['test/map.test.mjs']],
   ['src/triage.mjs', ['test/primitives.test.mjs']],

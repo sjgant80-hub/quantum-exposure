@@ -1,40 +1,5 @@
 {
  "v": "quantum-exposure-published/1",
- "run": true,
- "at": "2026-12-05T13:58:39.491Z",
- "seal": "44003459147db5599d75080861488504553e22a09a74363e855f656c2c3e2307",
- "verdicts": [
-  {
-   "id": "Q1",
-   "pass": true
-  },
-  {
-   "id": "Q2",
-   "pass": false
-  },
-  {
-   "id": "Q3",
-   "pass": true
-  },
-  {
-   "id": "Q4",
-   "pass": true
-  },
-  {
-   "id": "Q5",
-   "pass": true
-  },
-  {
-   "id": "Q6",
-   "pass": true
-  },
-  {
-   "id": "Q7",
-   "pass": true
-  },
-  {
-   "id": "Q8",
-   "pass": true
-  }
- ]
+ "run": false,
+ "note": "round 2 is sealed and its run not yet made; round 1 is kept in data/rounds/round-1.json"
 }

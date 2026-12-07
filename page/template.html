@@ -124,14 +124,15 @@ svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
         <rect class="bx" x="490" y="130" width="140" height="40" rx="8"/><text x="560" y="155" text-anchor="middle">gate on each build</text>
         <line x1="130" y1="40" x2="170" y2="40"/><line x1="130" y1="150" x2="170" y2="150"/><path d="M290 40 L330 90"/><path d="M290 150 L330 100"/><path d="M450 90 L490 40"/><path d="M450 100 L490 150"/>
       </svg>
-      <p><b>1 · Find each lock.</b> The scanner reads every code file for crypto calls: hashes, ciphers, key pairs, signatures, key files. It reads calls, not words, so "we moved off RSA" in a comment is not a lock.</p>
+      <p><b>1 · Find each lock.</b> The scanner reads code and settings: crypto calls, command lines, TLS and SSH settings, certificates, key files, package lists. It reads uses, not words, so "we moved off RSA" in a comment is not a lock.</p>
       <p><b>2 · Ask each service.</b> Every outside address the code calls is sent one real handshake that offers the post-quantum mix first. What comes back is recorded.</p>
       <p><b>3 · Sort and score.</b> Each lock gets GREEN, RED or AMBER, on each of the three questions. A red lock that guards a secret sent today is scored by how many years that secret must last.</p>
       <p><b>4 · Chain the record.</b> Each row is fingerprinted together with the one before it. Change any row and every later fingerprint changes.</p>
       <p><b>5 · Stand at the gate.</b> The same check runs on every build. A new red lock fails the build unless someone writes down why it may stay.</p></div></details>
     <details class="honest reveal"><summary>The blueprint, part by part</summary><div class="in">
       <p><b>The table.</b> One ruling for each of 70 kinds of lock, with the reason and the fix. Anything it does not know is AMBER, never GREEN.</p>
-      <p><b>The scanner.</b> Reads JavaScript, TypeScript, Python, Go, Rust, HTML, YAML, key files and lock files. It names the call it found, never the rest of the line, so a scan cannot leak a secret.</p>
+      <p><b>The scanner.</b> One reader that blanks out comments, and six rule sets: the first rules; JavaScript and the browser; Python, Ruby and PHP; Go, Rust, Java, C#, Swift and C; shell, CI, Docker, SSH and VPN; server TLS settings, cloud keys and package lists.</p>
+      <p><b>What a hit says.</b> The call or setting it found, never the rest of the line, so a scan cannot leak a secret. When a call takes its algorithm from a name the file never fills in, the scanner lists every algorithm of that kind the file writes: it would rather show a lock twice than miss a broken one.</p>
       <p><b>The probe.</b> One handshake per service, using OpenSSL 3.5, which knows the post-quantum mix.</p>
       <p><b>The scorer.</b> Years of secrecy for each kind of data, fixed before any scan: legal and medical 25, financial 10, a key that never expires 2.</p>
       <p><b>The record.</b> A chain of SHA-256 fingerprints, one per row, that this page rebuilds.</p>

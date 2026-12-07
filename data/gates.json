@@ -1,7 +1,7 @@
 {
  "witness": "v0.6",
- "total": 284,
- "killed": 284,
+ "total": 865,
+ "killed": 865,
  "clean": true,
  "files": {
   "src/primitives.mjs": {
@@ -41,14 +41,62 @@
    "clean": true
   },
   "src/detect.mjs": {
-   "total": 103,
-   "killed": 103,
+   "total": 21,
+   "killed": 21,
    "ignored": 0,
    "clean": true
   },
   "genome/cell.mjs": {
    "total": 3,
    "killed": 3,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/lexicon.mjs": {
+   "total": 54,
+   "killed": 54,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/reader.mjs": {
+   "total": 72,
+   "killed": 72,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/rules-base.mjs": {
+   "total": 24,
+   "killed": 24,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/rules-web.mjs": {
+   "total": 161,
+   "killed": 161,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/rules-python.mjs": {
+   "total": 140,
+   "killed": 140,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/rules-native.mjs": {
+   "total": 11,
+   "killed": 11,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/rules-ops.mjs": {
+   "total": 145,
+   "killed": 145,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/rules-config.mjs": {
+   "total": 56,
+   "killed": 56,
    "ignored": 0,
    "clean": true
   }

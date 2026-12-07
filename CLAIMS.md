@@ -83,3 +83,11 @@ evidence and is not judged.
 **What round 2 cannot show.** A corpus written by language models has their habits; a real codebase has others. Passing
 round 2 means the scanner reads the kinds of code these writers produce, not every codebase. A round 3 on real
 repositories, scored by hand, would be the next honest test.
+
+**Added before the round-2 seal: a red-team round.** After the five rule modules were written, three more agents wrote
+fresh code and decoy files of their own (never round 2's corpus, never round 1's) and reported where the scanner went
+wrong: 22 of their 40 decoy files drew hits (round 1's rules read strings, other languages and docs as uses), and a
+handful of uses were missed or mislabelled. Those faults were fixed and their cases became tests. The red team's files
+are not part of any score. One labelling choice was settled then, in line with this file's own definition: a TLS
+group list that offers an ML-KEM hybrid is a post-quantum offer (`tls-pq-hybrid`), even with a classic fallback beside
+it; round 1's answer key had listed `tls-classic` too for one such file, so the seen score on round 1 counts it missed.
