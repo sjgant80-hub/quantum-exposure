@@ -24,11 +24,19 @@ function split(rows, run) {
 // firstNote(top) → when the first fixes are other companies' servers, what a buyer can actually do
 function firstNote(top) {
   const theirs = count(top, isHost);
-  return theirs ? `${theirs === top.length ? 'All' : theirs} of these are other companies' servers, which you cannot change. You can ask the vendor for a date, put it in the contract, choose a provider that already offers the mix, or route the calls through a gateway you control that does.` : 'These are in code you control.';
+  return theirs ? `${theirs === top.length ? 'All' : theirs} of these are other companies' servers, which you cannot change. You can ask the vendor for a date, put it in the contract, or choose a provider that already offers the mix.` : 'These are in code you control.';
 }
 // mapTable(rows) → every row of the map, in its fix order
+const VENDOR = 'The vendor\u2019s change: ask for a date, put it in the contract, or choose another provider.';
+function doThis(r, weak) {
+  if (!isHost(r)) return r.action || '';
+  if (r.primitive === 'unknown') return 'Not reached on the day: probe it again, or check the code still calls it.';
+  if (r.bucket !== 'GREEN') return VENDOR;
+  return weak.has(r.location) && /^aes|^chacha/.test(r.primitive) ? 'The cipher holds, but this session\u2019s key agreement can be recorded: see that row.' : r.action || '';
+}
 function mapTable(rows) {
-  return `<table class="tbl"><thead><tr><th>Where</th><th>Lock</th><th>Question</th><th>Colour</th><th>Years secret</th><th>What to do</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(isHost(r) ? String(r.location).slice(5) : r.location)}</td><td>${esc(named(r.primitive))}</td><td>${esc(r.axis)}</td><td>${pill(r.bucket)}</td><td>${esc(r.hndl > 0 ? r.hndl : '')}</td><td>${esc(r.action || '')}</td></tr>`).join('')}</tbody></table>`;
+  const weak = new Set(rows.filter((r) => isHost(r) && r.primitive === 'tls-classic').map((r) => r.location));
+  return `<table class="tbl"><thead><tr><th>Where</th><th>Lock</th><th>Question</th><th>Colour</th><th>Years secret</th><th>What to do</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(isHost(r) ? String(r.location).slice(5) : r.location)}</td><td>${esc(named(r.primitive))}</td><td>${esc(r.axis)}</td><td>${pill(r.bucket)}</td><td>${esc(r.hndl > 0 ? r.hndl : '')}</td><td>${esc(doThis(r, weak))}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function render() {
@@ -79,7 +87,7 @@ function cost() {
   const input = Object.fromEntries(CC.map(([id, k]) => { const e = $(id), v = e && typeof e.value === 'string' && e.value.trim() !== '' ? Number(e.value) : NaN; return [k, v]; }));
   const r = COSTCASE.costCase(input), n = (x) => Math.round(x).toLocaleString('en-GB'), gbp = (x) => (x < 0 ? '\u2212£' : '£') + n(Math.abs(x));
   const row = (label, s) => `<tr><td>${label}</td><td>${n(s.hours)}</td><td>${n(s.days)}</td><td>${gbp(s.pounds)}</td></tr>`;
-  $('costOut').innerHTML = `<table class="tbl"><thead><tr><th>${r.inputs.checksPerYear * r.inputs.years > 1 ? n(r.inputs.checksPerYear * r.inputs.years) + ' checks, the later ones on the changed code' : 'One inventory'}</th><th>Hours</th><th>Staff days</th><th>Cost</th></tr></thead><tbody>${row('<b>By hand</b>: every line read', r.manual)}${row('<b>With the map</b>: every row checked by a person', r.mapped)}<tr><td><b>${r.saving.hours < 0 ? 'Costs more with the map' : 'Saved'}</b></td><td>${n(Math.abs(r.saving.hours))}</td><td>${n(Math.abs(r.saving.days))}</td><td>${gbp(Math.abs(r.saving.pounds))} (${Math.abs(r.saving.share)}%)</td></tr></tbody></table><p>${r.breakEvenMinutes === null ? 'With no rows to check, the map costs no checking time.' : 'The map stops saving time if one row takes longer than ' + n(r.breakEvenMinutes) + ' minutes to check.'}</p>`;
+  $('costOut').innerHTML = `<table class="tbl"><thead><tr><th>${r.inputs.checksPerYear * r.inputs.years > 1 ? n(r.inputs.checksPerYear * r.inputs.years) + ' checks, the later ones on the changed code' : 'One inventory'}</th><th>Hours</th><th>Staff days</th><th>Cost</th></tr></thead><tbody>${row('<b>By hand</b>: every line read', r.manual)}${row('<b>With the map</b>: every row checked by a person', r.mapped)}<tr><td><b>${r.saving.hours < 0 ? 'Costs more with the map' : 'Saved'}</b></td><td>${n(Math.abs(r.saving.hours))}</td><td>${n(Math.abs(r.saving.days))}</td><td>${gbp(Math.abs(r.saving.pounds))} (${Math.abs(r.saving.share)}%)</td></tr></tbody></table><p>${r.inputs.checksPerYear * r.inputs.years > 1 ? 'Of which the first inventory: ' + n(r.manual.hoursFirst) + ' hours by hand, ' + n(r.mapped.hoursFirst) + ' with the map. ' : ''}${r.breakEvenMinutes === null ? 'With no rows to check, the map costs no checking time.' : 'The map stops saving time if one row takes longer than ' + n(r.breakEvenMinutes) + ' minutes to check'}${r.breakEvenRows === null ? '.' : ', or if a repository reports more than ' + n(r.breakEvenRows) + ' rows at ' + n(r.inputs.minutesPerRow) + ' minutes each.'}</p><p>Worked out with: ${n(r.inputs.repos)} repositories, ${n(r.inputs.linesPerRepo)} lines and ${n(r.inputs.rowsPerRepo)} rows each, ${n(r.inputs.minutesPerRow)} minutes a row, ${n(r.inputs.checksPerYear * r.inputs.years)} check${r.inputs.checksPerYear * r.inputs.years === 1 ? '' : 's'}, ${n(r.inputs.changeShare)}% changing between checks, £${n(r.inputs.dayRate)} a day. A blank or impossible entry takes its starting number.</p>`;
   $('costSources').innerHTML = '<ul>' + Object.values(COSTCASE.SOURCES).map((s) => `<li>${esc(s)}</li>`).join('') + '</ul>';
 }
 const ready = (async () => {

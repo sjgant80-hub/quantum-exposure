@@ -3,17 +3,18 @@
 // page (SOURCES); nothing here is a typed-in result. Code is compared with code: the outside services the code calls
 // are left out, since probing one by hand is a single command and the map saves little there.
 //
-//   costCase(input) → { inputs, manual, mapped, saving, breakEvenMinutes }
+//   costCase(input) → { inputs, manual, mapped, saving, breakEvenMinutes, breakEvenRows }
 //
 // By hand, an inventory of one repository is the lines a person reads, at a review rate. With the map, it is the rows
 // the map reports from that code, each checked by a person: the map does the reading, not the checking. A later check
-// covers only the share of the code that changed. breakEvenMinutes is the time per row at which both cost the same.
+// covers only the share of the code that changed. breakEvenMinutes is the time per row, and breakEvenRows the rows per
+// repository, at which both cost the same.
 // Pure and total: a missing, negative or non-numeric input takes its default; nothing here throws.
 
 /** where each default comes from: a source the page names, a measurement on this page, or the buyer's own figure */
 export const SOURCES = Object.freeze({
-  dayRate: 'IT Jobs Watch: UK median contract day rate in adverts citing Cryptography, £575, six months to 7 December 2026 (91 rates; advertised rates, not pay)',
-  reviewRate: 'FS-ISAC PQC Working Group, Infrastructure Inventory paper (2023): a manual review reaches at most 400 lines of code an hour',
+  dayRate: 'IT Jobs Watch: UK median contract day rate in adverts citing Cryptography, £575, six months to 7 December 2026 (91 rates; advertised rates, not pay); for your own staff, put in their loaded day cost',
+  reviewRate: 'FS-ISAC PQC Working Group, Infrastructure Inventory paper (2023): at most 400 lines of code an hour for a review to stay accurate, citing studies (a recommended ceiling, not a measured speed)',
   linesPerRepo: 'measured: the 29 files of konomium-vault the scanner reads hold 6,053 lines; use the lines your people would actually read',
   rowsPerRepo: 'measured: the map reports 4 rows from konomium-vault’s own code (a small repository: one with more cryptography reports more)',
   minutesPerRow: 'your estimate of the minutes a person takes to check one row (10 is an example)',
@@ -47,6 +48,7 @@ export function costCase(input) {
     inputs: i, manual, mapped,
     saving: { hours, days: round(hours / i.hoursPerDay), pounds: manual.pounds - mapped.pounds, share: manual.hours > 0 ? Math.round((100 * hours) / manual.hours) : 0 },
     breakEvenMinutes: i.rowsPerRepo > 0 ? Math.round((readHours * 60) / i.rowsPerRepo) : null,
+    breakEvenRows: i.minutesPerRow > 0 ? Math.round((readHours * 60) / i.minutesPerRow) : null,
   };
 }
 

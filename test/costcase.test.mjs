@@ -13,6 +13,7 @@ test('the worked example: one inventory at the measured size, each default with 
   assert.deepEqual(r.mapped, { hoursFirst: 26.67, hours: 26.67, days: 3.56, pounds: 2044 });
   assert.deepEqual(r.saving, { hours: 578.63, days: 77.15, pounds: 44362, share: 96 });
   assert.equal(r.breakEvenMinutes, 227);
+  assert.equal(r.breakEvenRows, 91, 'at 10 minutes a row, 15.1 hours of reading is 91 rows');
   assert.ok(Object.isFrozen(K.DEFAULTS) && Object.isFrozen(K.SOURCES) && Object.isFrozen(K));
 });
 
@@ -23,6 +24,8 @@ test('later checks cover only the changed share, on both sides', () => {
   assert.deepEqual(r.mapped, { hoursFirst: 0.5, hours: 2.25, days: 0.28, pounds: 169 });
   assert.deepEqual(r.saving, { hours: 6.75, days: 0.84, pounds: 506, share: 75 });
   assert.equal(r.breakEvenMinutes, 20, '2 hours of reading over 6 rows');
+  assert.equal(r.breakEvenRows, 24, '2 hours of reading at 5 minutes a row');
+  assert.equal(K.costCase({ ...one, minutesPerRow: 0 }).breakEvenRows, null, 'a row that takes no time never costs more');
   assert.equal(K.costCase({ ...one, changeShare: 0 }).manual.hours, 2, 'nothing changed: only the first inventory');
   assert.equal(K.costCase({ ...one, changeShare: 100 }).manual.hours, 16, 'all of it changed: every check in full');
   assert.equal(K.costCase({ ...one, changeShare: 250 }).inputs.changeShare, 100, 'a share is at most all of the code');
