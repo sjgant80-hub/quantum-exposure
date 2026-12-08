@@ -27,11 +27,14 @@ test('every claim, judged again here, is what was published', { skip: !made }, (
   assert.deepEqual(K.verdicts(run).map(({ id, pass }) => ({ id, pass })), published.verdicts);
 });
 
-test('the classifier table and the blind corpus score, worked out again from the sealed files', { skip: !made }, () => {
+test('the classifier table and the blind corpus score, worked out again from the sealed files', { skip: !made }, async () => {
   assert.deepEqual(run.table, Object.entries(K.BRIEF_TABLE).map(([id, expected]) => ({ id, expected, got: P.classify(id).bucket })));
+  // a corpus of real code is fetched at its pinned commits first; every file must come back with the bytes it pins
+  const { isReal, fetchCorpus } = await import('../tools/fetch.mjs'), roots = {};
+  for (const d of [run.corpus.dir || 'test/corpus', ...[].concat(run.seen || []).map((s) => s.dir)]) if (isReal(d)) { const r = await fetchCorpus(d); assert.deepEqual(r.refused, [], 'every file of ' + d + ' fetched with the bytes its manifest pins'); roots[d] = r.root; }
   const scoreOn = (dir) => {
     const expected = JSON.parse(read(dir + '/expected.json')), byFile = {};
-    for (const e of expected) byFile[e.file] = D.scan(e.file, readFileSync(new URL('../' + join(dir, e.file).split('\\').join('/'), import.meta.url), 'utf8'));
+    for (const e of expected) byFile[e.file] = D.scan(e.file, readFileSync(new URL('../' + join(roots[dir] || dir, e.file).split('\\').join('/'), import.meta.url), 'utf8'));
     return { ...K.corpusScore(expected, { byFile, bucketOf: (id) => P.classify(id).bucket }), files: expected.length };
   };
   const { dir = 'test/corpus', ...corpus } = run.corpus;
@@ -61,9 +64,10 @@ test('the map: its record rebuilds to the head, and its headline is the rows\' o
 
 test('each slice of the judged corpus, scored again from the sealed files, is what data/slices.json says', { skip: !made }, async () => {
   const { slices } = await import('../scripts/slices.mjs');
-  const again = slices();
+  const again = await slices();
   assert.ok(again, 'the run and its seal are on file and every sealed file still has its bytes');
   assert.deepEqual(JSON.parse(read('data/slices.json')), again);
+  if (run.slices) assert.deepEqual(run.slices, again.slices, 'the slices the run recorded are the ones the sealed files give');
   const sum = (k) => again.slices.reduce((a, s) => a + s[k], 0);
   assert.equal(sum('found'), run.corpus.found); assert.equal(sum('planted'), run.corpus.planted);
   assert.equal(sum('decoys'), run.corpus.decoys); assert.equal(sum('decoysClean'), run.corpus.decoysClean); assert.equal(sum('falseGreen'), run.corpus.falseGreen.length);

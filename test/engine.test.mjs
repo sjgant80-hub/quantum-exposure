@@ -119,6 +119,18 @@ test('strip: -- and % comments, and the strings they leave alone', () => {
   assert.equal(R.strip('"open % x', 'pct'), '"open % x', 'an open string runs to its line end');
 });
 
+test('round 4 kinds: sbt builds, package build scripts, and OCaml with its nesting comments', () => {
+  for (const p of ['build.sbt', 'project/plugins.sbt']) assert.equal(R.kindOf(p), 'js', p);
+  for (const p of ['arch/PKGBUILD', 'alpine/APKBUILD']) assert.equal(R.kindOf(p), 'hash', p);
+  for (const p of ['lib/feed.ml', 'lib/feed.mli', 'lex.mll', 'parse.mly']) assert.equal(R.kindOf(p), 'ml', p);
+  assert.equal(R.strip('a (* md5 (* sha1 *) x *) b', 'ml'), 'a' + ' '.repeat(24) + 'b', 'a comment nests');
+  assert.equal(R.strip('"(* s *)" (* c\nd *) e', 'ml'), '"(* s *)"     \n     e', 'a string holds no comment; newlines stay');
+  assert.equal(R.strip('"a\\"(*" (*x*)', 'ml'), '"a\\"(*"      ', 'an escaped quote does not end the string');
+  assert.equal(R.strip('(* open\nmd5', 'ml'), '       \n   ', 'an open comment runs to the end');
+  assert.equal(R.strip('x *) y ( * z', 'ml'), 'x *) y ( * z', 'a close with no open, and a parenthesis apart from a star, are code');
+  assert.equal(R.strip('"a\\', 'ml'), '"a\\', 'a backslash that ends the text');
+});
+
 test('codeOf: a notebook\'s code cells on their own lines, and nothing else', () => {
   const nb = ['{', ' "cells": [', '  {', '   "cell_type": "markdown",', '   "metadata": {},', '   "source": [', '    "We hash with md5 here\\n"', '   ]', '  },', '  {',
     '   "cell_type": "code",', '   "outputs": [ "md5" ],', '   "source": [', '    "import hashlib\\n",', '    "h = hashlib.sha1(b\\"x\\\\\\"y\\")\\n",', '    "a\\nb",', '    "\\u00e9\\x",', '    7,', '    "k"', '   ]', '  }', ' ]', '}'].join('\n');

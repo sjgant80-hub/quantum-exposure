@@ -18,10 +18,11 @@ const ext = (p) => { const m = /\.([a-z0-9]+)$/i.exec(p); return m ? m[1].toLowe
 const words = (s) => s.split(' ');
 const KEY_NAMES = words('authorized_keys authorized_keys2 known_hosts id_rsa id_ed25519 id_ecdsa id_dsa id_ed25519_sk id_ecdsa_sk');
 const KEY_EXT = words('pem crt cer key pub asc gpg csr p8');
-const C_LIKE = words('js mjs cjs ts tsx jsx mts cts go rs java kt kts swift c cc cpp cxx h hpp cs php vue svelte dart scala groovy gradle m mm zig sol');
+const C_LIKE = words('js mjs cjs ts tsx jsx mts cts go rs java kt kts swift c cc cpp cxx h hpp cs php vue svelte dart scala sbt groovy gradle m mm zig sol');
 const HASH_LIKE = words('py pyi sh bash zsh ksh fish yml yaml toml rb conf cfg ini ps1 psm1 psd1 r pl pm t nginx service socket timer cnf properties ovpn ex exs mk bzl star nix cmake htaccess secrets sha1 sha256 sha384 sha512 md5');
-const HASH_NAMES = words('dockerfile containerfile makefile gnumakefile caddyfile sshd_config ssh_config gemfile pipfile vagrantfile procfile brewfile podfile fastfile rakefile berksfile justfile cpanfile gemfile.lock cargo.lock poetry.lock yarn.lock uv.lock mix.lock pubspec.lock podfile.lock gopkg.lock go.sum build workspace sha1sums sha256sums sha384sums sha512sums md5sums b2sums checksums');
+const HASH_NAMES = words('dockerfile containerfile makefile gnumakefile caddyfile sshd_config ssh_config gemfile pipfile vagrantfile procfile brewfile podfile fastfile rakefile berksfile justfile cpanfile gemfile.lock cargo.lock poetry.lock yarn.lock uv.lock mix.lock pubspec.lock podfile.lock gopkg.lock go.sum build workspace sha1sums sha256sums sha384sums sha512sums md5sums b2sums checksums pkgbuild apkbuild');
 const DASH = words('sql psql pgsql plsql lua rockspec hs lhs elm cabal');
+const ML = words('ml mli mll mly');
 const PCT = words('erl hrl escript');
 const PCT_NAMES = words('rebar.config sys.config relx.config elvis.config');
 const JSON_NAMES = words('composer.lock pipfile.lock flake.lock deno.lock');
@@ -62,6 +63,7 @@ function kindIn(p) {
   const b = p.split('/').pop(), e = ext(b);
   if (b.startsWith('.env')) return 'skip';
   if (DASH.includes(e)) return 'dash';
+  if (ML.includes(e)) return 'ml';
   if (PCT.includes(e) || PCT_NAMES.includes(b) || b.endsWith('.app.src')) return 'pct';
   if (KEY_NAMES.includes(b) || KEY_EXT.includes(e) || /^ssh_host_\w+_key$/.test(b)) return 'key';
   if (C_LIKE.includes(e) || b === 'go.mod' || b === 'jenkinsfile') return 'js';
@@ -121,6 +123,19 @@ function stripDash(t) {
 // % comments (Erlang): % to the end of the line, outside "…" strings
 const PCTLINE = /"(?:\\.|[^"\\])*(?:"|$)|%.*$/g;
 const stripPct = (t) => t.split('\n').map((line) => line.replace(PCTLINE, (m) => (m[0] === '%' ? blank(m) : m))).join('\n');
+// (* *) comments (OCaml), which nest, outside "…" strings
+function stripMl(t) {
+  let out = '', i = 0, depth = 0, q = false;
+  while (i < t.length) {
+    const c = t[i], d = t[i + 1];
+    if (depth === 0 && q) { out += c; if (c === '\\' && i + 1 < t.length) { out += d; i += 2; continue; } if (c === '"') q = false; i++; continue; }
+    if (depth === 0 && c === '"') { q = true; out += c; i++; continue; }
+    if (c === '(' && d === '*') { depth++; out += '  '; i += 2; continue; }
+    if (depth > 0 && c === '*' && d === ')') { depth--; out += '  '; i += 2; continue; }
+    out += depth > 0 && c !== '\n' ? ' ' : c; i++;
+  }
+  return out;
+}
 
 /** codeOf(text) → a notebook's code cells, each source line on the line of the file that holds it, every other line
  *  (markdown cells, outputs, metadata) blank: line numbers stay those of the notebook file */
@@ -147,6 +162,7 @@ export function strip(text, kind) {
     if (kind === 'hash') return stripHash(text);
     if (kind === 'dash') return stripDash(text);
     if (kind === 'pct') return stripPct(text);
+    if (kind === 'ml') return stripMl(text);
     if (kind === 'hcl') return stripHash(stripC(text));
     if (kind === 'html' || kind === 'xml') return stripHtml(text);
     return text;

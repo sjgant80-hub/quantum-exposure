@@ -17,6 +17,7 @@ import C from '../src/claims.mjs';
 import { scanFolder } from './scan.mjs';
 import { probe, opensslVersion } from './probe.mjs';
 import { prove } from './agility.mjs';
+import { isReal, fetchCorpus } from './fetch.mjs';
 
 const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i < 0 ? undefined : args[i + 1]; };
 const repo = opt('--repo'), name = opt('--name'), cls = opt('--class'), seamDir = opt('--seam'), corpusDir = opt('--corpus') || 'test/corpus';
@@ -41,14 +42,32 @@ const history = roundFiles().map((f) => { const r = JSON.parse(readFileSync('dat
 const table = Object.entries(C.BRIEF_TABLE).map(([id, expected]) => ({ id, expected, got: P.classify(id).bucket }));
 
 // 3 the scanner against the blind corpus, and (labelled seen) against an older corpus it was improved on
+// a corpus of real code is named by a manifest, not held: every file is fetched at its pinned commit first, and a file
+// whose bytes do not match the manifest stops the run (it is never scored as a miss)
+const fetched = {};
+for (const d of [corpusDir]) if (isReal(d)) {
+  const r = await fetchCorpus(d);
+  if (r.refused.length) { console.error(`refused: ${r.refused.length} file(s) of ${d} could not be fetched with the bytes the manifest pins: ${r.refused.join(', ')}`); process.exit(1); }
+  fetched[d] = r.root;
+}
 const scoreOn = (dir) => {
-  const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')), byFile = {};
-  for (const e of expected) { let t = ''; try { t = readFileSync(join(dir, e.file), 'utf8'); } catch { t = ''; } byFile[e.file] = D.scan(e.file, t); }
+  const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')), byFile = {}, from = fetched[dir] || dir;
+  for (const e of expected) { let t = ''; try { t = readFileSync(join(from, e.file), 'utf8'); } catch { t = ''; } byFile[e.file] = D.scan(e.file, t); }
   return { ...C.corpusScore(expected, { byFile, bucketOf: (id) => P.classify(id).bucket }), files: expected.length, dir };
 };
 // every corpus before the one judged is seen: the scanner was improved on it, so its score is kept but never judged
-const CORPORA = ['test/corpus', 'test/corpus2', 'test/corpus3'], earlier = CORPORA.indexOf(corpusDir);
+const CORPORA = ['test/corpus', 'test/corpus2', 'test/corpus3', 'test/corpus4'], earlier = CORPORA.indexOf(corpusDir);
 const corpus = scoreOn(corpusDir), seen = earlier > 0 ? CORPORA.slice(0, earlier).map((d) => ({ ...scoreOn(d), note: 'seen: the scanner was improved on this corpus, so this score is not evidence and is not judged' })) : null;
+// each slice (top folder) of the judged corpus: reported, never judged
+const slicesOf = (dir) => {
+  const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')), from = fetched[dir] || dir, byFile = {};
+  for (const e of expected) { let t = ''; try { t = readFileSync(join(from, e.file), 'utf8'); } catch { t = ''; } byFile[e.file] = D.scan(e.file, t); }
+  return [...new Set(expected.map((e) => e.file.split('/')[0]))].sort().map((slice) => {
+    const part = expected.filter((e) => e.file.split('/')[0] === slice), s = C.corpusScore(part, { byFile, bucketOf: (id) => P.classify(id).bucket });
+    return { slice, files: part.length, planted: s.planted, found: s.found, falseGreen: s.falseGreen.length, decoys: s.decoys, decoysClean: s.decoysClean };
+  });
+};
+const slices = slicesOf(corpusDir);
 
 // 4 the smallest seal: one repository, and every outside host it calls, probed now
 const commit = spawnSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
@@ -80,7 +99,7 @@ const selfgate = { own: M.gate(own, accepted).ok, ownRed: M.gate(own, accepted).
 
 const run = {
   v: 'quantum-exposure-run/1', seal, at: new Date().toISOString(), node: process.versions.node, openssl: opensslVersion(),
-  round: history.length + 1, history, table, corpus, seen, smallest, probes: probeRecord,
+  round: history.length + 1, history, table, corpus, slices, seen, smallest, probes: probeRecord,
   map: { rows, head, verified, summary, headline, headlineMatches: JSON.stringify(M.summary(rows)) === JSON.stringify(summary) && M.headline(summary) === headline },
   seam, agility, selfgate,
 };

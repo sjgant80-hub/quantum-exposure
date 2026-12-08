@@ -9,7 +9,7 @@ const sha = (b) => createHash('sha256').update(b).digest('hex');
 // the kernels, the claims, the tools that measure, the blind corpus the scanner is scored on, and the list of RED uses
 // the gate accepts (each with its reason: it can change Q8): all frozen before the run
 const tree = (d) => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? tree(d + '/' + e.name) : [d + '/' + e.name])) : []);
-export const sealed = () => [...readdirSync('src').filter((f) => f.endsWith('.mjs')).sort().map((f) => `src/${f}`), ...readdirSync('tools').filter((f) => f.endsWith('.mjs')).sort().map((f) => `tools/${f}`), ...tree('test/corpus').sort(), ...tree('test/corpus2').sort(), ...tree('test/corpus3').sort(), 'CLAIMS.md', 'data/accepted.json'];
+export const sealed = () => [...readdirSync('src').filter((f) => f.endsWith('.mjs')).sort().map((f) => `src/${f}`), ...readdirSync('tools').filter((f) => f.endsWith('.mjs')).sort().map((f) => `tools/${f}`), ...tree('test/corpus').sort(), ...tree('test/corpus2').sort(), ...tree('test/corpus3').sort(), ...tree('test/corpus4').sort(), 'CLAIMS.md', 'data/accepted.json'];
 if (process.argv[1] && process.argv[1].endsWith('seal.mjs')) {
   if (process.argv[2] === '--check') {
     if (!existsSync('SEAL.json')) { console.log('no seal yet: nothing sealed can have changed'); process.exit(0); }

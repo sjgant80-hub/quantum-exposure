@@ -10,18 +10,23 @@ import { createHash } from 'node:crypto';
 import D from '../src/detect.mjs';
 import P from '../src/primitives.mjs';
 import C from '../src/claims.mjs';
+import { isReal, fetchCorpus } from '../tools/fetch.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
-/** slices() → the run's corpus scored per top folder, or null when there is no run or the seal no longer holds */
-export function slices() {
+/** slices() → the run's corpus scored per top folder, or null when there is no run, the seal no longer holds, or a
+ *  file of a real corpus cannot be fetched with the bytes its manifest pins */
+export async function slices() {
   if (!existsSync('data/run.json') || !existsSync('SEAL.json')) return null;
   const run = JSON.parse(readFileSync('data/run.json', 'utf8')), seal = JSON.parse(readFileSync('SEAL.json', 'utf8'));
   if (sha(readFileSync('SEAL.json')) !== run.seal || Object.entries(seal.files).some(([f, h]) => !existsSync(f) || sha(readFileSync(f)) !== h)) return null;
   const dir = run.corpus.dir || 'test/corpus', expected = JSON.parse(readFileSync(dir + '/expected.json', 'utf8'));
+  const real = isReal(dir) ? await fetchCorpus(dir) : null;
+  if (real && real.refused.length) return null;
+  const root = real ? real.root : dir;
   const names = [...new Set(expected.map((e) => e.file.split('/')[0]))].sort();
   const out = names.map((name) => {
     const part = expected.filter((e) => e.file.split('/')[0] === name), byFile = {};
-    for (const e of part) byFile[e.file] = D.scan(e.file, readFileSync(dir + '/' + e.file, 'utf8'));
+    for (const e of part) byFile[e.file] = D.scan(e.file, readFileSync(root + '/' + e.file, 'utf8'));
     const s = C.corpusScore(part, { byFile, bucketOf: (id) => P.classify(id).bucket });
     return { slice: name, files: part.length, planted: s.planted, found: s.found, falseGreen: s.falseGreen.length, decoys: s.decoys, decoysClean: s.decoysClean };
   });
@@ -29,7 +34,7 @@ export function slices() {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('slices.mjs')) {
-  const s = slices();
+  const s = await slices();
   if (!s) { console.error('no run on file, or a sealed file has changed since its seal'); process.exit(1); }
   const text = JSON.stringify(s, null, 1) + '\n';
   if (process.argv.includes('--check')) {
