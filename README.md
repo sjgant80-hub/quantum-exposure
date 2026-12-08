@@ -5,7 +5,7 @@
 Which of our locks would a quantum computer open? A future quantum computer breaks one kind of lock: public-key
 cryptography built on factoring or the discrete logarithm (RSA, Diffie-Hellman, and every elliptic curve, Ed25519 and
 X25519 included). Hashes, AES and the new post-quantum schemes survive. This repository reads code and the services it
-calls, finds the locks it knows (89% of the planted uses on its round-2 blind test, below its own 90% bar), sorts each into GREEN (survives), RED (broken) or AMBER (check it), on three separate questions (can it be
+calls, finds the locks it knows (95% of the planted uses on its round-3 blind test; it read one lock as safe, which fails its own bar), sorts each into GREEN (survives), RED (broken) or AMBER (check it), on three separate questions (can it be
 changed unseen, faked, or read), and orders the fixes by what can be recorded today and read later.
 
 It measures the boundary too: every outside service the code calls is sent one real TLS handshake that offers the

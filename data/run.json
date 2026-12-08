@@ -1,10 +1,10 @@
 {
  "v": "quantum-exposure-run/1",
- "seal": "67b16c06153b9a8815d0b5e69f6f1671b6d3f4057da30d46bae83e15a6569081",
- "at": "2026-12-07T10:05:47.124Z",
+ "seal": "26a2a9c247bac08145b2fcf3683e304335defb368449ad9f7093a6393b180d0e",
+ "at": "2026-12-08T16:05:23.128Z",
  "node": "25.7.0",
  "openssl": "OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)",
- "round": 2,
+ "round": 3,
  "history": [
   {
    "round": 1,
@@ -15,6 +15,51 @@
    "planted": 128,
    "falseGreen": 4,
    "decoysClean": 15,
+   "decoys": 15,
+   "verdicts": [
+    {
+     "id": "Q1",
+     "pass": true
+    },
+    {
+     "id": "Q2",
+     "pass": false
+    },
+    {
+     "id": "Q3",
+     "pass": true
+    },
+    {
+     "id": "Q4",
+     "pass": true
+    },
+    {
+     "id": "Q5",
+     "pass": true
+    },
+    {
+     "id": "Q6",
+     "pass": true
+    },
+    {
+     "id": "Q7",
+     "pass": true
+    },
+    {
+     "id": "Q8",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "round": 2,
+   "seal": "67b16c06153b9a8815d0b5e69f6f1671b6d3f4057da30d46bae83e15a6569081",
+   "at": "2026-12-07T10:05:47.124Z",
+   "corpus": "test/corpus2",
+   "found": 125,
+   "planted": 140,
+   "falseGreen": 1,
+   "decoysClean": 14,
    "decoys": 15,
    "verdicts": [
     {
@@ -170,48 +215,61 @@
   }
  ],
  "corpus": {
-  "planted": 140,
-  "found": 125,
-  "axisFound": 122,
-  "decoys": 15,
-  "decoysClean": 14,
+  "planted": 190,
+  "found": 181,
+  "axisFound": 178,
+  "decoys": 20,
+  "decoysClean": 18,
   "falseGreen": [
-   "ops/ops/ssh/sshd_config.d/50-hardening.conf: x25519"
+   "shapes/glimmerfold-engine/Cargo.lock: git-sha1"
   ],
   "missed": [
-   "lang/csharp/Northwind.Desktop/Export/ExportProtector.cs: aes-128",
-   "lang/python/billing_api/auth/tokens.py: jwt-rs",
-   "lang/python/billing_api/auth/tokens.py: jwt-hs",
-   "lang/python/billing_api/integrations/webhooks.py: hmac-sha256",
-   "lang/python/billing_api/integrations/webhooks.py: hmac-sha512",
-   "ops/dns/bind/named.conf.local: hmac-md5",
-   "ops/ops/ssh/sshd_config.d/50-hardening.conf: x25519",
-   "ops/scripts/backup/encrypt-dump.sh: aes-256",
-   "ops/scripts/backup/restore-legacy.sh: aes-128",
-   "ops/scripts/backup/restore-legacy.sh: pbkdf2-sha1",
-   "ops/scripts/firmware/sign-update.sh: rsa-pkcs1",
-   "ops/scripts/firmware/sign-update.sh: private-key-file",
-   "ops/scripts/ssh/provision-deploy-key.sh: ssh-ecdsa",
-   "ops/scripts/ssh/provision-deploy-key.sh: p-384",
-   "ops/vpn/wireguard/wg0.conf: private-key-file"
+   "apps/iot-updater/cmd/fleetd/tls.go: private-key-file",
+   "longtail/scala/src/main/scala/io/example/auth/TokenService.scala: jwt-rs",
+   "longtail/scala/build.sbt: argon2",
+   "longtail/dart/lib/src/storage/vault_cipher.dart: aes-256",
+   "longtail/ocaml/lib/legacy_feed.ml: rc4",
+   "shapes/corvane/packaging/arch/PKGBUILD: blake2",
+   "shapes/corvane/packaging/arch/PKGBUILD: pgp",
+   "shapes/glimmerfold-engine/Cargo.lock: git-sha1",
+   "shapes/ops/ansible/roles/bastion/files/known_hosts: p-256"
   ],
-  "files": 89,
-  "dir": "test/corpus2"
+  "files": 118,
+  "dir": "test/corpus3"
  },
- "seen": {
-  "planted": 128,
-  "found": 127,
-  "axisFound": 117,
-  "decoys": 15,
-  "decoysClean": 15,
-  "falseGreen": [],
-  "missed": [
-   "config/envoy-pq.yaml: tls-classic"
-  ],
-  "files": 80,
-  "dir": "test/corpus",
-  "note": "seen: the scanner was improved on this corpus, so this score is not evidence and is not judged"
- },
+ "seen": [
+  {
+   "planted": 128,
+   "found": 127,
+   "axisFound": 117,
+   "decoys": 15,
+   "decoysClean": 15,
+   "falseGreen": [],
+   "missed": [
+    "config/envoy-pq.yaml: tls-classic"
+   ],
+   "files": 80,
+   "dir": "test/corpus",
+   "note": "seen: the scanner was improved on this corpus, so this score is not evidence and is not judged"
+  },
+  {
+   "planted": 140,
+   "found": 138,
+   "axisFound": 135,
+   "decoys": 15,
+   "decoysClean": 15,
+   "falseGreen": [
+    "ops/ops/ssh/sshd_config.d/50-hardening.conf: x25519"
+   ],
+   "missed": [
+    "ops/ops/ssh/sshd_config.d/50-hardening.conf: ml-kem",
+    "ops/ops/ssh/sshd_config.d/50-hardening.conf: x25519"
+   ],
+   "files": 89,
+   "dir": "test/corpus2",
+   "note": "seen: the scanner was improved on this corpus, so this score is not evidence and is not judged"
+  }
+ ],
  "smallest": {
   "repo": "konomium-vault",
   "commit": "77aac746ef8e8356c03a7e6b18b2646293a795ac",
@@ -222,13 +280,13 @@
   "hosts": 26,
   "probed": 26,
   "reached": 24,
-  "pqHosts": 21,
+  "pqHosts": 22,
   "unreachedGreen": 0
  },
  "probes": [
   {
    "host": "api-inference.huggingface.co",
-   "at": "2026-12-07T10:05:14.806Z",
+   "at": "2026-12-08T16:04:40.125Z",
    "ok": false,
    "protocol": null,
    "group": null,
@@ -238,7 +296,7 @@
   },
   {
    "host": "api.anthropic.com",
-   "at": "2026-12-07T10:05:15.971Z",
+   "at": "2026-12-08T16:04:41.226Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -248,7 +306,7 @@
   },
   {
    "host": "api.assemblyai.com",
-   "at": "2026-12-07T10:05:17.061Z",
+   "at": "2026-12-08T16:04:42.337Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519",
@@ -258,7 +316,7 @@
   },
   {
    "host": "api.cartesia.ai",
-   "at": "2026-12-07T10:05:18.579Z",
+   "at": "2026-12-08T16:04:43.827Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -268,7 +326,7 @@
   },
   {
    "host": "api.cerebras.ai",
-   "at": "2026-12-07T10:05:19.878Z",
+   "at": "2026-12-08T16:04:45.139Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -278,7 +336,7 @@
   },
   {
    "host": "api.cohere.com",
-   "at": "2026-12-07T10:05:21.010Z",
+   "at": "2026-12-08T16:04:46.299Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -288,17 +346,17 @@
   },
   {
    "host": "api.deepgram.com",
-   "at": "2026-12-07T10:05:22.114Z",
+   "at": "2026-12-08T16:04:47.436Z",
    "ok": true,
    "protocol": "TLSv1.3",
-   "group": "X25519",
+   "group": "X25519MLKEM768",
    "cipher": "TLS_AES_256_GCM_SHA384",
    "certSig": "rsa_pss_rsae_sha256",
    "verified": true
   },
   {
    "host": "api.deepseek.com",
-   "at": "2026-12-07T10:05:23.896Z",
+   "at": "2026-12-08T16:04:48.860Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -308,7 +366,7 @@
   },
   {
    "host": "api.dev.runwayml.com",
-   "at": "2026-12-07T10:05:25.072Z",
+   "at": "2026-12-08T16:04:49.980Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -318,7 +376,7 @@
   },
   {
    "host": "api.elevenlabs.io",
-   "at": "2026-12-07T10:05:26.193Z",
+   "at": "2026-12-08T16:04:51.084Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -328,7 +386,7 @@
   },
   {
    "host": "api.groq.com",
-   "at": "2026-12-07T10:05:27.283Z",
+   "at": "2026-12-08T16:04:52.179Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -338,7 +396,7 @@
   },
   {
    "host": "api.ideogram.ai",
-   "at": "2026-12-07T10:05:28.384Z",
+   "at": "2026-12-08T16:04:53.294Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -348,7 +406,7 @@
   },
   {
    "host": "api.klingai.com",
-   "at": "2026-12-07T10:05:29.616Z",
+   "at": "2026-12-08T16:04:54.453Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -358,7 +416,7 @@
   },
   {
    "host": "api.lumalabs.ai",
-   "at": "2026-12-07T10:05:30.973Z",
+   "at": "2026-12-08T16:04:58.638Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "prime256v1",
@@ -368,7 +426,7 @@
   },
   {
    "host": "api.mistral.ai",
-   "at": "2026-12-07T10:05:32.465Z",
+   "at": "2026-12-08T16:05:00.295Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -378,7 +436,7 @@
   },
   {
    "host": "api.openai.com",
-   "at": "2026-12-07T10:05:33.571Z",
+   "at": "2026-12-08T16:05:01.463Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -388,7 +446,7 @@
   },
   {
    "host": "api.pika.art",
-   "at": "2026-12-07T10:05:34.676Z",
+   "at": "2026-12-08T16:05:02.726Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -398,7 +456,7 @@
   },
   {
    "host": "api.play.ht",
-   "at": "2026-12-07T10:05:35.822Z",
+   "at": "2026-12-08T16:05:04.072Z",
    "ok": false,
    "protocol": null,
    "group": null,
@@ -408,7 +466,7 @@
   },
   {
    "host": "api.replicate.com",
-   "at": "2026-12-07T10:05:35.933Z",
+   "at": "2026-12-08T16:05:04.350Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -418,7 +476,7 @@
   },
   {
    "host": "api.together.xyz",
-   "at": "2026-12-07T10:05:37.096Z",
+   "at": "2026-12-08T16:05:05.678Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -428,7 +486,7 @@
   },
   {
    "host": "api.x.ai",
-   "at": "2026-12-07T10:05:38.224Z",
+   "at": "2026-12-08T16:05:06.999Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -438,7 +496,7 @@
   },
   {
    "host": "cloud.leonardo.ai",
-   "at": "2026-12-07T10:05:39.333Z",
+   "at": "2026-12-08T16:05:08.349Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -448,7 +506,7 @@
   },
   {
    "host": "esm.run",
-   "at": "2026-12-07T10:05:40.469Z",
+   "at": "2026-12-08T16:05:09.620Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -458,7 +516,7 @@
   },
   {
    "host": "fal.run",
-   "at": "2026-12-07T10:05:41.609Z",
+   "at": "2026-12-08T16:05:10.823Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -468,7 +526,7 @@
   },
   {
    "host": "generativelanguage.googleapis.com",
-   "at": "2026-12-07T10:05:43.152Z",
+   "at": "2026-12-08T16:05:12.383Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -478,7 +536,7 @@
   },
   {
    "host": "openrouter.ai",
-   "at": "2026-12-07T10:05:44.249Z",
+   "at": "2026-12-08T16:05:13.526Z",
    "ok": true,
    "protocol": "TLSv1.3",
    "group": "X25519MLKEM768",
@@ -492,22 +550,6 @@
    {
     "repo": "konomium-vault",
     "location": "host api.assemblyai.com",
-    "primitive": "tls-classic",
-    "axis": "confidentiality",
-    "harvestable": true,
-    "note": "key exchange X25519 (TLSv1.3)",
-    "class": "financial",
-    "lines": 0,
-    "via": "call",
-    "bucket": "RED",
-    "why": "a TLS handshake on X25519, P-256 or RSA alone: recorded today, readable once Shor runs",
-    "hndl": 10,
-    "tier": 1,
-    "action": "first: what crosses here can be recorded today and read later. move to a TLS stack and server that agree on X25519MLKEM768"
-   },
-   {
-    "repo": "konomium-vault",
-    "location": "host api.deepgram.com",
     "primitive": "tls-classic",
     "axis": "confidentiality",
     "harvestable": true,
@@ -1163,6 +1205,22 @@
    },
    {
     "repo": "konomium-vault",
+    "location": "host api.deepgram.com",
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality",
+    "harvestable": false,
+    "note": "key exchange X25519MLKEM768 (TLSv1.3)",
+    "class": "financial",
+    "lines": 0,
+    "via": "call",
+    "bucket": "GREEN",
+    "why": "a TLS handshake on X25519MLKEM768: a recorded session stays secret unless both halves fall",
+    "hndl": 0,
+    "tier": 4,
+    "action": "nothing: it survives"
+   },
+   {
+    "repo": "konomium-vault",
     "location": "host api.deepseek.com",
     "primitive": "tls-pq-hybrid",
     "axis": "confidentiality",
@@ -1734,15 +1792,15 @@
     "action": "nothing: it survives"
    }
   ],
-  "head": "899f7308f4422b817e577a0cab2e5c9a0ef046ca97cfc5adf6fede96c636e99d",
+  "head": "fdb1d76b71dd558836ba60d9439129424c6ee5c766ccd424677d86ea4e8828e2",
   "verified": true,
   "summary": {
    "total": 78,
-   "green": 44,
+   "green": 45,
    "amber": 7,
-   "red": 27,
-   "safePct": 56,
-   "harvestable": 3,
+   "red": 26,
+   "safePct": 57,
+   "harvestable": 2,
    "byAxis": {
     "integrity": {
      "GREEN": 0,
@@ -1755,9 +1813,9 @@
      "RED": 24
     },
     "confidentiality": {
-     "GREEN": 44,
+     "GREEN": 45,
      "AMBER": 7,
-     "RED": 3
+     "RED": 2
     }
    },
    "first": [
@@ -1769,22 +1827,22 @@
      "action": "first: what crosses here can be recorded today and read later. move to a TLS stack and server that agree on X25519MLKEM768"
     },
     {
-     "location": "host api.deepgram.com",
+     "location": "host api.lumalabs.ai",
      "primitive": "tls-classic",
      "axis": "confidentiality",
      "hndl": 10,
      "action": "first: what crosses here can be recorded today and read later. move to a TLS stack and server that agree on X25519MLKEM768"
     },
     {
-     "location": "host api.lumalabs.ai",
-     "primitive": "tls-classic",
-     "axis": "confidentiality",
-     "hndl": 10,
-     "action": "first: what crosses here can be recorded today and read later. move to a TLS stack and server that agree on X25519MLKEM768"
+     "location": "host api.anthropic.com",
+     "primitive": "x509-classic",
+     "axis": "identity",
+     "hndl": 0,
+     "action": "move to ML-DSA-65, or SLH-DSA where a signature must outlive every assumption"
     }
    ]
   },
-  "headline": "56% of 78 trust-points already survive a quantum computer. 27 rest on what it breaks, 3 of them on data that can be recorded today. 7 are waiting to be verified.",
+  "headline": "57% of 78 trust-points already survive a quantum computer. 26 rest on what it breaks, 2 of them on data that can be recorded today. 7 are waiting to be verified.",
   "headlineMatches": true
  },
  "seam": {
