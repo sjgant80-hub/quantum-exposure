@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generateKeyPairSync } from 'node:crypto';
-import { scanWith, kindOf } from '../src/reader.mjs';
+import { scanWith, kindOf, readAs } from '../src/reader.mjs';
 import MOD from '../src/rules-config.mjs';
 import BASE from '../src/rules-base.mjs';
 import * as NS from '../src/rules-config.mjs';
@@ -748,4 +748,588 @@ test('encrypted files and values: Ansible Vault, SOPS, Bitnami Sealed Secrets; K
   assert.deepEqual(hits('other.yaml', 'apiVersion: example.io/v1\nkind: SealedSecret'), []);
   assert.deepEqual(hits('csr.yaml', 'apiVersion: certificates.k8s.io/v1\nkind: CertificateSigningRequest\nspec:\n  signerName: kubernetes.io/kube-apiserver-client'), ['2 x509-classic ' + ID]);
   assert.deepEqual(hits('csr.yaml', 'apiVersion: example.io/v1\nkind: CertificateSigningRequest'), []);
+});
+
+// ── round 3: settings by the tail of their name, templates, lockfiles, .NET and Java settings, XML Signature, SAML ──
+const H64 = 'a1b2c3d4e5f60718'.repeat(4), H40 = '0123456789abcdef0123456789abcdef01234567', H128 = H64 + H64;
+
+test('settings templates: .env.example and its siblings are read as settings, by the tail of each key', () => {
+  const env = lines(
+    '# copy to .env; we moved off RS256 and SHA1 in 2024',
+    'JWT_ALGORITHM=RS256',                                  // 2
+    'OIDC_ID_TOKEN_SIGNING_ALG=ES384',                      // 3
+    'TOKEN_ALG="HS512"',                                    // 4
+    'PASSWORD_HASHER=argon2id',                             // 5
+    'HASH_ALGORITHM=sha1',                                  // 6
+    'WEBHOOK_SIGNATURE_ALGORITHM=sha256',                   // 7 an HMAC: a webhook signs with a shared key
+    'SESSION_CIPHER=aes-128-cbc',                           // 8
+    'FIELD_ENCRYPTION_ALGORITHM=AES-256-GCM',               // 9
+    'LEGACY_EXPORT_CIPHER=DESede/CBC/PKCS5Padding',         // 10
+    'SIGNING_KEY_TYPE=EC',                                  // 11
+    'SIGNING_KEY_CURVE=P-384',
+    'JWT_PRIVATE_KEY_PATH=./keys/jwt-private.pem',          // 13
+    'JWT_PUBLIC_KEY_PATH=./keys/jwt-public.pem',            // 14 a public key is no private key file
+    'SAML_SP_PRIVATE_KEY_FILE=config/saml/sp.key',          // 15
+    'TLS_KEY_PATH=/etc/ssl/private/server.key',             // 16 outside the repository
+    'TOTP_ALGORITHM=SHA1',                                  // 17
+    'BCRYPT_ROUNDS=12',                                     // 18
+    'NGINX_SSL_PROTOCOLS=TLSv1.2',                          // 19 a settings template pins TLS by any prefix
+    'SIGNING_CERT_PATH=certs/signing.crt',                  // 20 a certificate, and no TLS endpoint from its name
+    'JWT_ALGORITHM=',
+    'HASH_ALGORITHM=<choose one>',
+    'BANNED_HASH_ALGORITHMS=md5,sha1',
+    'UI_DEFAULT_ALGORITHM_LABEL="RSA-2048 (legacy)"',
+    'HELP_JWT_ALGORITHM=RS256',
+    'EXAMPLE_PRIVATE_KEY_PATH=./keys/example.pem');
+  assert.deepEqual(hits('.env.example', env), ['2 jwt-rs ' + ID, '3 jwt-es ' + ID, '4 jwt-hs ' + ID, '5 argon2 ' + C, '6 sha1 ' + I, '7 hmac-sha256 ' + I, '8 aes-128 ' + C,
+    '9 aes-256 ' + C, '10 3des ' + C, '11 p-384 ' + ID, '13 private-key-file ' + C, '15 private-key-file ' + C, '16 tls-classic ' + C, '17 hmac-sha1 ' + I, '18 bcrypt ' + C, '19 tls-classic ' + C, '20 x509-classic ' + ID]);
+  for (const p of ['.env.sample', '.env.template', 'deploy/.env.dist']) assert.deepEqual(hits(p, 'JWT_ALG=PS256'), ['1 jwt-ps ' + ID], p);
+  assert.deepEqual(hits('.env', 'JWT_ALG=PS256'), [], 'a .env file is never read');
+  // outside a settings template a TLS pin is read only by its own name or a known side or server prefix
+  assert.deepEqual(hits('vars.yml', 'MYAPP_SSL_PROTOCOLS: TLSv1.2\nnginx_ssl_protocols: TLSv1.2\nsmtpd_tls_ciphers: HIGH'), ['2 tls-classic ' + C, '3 tls-classic ' + C]);
+  // a group list is read by any prefix: every word must be a group, so the value proves it
+  assert.deepEqual(hits('vars.yml', 'APP_ECDH_CURVE: X25519:P-256\nAPP_TLS_GROUPS: [X25519MLKEM768, X25519]'), ['1 tls-classic ' + C, '2 tls-pq-hybrid ' + C]);
+  // the same keys in other settings files, in every spelling
+  assert.deepEqual(hits('config.toml', '[auth]\ntoken_signing_alg = "EdDSA"\npassword_hash_algorithm = "scrypt"'), ['2 jwt-eddsa ' + ID, '3 scrypt ' + C]);
+  assert.deepEqual(hits('app.properties', 'app.jwt.signing-alg=PS384\napp.crypto.cipher=AES/GCM/NoPadding\napp.ui.label.algorithm=RS256\ndocs.jwt.signing-alg=RS256'), ['1 jwt-ps ' + ID, '2 aes-unknown ' + C]);
+  assert.deepEqual(hits('settings.json', '{\n  "OidcSigningAlg": "ES512",\n  "CertAlgorithm": "RSA",\n  "SortAlgorithm": "RSA"\n}'), ['2 jwt-es ' + ID, '3 rsa ' + ID]);
+  // a Kubernetes env entry and a compose environment list
+  assert.deepEqual(hits('deploy.yaml', 'env:\n  - name: JWT_SIGNING_ALG\n    value: "ES256"\n  - name: LOG_LEVEL\n    value: info'), ['2 jwt-es ' + ID]);
+  assert.deepEqual(hits('compose.yaml', 'environment:\n  - OIDC_TOKEN_SIGNING_ALG=PS256\n  - SESSION_CIPHER=aes-192-gcm'), ['2 jwt-ps ' + ID, '3 aes-192 ' + C]);
+});
+
+test('by the tail of a name: what a value must prove, the words that silence a key, and SSH key types', () => {
+  // a key, certificate or store setting must name such a file; a public key is never a private key file
+  assert.deepEqual(hits('a.yaml', 'MYAPP_CERT_PATH: docs/how-to.md\nMYAPP_KEY_PATH: keys/signing\nMYAPP_STORE_PATH: build/out.txt'), []);
+  assert.deepEqual(hits('a.yaml', 'MYAPP_CERT_PATH: certs/app.crt\nMYAPP_KEY_PATH: keys/signing.pem\nMYAPP_PFX_PATH: certs/app.p12'),
+    ['1 x509-classic ' + ID, '2 private-key-file ' + C, '3 private-key-file ' + C, '3 x509-classic ' + ID]);
+  assert.deepEqual(hits('a.yaml', 'SIGNING_PUBLIC_KEY_PATH: keys/pub.pem\nPUB_KEY_LOCATION: keys/pub.pem\nWEAK_KEY_PATH: keys/old.pem'), []);
+  // a TLS key named by its setting keeps the TLS endpoint; other keys do not make one
+  assert.deepEqual(hits('a.yaml', 'MYAPP_TLS_KEY_PATH: certs/tls.key\nMYAPP_SIGNING_KEY_PATH: keys/sign.key'), ['1 private-key-file ' + C, '1 tls-classic ' + C, '2 private-key-file ' + C]);
+  // an SSH key type is the SSH rules' to read, a key file beside it is still a key file
+  assert.deepEqual(hits('a.yaml', 'deploy_ssh_key_type: ed25519\ndeploy_ssh_private_key_path: ./keys/id_ed25519'), ['2 private-key-file ' + C, '2 ssh-ed25519 ' + ID]);
+  assert.deepEqual(hits('.env.example', 'DEPLOY_SSH_KEY_TYPE=ed25519'), ['1 ed25519 ' + ID]);
+  // the tail that is known decides: a known setting of another kind is not read as a shorter one
+  assert.deepEqual(hits('a.yaml', 'MYMAIL_SSL_CIPHER: ECDHE-RSA-AES128-GCM-SHA256\nMYMAIL_USE_TLS: true'), []);
+  // (a server or service the setting names is a known prefix, and its TLS settings are read whole)
+  assert.deepEqual(hits('a.yaml', 'MAIL_SSL_CIPHER: ECDHE-RSA-AES128-GCM-SHA256\nMAIL_USE_TLS: true'), ['1 tls-classic ' + C, '2 tls-classic ' + C]);
+  // a key with no words, and keys that only end like a setting
+  assert.deepEqual(hits('a.yaml', '_: RS256\nsignal: RS256\nprincipal: RS256'), []);
+  // a block value that defines a schema property, or is a map where a map is no value
+  assert.deepEqual(hits('openapi.yaml', 'properties:\n  keyPath:\n    type: string\n    example: certs/server.key\n  algorithm:\n    name: RS256'), []);
+  assert.deepEqual(hits('schema.json', '{"jwt_algorithm": { "enum": ["RS256"] }, "hash_algorithm": {\n  "default": "sha256"\n}}'), []);
+  assert.deepEqual(hits('a.yaml', 'algorithm:\n  name: RS256'), [], 'a map under an algorithm is not its value');
+  assert.deepEqual(hits('a.yaml', 'client_auth:\n  ca_files:\n    - /certs/ca.crt'), ['1 x509-classic ' + ID, '2 tls-classic ' + C, '2 x509-classic ' + ID], 'a map is the value of a client certificate setting');
+});
+
+test('templates: a value a template fills in gives nothing, unless a literal default sits beside it', () => {
+  const j2 = lines(
+    'server {',
+    '    listen 443 ssl;',
+    '    ssl_certificate     {{ tls_cert_path }};',                                         // 3 nothing: not resolved
+    "    ssl_protocols       {{ nginx_ssl_protocols | default('TLSv1.2 TLSv1.3') }};",     // 4 the default
+    '    ssl_ciphers         {{ nginx_ssl_ciphers }};',                                     // 5 nothing
+    '    ssl_trusted_certificate {{ playbook_dir }}/files/ca.pem;',                         // 6 inside the repository
+    '    ssl_certificate_key {{ playbook_dir }}/files/site.key;',                           // 7
+    '}');
+  assert.deepEqual(hits('roles/web/templates/nginx.conf.j2', j2), ['2 tls-classic ' + C, '4 tls-classic ' + C, '6 tls-classic ' + C, '6 x509-classic ' + ID, '7 private-key-file ' + C, '7 tls-classic ' + C]);
+  // a hybrid offered by the default: one post-quantum entry, and the pins beside it say nothing more
+  assert.deepEqual(hits('nginx.conf.j2', "listen 443 ssl;\nssl_ecdh_curve {{ curves | default('X25519MLKEM768:X25519') }};\nssl_protocols {{ protos | d(\"TLSv1.3\") }};"), ['2 tls-pq-hybrid ' + C]);
+  const helm = lines(
+    'tls:',
+    '  minVersion: {{ .Values.tls.minVersion | default "VersionTLS12" }}',      // 2
+    '  cipherSuites: {{ .Values.tls.ciphers }}',                                // 3 nothing
+    'secret:',
+    '  tls.crt: {{ .Files.Get "certs/tls.crt" | b64enc }}',                    // 5 a file of the chart: inside the repository
+    '  tls.key: {{ .Files.Get "certs/tls.key" | b64enc }}',                    // 6
+    'jwt:',
+    '  algorithm: "{{ .Values.jwt.alg }}"',                                     // 8 nothing
+    '  signingAlgorithm: ${JWT_ALG:-ES256}',                                    // 9 the shell default
+    '  keyAlgorithm: ${KEY_ALG-Ed25519}',                                       // 10
+    '  ciphers: <%= ENV.fetch("CIPHERS", "ECDHE-RSA-AES128-GCM-SHA256") %>',   // 11
+    '  minProto: <%= ENV["MIN"] || "TLSv1.2" %>',
+    '  digest: {% if fips %}sha256{% endif %}');                                // 13 the literal a block keeps
+  assert.deepEqual(hits('chart/values.yaml.tpl', helm), ['2 tls-classic ' + C, '5 tls-classic ' + C, '5 x509-classic ' + ID, '6 private-key-file ' + C, '6 tls-classic ' + C, '9 jwt-es ' + ID, '10 ed25519 ' + ID, '11 tls-classic ' + C, '13 sha-256 ' + I]);
+  assert.deepEqual(hits('application.yml', 'server:\n  ssl:\n    enabled-protocols: ${TLS_PROTOCOLS:TLSv1.3}\n    ciphers: ${TLS_CIPHERS}\n    key-store: ${KEYSTORE:classpath:server.p12}'),
+    ['3 tls-classic ' + C, '5 private-key-file ' + C, '5 tls-classic ' + C, '5 x509-classic ' + ID]);
+  // a Terraform path built on the module's own folder stays in the repository; another variable does not
+  assert.deepEqual(hits('main.tf', 'ssl_key_file = "${path.module}/certs/k.pem"\nssl_key_file = "${var.dir}/certs/k.pem"'), ['1 private-key-file ' + C, '1 tls-classic ' + C, '2 tls-classic ' + C]);
+});
+
+test('lockfiles and checksum files: each format by its own pins, once per file where every package carries one', () => {
+  const sum = lines('github.com/google/uuid v1.6.0 h1:' + 'A'.repeat(43) + '=', 'github.com/google/uuid v1.6.0/go.mod h1:' + 'B'.repeat(43) + '=', 'golang.org/x/crypto v0.31.0 h1:' + 'C'.repeat(43) + '=');
+  assert.deepEqual(hits('go.sum', sum), ['1 sha-256 ' + I]);
+  assert.deepEqual(hits('vendor/go.sum', '\n' + sum), ['2 sha-256 ' + I]);
+  assert.deepEqual(hits('notes.yaml', 'x: h1:' + 'A'.repeat(43) + '='), [], 'an h1 hash is go.sum\'s');
+  // Nix: a flake input's narHash and rev; a fetcher's SRI, base32 or hex hash
+  const flake = '{\n  "nodes": { "nixpkgs": { "locked": {\n    "narHash": "sha256-' + 'A'.repeat(43) + '=",\n    "rev": "' + H40 + '"\n  } } }\n}';
+  assert.deepEqual(hits('flake.lock', flake), ['3 sha-256 ' + I, '3 sri-sha256 ' + I, '4 git-sha1 ' + I]);
+  assert.deepEqual(hits('default.nix', 'src = fetchurl {\n  url = "https://example.test/x.tar.gz";\n  sha256 = "' + '0123456789abcdfghijklmnpqrsvwxyz'.repeat(2).slice(0, 52) + '";\n};\nhash = "' + H64 + '";'), ['3 sha-256 ' + I, '5 sha-256 ' + I]);
+  assert.deepEqual(hits('default.nix', 'sha256 = "' + 'e'.repeat(52) + '";'), [], 'not the Nix alphabet');
+  // CocoaPods, Hex, pub, Bundler, Composer, NuGet, Deno, Gradle, yarn
+  assert.deepEqual(hits('ios/Podfile.lock', 'SPEC CHECKSUMS:\n  Alamofire: ' + H40 + '\n  Kingfisher: ' + H40 + '\n\nPODFILE CHECKSUM: ' + H40 + '\n\n  :commit: ' + H40), ['1 sha1 ' + I, '5 sha1 ' + I, '7 git-sha1 ' + I]);
+  assert.deepEqual(hits('mix.lock', '%{\n  "plug": {:hex, :plug, "1.15.3", "' + H64 + '", [:mix], [], "hexpm", "' + H64 + '"},\n  "jose": {:hex, :jose, "1.11.6", "' + H64 + '", [:mix], [], "hexpm", "' + H64 + '"},\n  "dep": {:git, "https://github.com/x/dep.git", "' + H40 + '", []},\n}'),
+    ['2 sha-256 ' + I, '4 git-sha1 ' + I]);
+  assert.deepEqual(hits('pubspec.lock', 'packages:\n  collection:\n    description:\n      name: collection\n      sha256: "' + H64 + '"'), ['5 sha-256 ' + I]);
+  assert.deepEqual(hits('Gemfile.lock', 'GIT\n  remote: https://github.com/x/y.git\n  revision: ' + H40 + '\n\nCHECKSUMS\n  bcrypt (3.1.20) sha256=' + H64), ['3 git-sha1 ' + I, '6 sha-256 ' + I]);
+  assert.deepEqual(hits('composer.lock', '{"packages": [{\n  "source": {"type": "git", "reference": "' + H40 + '"},\n  "dist": {"reference": "' + H40 + '", "shasum": ""}\n}]}'), ['2 git-sha1 ' + I, '3 git-sha1 ' + I]);
+  assert.deepEqual(hits('composer.json', '{"extra": {"reference": "' + H40 + '"}}'), [], 'a commit id in a manifest that is not a lockfile');
+  assert.deepEqual(hits('poetry.lock', '[package.source]\ntype = "git"\nresolved_reference = "' + H40 + '"'), ['3 git-sha1 ' + I]);
+  assert.deepEqual(hits('pnpm-lock.yaml', 'packages:\n  x:\n    resolution: {commit: ' + H40 + ', repo: https://example.test/x.git, type: git}'), ['3 git-sha1 ' + I]);
+  const nuget = '{\n  "dependencies": { "net8.0": {\n    "BCrypt.Net-Next": { "type": "Direct", "contentHash": "' + 'Ab12'.repeat(21) + 'Ab==" },\n    "Other": { "contentHash": "' + 'Cd34'.repeat(21) + 'Cd==" }\n  } }\n}';
+  assert.deepEqual(hits('src/App/packages.lock.json', nuget), ['3 sha-512 ' + I]);
+  assert.deepEqual(hits('deno.lock', '{\n  "version": "4",\n  "jsr": { "@std/path@1.0.8": { "integrity": "' + H64 + '" } },\n  "remote": { "https://deno.land/std@0.224.0/x.ts": "' + H64 + '" }\n}'), ['3 sha-256 ' + I]);
+  assert.deepEqual(hits('deno.lock', '{\n  "remote": { "https://deno.land/x.ts": "' + H64 + '" }\n}'), ['2 sha-256 ' + I]);
+  assert.deepEqual(hits('config.json', '{"integrity": "' + H64 + '"}'), [], 'a bare hash in settings that are not a lockfile');
+  const gradle = lines('<verification-metadata>', '  <configuration>', '    <verify-signatures>true</verify-signatures>', '    <trusted-keys>', '      <trusted-key id="6F538074CCEBF35F28AF9B066A0E33A3C0D71A3B" group="org.bouncycastle"/>',
+    '    </trusted-keys>', '  </configuration>', '  <component group="g" name="n" version="1">', '    <artifact name="n-1.jar">', '      <sha256 value="' + H64 + '" origin="Generated by Gradle"/>', '      <sha1 value="' + H40 + '"/>', '      <pgp value="6F538074CCEBF35F"/>', '    </artifact>', '  </component>', '</verification-metadata>');
+  assert.deepEqual(hits('gradle/verification-metadata.xml', gradle), ['3 pgp ' + ID, '5 pgp ' + ID, '10 sha-256 ' + I, '11 sha1 ' + I, '12 pgp ' + ID]);
+  assert.deepEqual(hits('yarn.lock', 'ms@2.1.3:\n  resolved "https://registry.yarnpkg.com/ms/-/ms-2.1.3.tgz#' + H40 + '"\n  integrity sha512-AbC='), ['2 sha1 ' + I, '3 sri-sha512 ' + I]);
+  assert.deepEqual(hits('other.lock', '  resolved "https://example.test/ms.tgz#' + H40 + '"'), [], 'the tarball sha1 is yarn\'s');
+  // a hash beside its algorithm's name, of that algorithm's length
+  assert.deepEqual(hits('conda-lock.yml', 'package:\n  - name: openssl\n    hash:\n      md5: ' + H64.slice(0, 32) + '\n      sha256: ' + H64 + '\n      sha1: ' + H64), ['4 md5 ' + I, '5 sha-256 ' + I]);
+  // checksum files: by the length of the hex, BLAKE2 by its name; the BSD form names its digest
+  assert.deepEqual(hits('dist/SHA256SUMS', '\n' + H64 + '  app-linux.tar.gz\n' + H64 + ' *app-darwin.tar.gz'), ['2 sha-256 ' + I]);
+  assert.deepEqual(hits('sha1sums.txt', H40 + '  a.tgz'), ['1 sha1 ' + I]);
+  assert.deepEqual(hits('app.jar.md5', H64.slice(0, 32)), ['1 md5 ' + I]);
+  assert.deepEqual(hits('checksums.txt', H128 + '  a.tgz'), ['1 sha-512 ' + I]);
+  assert.deepEqual(hits('B2SUMS', H128 + '  a.tgz'), ['1 blake2 ' + I]);
+  assert.deepEqual(hits('SHA512SUMS', H64 + '0000  a.tgz'), [], 'a length no digest has');
+  assert.deepEqual(hits('a.yaml', H64 + '  a.tgz'), [], 'hex at the start of a line outside a checksum file');
+  assert.deepEqual(hits('CHECKSUMS', 'SHA256 (app.tar.gz) = ' + H64 + '\nSHA512 (b.tar.gz) = ' + H128), ['1 sha-256 ' + I]);
+  assert.deepEqual(hits('a.yaml', 'MD5 (x) = ' + H64.slice(0, 32)), ['1 md5 ' + I]);
+});
+
+test('.NET settings: Kestrel certificates and protocols, JWT bearer algorithms, Data Protection, Identity, machineKey, WCF, IIS', () => {
+  const app = lines(
+    '{',
+    '  "Kestrel": {',
+    '    "Endpoints": {',
+    '      "Https": {',
+    '        "SslProtocols": [ "Tls12", "Tls13" ],',            // 5
+    '        "Certificate": {',
+    '          "Path": "certs/api.pfx",',                         // 7 a store: a key and its certificate
+    '          "Password": "dev-only"',
+    '        }',
+    '      },',
+    '      "Internal": {',
+    '        "Certificate": { "Subject": "internal.example.test", "Store": "My" }',
+    '      }',
+    '    },',
+    '    "Certificates": {',
+    '      "Default": {',
+    '        "Path": "certs/default.crt",',                       // 17
+    '        "KeyPath": "certs/default.key",',                    // 18
+    '        "Subject": ""',
+    '      }',
+    '    }',
+    '  },',
+    '  "Authentication": { "Schemes": { "Bearer": {',
+    '    "ValidAlgorithms": [ "RS256", "PS256" ]',                // 24
+    '  } } },',
+    '  "DataProtection": {',
+    '    "EncryptionAlgorithm": "AES_256_CBC",',                  // 27
+    '    "ValidationAlgorithm": "HMACSHA256"',                    // 28
+    '  },',
+    '  "PasswordHasher": { "CompatibilityMode": "IdentityV2" },', // 30
+    '  "Ui": { "Algorithm": "RS512" },',
+    '  "Export": { "Path": "out/report.pem" }',
+    '}');
+  assert.deepEqual(hits('appsettings.Production.json', app), ['5 tls-classic ' + C, '7 private-key-file ' + C, '7 x509-classic ' + ID, '17 x509-classic ' + ID, '18 private-key-file ' + C,
+    '24 jwt-ps ' + ID, '24 jwt-rs ' + ID, '27 aes-256 ' + C, '28 hmac-sha256 ' + I, '30 pbkdf2-sha1 ' + C]);
+  assert.deepEqual(hits('appsettings.json', '{\n  "Certificate": {\n    "Subject": "localhost",\n    "Location": "CurrentUser"\n  }\n}'), ['3 x509-classic ' + ID]);
+  assert.deepEqual(hits('appsettings.json', '{\n  "SigningKey": {\n    "FilePath": "keys/signing.pem"\n  },\n  "Credential": {\n    "FilePath": "keys/signing-cert.pem"\n  }\n}'), ['3 private-key-file ' + C, '6 x509-classic ' + ID]);
+  assert.deepEqual(hits('appsettings.json', '{\n  "Certificate": {\n    "Path": "${CERT_DIR}"\n  }\n}'), [], 'a path a template fills in');
+  assert.deepEqual(hits('appsettings.json', '{"PasswordHasher": {"CompatibilityMode": "IdentityV3"}}'), ['1 pbkdf2-sha256 ' + C]);
+  // web.config and machine.config: machineKey validation and decryption, with the size the key shows
+  const mk = (a) => hits('web.config', '<configuration>\n  <system.web>\n    <machineKey ' + a + ' />\n  </system.web>\n</configuration>');
+  assert.deepEqual(mk('validationKey="' + 'AB'.repeat(64) + '"\n      decryptionKey="' + '0A'.repeat(24) + '"\n      validation="SHA1" decryption="AES"'), ['3 aes-192 ' + C, '3 hmac-sha1 ' + I]);
+  assert.deepEqual(mk('decryptionKey="' + '0A'.repeat(32) + '" validation="MD5" decryption="3DES"'), ['3 3des ' + C, '3 hmac-md5 ' + I]);
+  assert.deepEqual(mk('decryptionKey="' + '0A'.repeat(16) + '" validation="HMACSHA512" decryption="DES"'), ['3 des ' + C, '3 hmac-sha512 ' + I]);
+  assert.deepEqual(mk('decryptionKey="' + '0A'.repeat(16) + '" validation="AES"'), ['3 aes-128 ' + C], 'validation by encryption takes the key size too');
+  assert.deepEqual(mk('decryptionKey="AutoGenerate,IsolateApps"'), ['3 aes-unknown ' + C, '3 hmac-sha256 ' + I], 'the .NET 4.5 defaults');
+  assert.deepEqual(hits('web.config', '<!-- <machineKey validation="MD5" decryption="DES" /> -->'), []);
+  // appSettings by name and value; a store certificate; IIS client certificates; WCF algorithm suites
+  const wc = lines('<configuration>', '  <appSettings>', '    <add key="Jwt.SigningAlgorithm" value="RS256" />', '    <add key="Help.Text" value="Use RS256" />', '    <add key="Security:HashAlgorithm" value="MD5" />', '  </appSettings>',
+    '  <system.webServer><security><access sslFlags="Ssl, SslRequireCert" /></security></system.webServer>', '  <serviceCertificate findValue="CN=svc.example.test" storeLocation="LocalMachine" x509FindType="FindBySubjectName" />',
+    '  <security algorithmSuite="Basic128" />', '  <security algorithmSuite="Basic256Sha256Rsa15" />', '  <security algorithmSuite="Default" />', '  <security algorithmSuite="TripleDes" />', '  <access sslFlags="Ssl" />', '</configuration>');
+  assert.deepEqual(hits('web.config', wc), ['3 jwt-rs ' + ID, '5 md5 ' + I, '7 x509-classic ' + ID, '8 x509-classic ' + ID,
+    '9 aes-128 ' + C, '9 hmac-sha1 ' + I, '9 rsa-oaep ' + C, '10 aes-256 ' + C, '10 hmac-sha256 ' + I, '10 rsa-pkcs1 ' + C, '11 aes-256 ' + C, '11 hmac-sha1 ' + I, '11 rsa-oaep ' + C, '12 3des ' + C, '12 hmac-sha1 ' + I, '12 rsa-oaep ' + C]);
+  assert.deepEqual(hits('web.config', '<security algorithmSuite="Custom" />\n<security algorithmSuite="MyBasic256" />'), [], 'not a WCF suite');
+  // NuGet trusted signers pin a certificate by its fingerprint and hash
+  assert.deepEqual(hits('NuGet.config', '<trustedSigners><author name="a"><certificate fingerprint="' + H64 + '" hashAlgorithm="SHA256" allowUntrustedRoot="false" /></author></trustedSigners>'), ['1 sha-256 ' + I, '1 x509-classic ' + ID]);
+  // strong-name signing: an RSA key pair, inside the repository unless its path says otherwise
+  assert.deepEqual(hits('App.csproj', '<PropertyGroup>\n  <SignAssembly>true</SignAssembly>\n  <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)keys\\app.snk</AssemblyOriginatorKeyFile>\n</PropertyGroup>'), ['2 rsa ' + ID, '3 private-key-file ' + C, '3 rsa ' + ID]);
+  assert.deepEqual(hits('App.csproj', '<AssemblyOriginatorKeyFile>C:\\keys\\app.snk</AssemblyOriginatorKeyFile>\n<SignAssembly>false</SignAssembly>'), ['1 rsa ' + ID]);
+});
+
+test('Java settings: Spring TLS and SAML, Spring Security password ids, JCA names, Gradle and Maven signing, Android keystores', () => {
+  const yml = lines(
+    'server:',
+    '  ssl:',
+    '    key-store: classpath:keystore/server.p12',               // 3
+    'spring:',
+    '  security:',
+    '    saml2:',
+    '      relyingparty:',
+    '        registration:',
+    '          okta:',
+    '            signing:',
+    '              credentials:',
+    '                - private-key-location: classpath:saml/rp-private.key',   // 12
+    '                  certificate-location: classpath:saml/rp-certificate.crt', // 13
+    'app:',
+    '  security:',
+    '    password-hasher: bcrypt',                                // 16
+    '    totp:',
+    '      digest: SHA1',                                         // 18
+    '    hmac-algorithm: HmacSHA512',                             // 19
+    '    signature-method: RSA-SHA1');                            // 20
+  assert.deepEqual(hits('src/main/resources/application.yml', yml), ['3 private-key-file ' + C, '3 tls-classic ' + C, '3 x509-classic ' + ID, '12 private-key-file ' + C, '13 x509-classic ' + ID,
+    '16 bcrypt ' + C, '18 hmac-sha1 ' + I, '19 hmac-sha512 ' + I, '20 rsa-pkcs1 ' + ID, '20 sha1 ' + ID]);
+  const props = lines(
+    'spring.security.saml2.relyingparty.registration.idp.signing.credentials[0].private-key-location=classpath:credentials/rp-private.key',
+    'encrypt.key-store.location=classpath:/config-server.jks',
+    'spring.ssl.bundle.jks.web.truststore.location=classpath:trust.jks',
+    'app.crypto.transformation.cipher=RSA/ECB/OAEPWithSHA-256AndMGF1Padding',
+    'legacy.cipher=RSA/ECB/PKCS1Padding',
+    'old.cipher=ARCFOUR',
+    'tomcat.credential.algorithm=PBKDF2WithHmacSHA512',
+    'legacy.credential.algorithm=PBKDF2WithHmacSHA1');
+  assert.deepEqual(hits('application.properties', props), ['1 private-key-file ' + C, '2 private-key-file ' + C, '2 x509-classic ' + ID, '3 tls-classic ' + C, '3 x509-classic ' + ID, '4 rsa-oaep ' + C, '5 rsa-pkcs1 ' + C, '6 rc4 ' + C, '7 pbkdf2-sha256 ' + C, '8 pbkdf2-sha1 ' + C]);
+  // Spring Security's password encoder ids, in users written into configuration
+  const users = lines('users:', '  - "{bcrypt}$2a$10$' + 'a'.repeat(53) + '"', '  - "{pbkdf2}5d923b44a6d129f3ddf3e3c8d29412723dcbde72445e8ef6bf3b508fbf17fa4ed4d6b99ca763d8dc"',
+    '  - "{pbkdf2@SpringSecurity_v5_8}5d923b44a6d129f3"', '  - "{sha256}97cde38028ad898ebc02e690819fa220e88c62e0699403e94fff291cfffaf8410849f27605abcbc0"', '  - "{MD5}{salt}abcdef0123456789"', '  - "{noop}password"', '  - "{argon2}$argon2id$v=19$m=16384,t=2,p=1$abc"');
+  assert.deepEqual(hits('users.yml', users), ['2 bcrypt ' + C, '3 pbkdf2-sha1 ' + C, '3 pbkdf2-sha256 ' + C, '4 pbkdf2-sha256 ' + C, '5 sha-256 ' + C, '6 md5 ' + C, '8 argon2 ' + C]);
+  assert.deepEqual(hits('a.yaml', 'x: "${bcrypt}abcdefghijk"\ny: "{{sha256 .Values.x}}"\nz: "{bcrypt}short"'), []);
+  // Maven GnuPG and jarsigner plugins and settings; Gradle signing; an Android signing keystore
+  const pom = lines('<project>', '  <build><plugins>', '    <plugin><artifactId>maven-gpg-plugin</artifactId></plugin>', '    <plugin>', '      <artifactId>maven-jarsigner-plugin</artifactId>',
+    '      <configuration><keystore>src/main/keystore/release.jks</keystore><alias>release</alias></configuration>', '    </plugin>', '  </plugins></build>', '</project>');
+  assert.deepEqual(hits('pom.xml', pom), ['3 pgp ' + ID, '5 x509-classic ' + ID, '6 private-key-file ' + C, '6 x509-classic ' + ID]);
+  assert.deepEqual(hits('settings.xml', '<settings><profiles><profile><properties>\n  <gpg.keyname>0xABCDEF01</gpg.keyname>\n</properties></profile></profiles>\n<servers><server><id>scm</id><privateKey>${user.home}/.ssh/id_ed25519</privateKey></server></servers></settings>'), ['2 pgp ' + ID, '4 ssh-ed25519 ' + ID]);
+  const gradle = lines('plugins { id "signing" }', 'signing {', '    useInMemoryPgpKeys(signingKey, signingPassword)', '    sign publishing.publications', '}', 'android {', '  signingConfigs {', '    release {', '      storeFile file("keystore/release.jks")', '      storeFile = rootProject.file("/opt/keys/upload.jks")', '    }', '  }', '}');
+  assert.deepEqual(hits('app/build.gradle', gradle), ['3 pgp ' + ID, '9 private-key-file ' + C, '9 x509-classic ' + ID, '10 x509-classic ' + ID]);
+  assert.deepEqual(hits('build.gradle.kts', 'signing {\n    useGpgCmd()\n}'), ['2 pgp ' + ID]);
+  assert.deepEqual(hits('pom.xml', '<p>useGpgCmd()</p>'), [], 'Gradle signing only in a Gradle build');
+  assert.deepEqual(hits('gradle.properties', 'signing.keyId=24875D73\nsigning.password=secret\nsigning.secretKeyRingFile=secring.gpg\nsigning.secretKeyRingFile=/home/ci/.gnupg/secring.gpg'),
+    ['1 pgp ' + ID, '2 pgp ' + ID, '3 pgp ' + ID, '3 private-key-file ' + C, '4 pgp ' + ID]);
+  assert.deepEqual(hits('keystore.properties', 'storeFile=upload-keystore.jks\nkeyAlias=upload'), ['1 private-key-file ' + C, '1 x509-classic ' + ID]);
+});
+
+test('Keycloak realms, OAuth and OIDC settings, JSON Web Key sets, and signed tokens written out', () => {
+  const realm = lines(
+    '{',
+    '  "defaultSignatureAlgorithm": "RS256",',                                                                      // 2
+    '  "passwordPolicy": "length(12) and hashAlgorithm(pbkdf2-sha512)",',                                          // 3
+    '  "components": { "org.keycloak.keys.KeyProvider": [',
+    '    { "providerId": "rsa-generated", "subComponents": {}, "config": { "keySize": ["2048"] } },',                // 5
+    '    { "providerId": "rsa-enc-generated", "config": {} },',                                                     // 6
+    '    { "providerId": "ecdsa-generated", "subComponents": {}, "config": { "ecdsaEllipticCurveKey": ["P-384"] } },', // 7
+    '    { "providerId": "aes-generated", "subComponents": {}, "config": { "secretSize": ["32"] } },',              // 8
+    '    { "providerId": "aes-generated", "config": {} },',                                                         // 9 the default 16 bytes
+    '    { "providerId": "hmac-generated", "config": { "algorithm": ["HS512"] } },',                                // 10
+    '    { "providerId": "eddsa-generated", "config": { "eddsaEllipticCurveKey": ["Ed448"] } },',                   // 11
+    '    { "providerId": "eddsa-generated", "config": {} },',                                                       // 12
+    '    { "providerId": "ecdh-generated", "config": {} },',                                                        // 13
+    '    { "providerId": "declarative-user-profile", "config": {} }',
+    '  ] },',
+    '  "clients": [ { "attributes": { "id.token.signed.response.alg": "ES256", "saml.signature.algorithm": "RSA_SHA1", "x": "ECDSA_SHA384" } } ]',  // 16
+    '}');
+  assert.deepEqual(hits('keycloak/realm-export.json', realm), ['2 jwt-rs ' + ID, '3 pbkdf2-sha256 ' + C, '5 rsa ' + ID, '6 rsa-oaep ' + C, '7 p-384 ' + ID, '8 aes-256 ' + C, '9 aes-128 ' + C,
+    '10 jwt-hs ' + ID, '11 ed448 ' + ID, '12 ed25519 ' + ID, '13 ecdh ' + C, '16 jwt-es ' + ID, '16 rsa-pkcs1 ' + ID, '16 sha1 ' + ID]);
+  // the next provider's config is its own: a curve or size after another providerId is not this one's
+  assert.deepEqual(hits('realm.json', '{"providerId": "aes-generated"}, {"providerId": "x", "config": {"secretSize": ["32"]}}'), ['1 aes-128 ' + C]);
+  const oidc = lines('{', '  "id_token_signing_alg_values_supported": ["RS256", "ES256"],', '  "token_endpoint_auth_signing_alg_values_supported": ["PS256"],', '  "request_object_signing_alg_values_supported": ["EdDSA"],',
+    '  "id_token_encryption_enc_values_supported": ["A128CBC-HS256"],', '  "jwks_uri": "https://login.example.test/jwks"', '}');
+  assert.deepEqual(hits('.well-known/openid-configuration.json', oidc), ['2 jwt-es ' + ID, '2 jwt-rs ' + ID, '3 jwt-ps ' + ID, '4 jwt-eddsa ' + ID, '5 aes-128 ' + C]);
+  // a JWK's x5c chain is a classic certificate
+  const x5c = 'MIIC' + 'FAKEcert'.repeat(10);
+  assert.deepEqual(hits('jwks.json', '{ "keys": [ { "kty": "RSA", "alg": "RS256", "n": "' + 'n'.repeat(40) + '", "e": "AQAB", "x5c": ["' + x5c + '"] } ] }'), ['1 jwt-rs ' + ID, '1 rsa ' + ID, '1 x509-classic ' + ID]);
+  // a signed token: its header names the algorithm; an unsigned one, a header that does not decode, a token in an example
+  const tok = (alg) => Buffer.from(JSON.stringify({ alg, typ: 'JWT' })).toString('base64url') + '.eyJzdWIiOiIxMjMifQ.' + 'FAKEsignature'.repeat(2);
+  assert.deepEqual(hits('test/fixtures/session.json', '{\n  "accessToken": "' + tok('RS256') + '",\n  "idToken": "Bearer ' + tok('ES384') + '",\n  "legacy": "' + tok('HS256') + '"\n}'), ['2 jwt-rs ' + ID, '3 jwt-es ' + ID, '4 jwt-hs ' + ID]);
+  assert.deepEqual(hits('test/fixtures/session.json', '{"a": "' + tok('none') + '", "b": "eyJ!!!!!!!!!!.eyJzdWIiOiIxMjMifQ.' + 'x'.repeat(20) + '", "c": "eyJhbGciOiJ.eyJzdWIiOiIxMjMifQ.' + 'x'.repeat(20) + '"}'), []);
+  assert.deepEqual(hits('docs.json', '{"examples": {"token": "' + tok('RS256') + '"}}'), []);
+  assert.deepEqual(hits('docs.json', '{"sampleToken": "' + tok('RS256') + '"}'), []);
+  assert.deepEqual(hits('a.json', '{"t": "' + tok('RS256').split('.').slice(0, 2).join('.') + '.short"}'), [], 'no signature');
+});
+
+test('XML Signature and Encryption, SAML metadata and settings: algorithm URIs where they set an algorithm, certificates, signed flags', () => {
+  const cert = 'MIID' + 'FAKEcert'.repeat(8);
+  const md = lines(
+    '<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" xmlns:ds="http://www.w3.org/2000/09/xmldsig#">',
+    '  <md:Extensions>',
+    '    <alg:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>',                     // 3
+    '    <alg:SigningMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>',          // 4
+    '  </md:Extensions>',
+    '  <md:SPSSODescriptor AuthnRequestsSigned="true" WantAssertionsSigned="false">',                  // 6
+    '    <md:KeyDescriptor use="signing"><ds:KeyInfo><ds:X509Data>',
+    '      <ds:X509Certificate>' + cert + '</ds:X509Certificate>',                                     // 8
+    '    </ds:X509Data></ds:KeyInfo></md:KeyDescriptor>',
+    '    <md:KeyDescriptor use="encryption">',
+    '      <ds:KeyInfo><ds:KeyValue><ds:RSAKeyValue><ds:Modulus>AAAA</ds:Modulus></ds:RSAKeyValue></ds:KeyValue></ds:KeyInfo>', // 11
+    '      <md:EncryptionMethod Algorithm="http://www.w3.org/2009/xmlenc11#aes256-gcm"/>',             // 12
+    '      <md:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p"/>',        // 13
+    '      <md:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#tripledes-cbc"/>',         // 14
+    '      <md:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#kw-aes128"/>',             // 15
+    '      <md:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#rsa-1_5"/>',               // 16
+    '    </md:KeyDescriptor>',
+    '  </md:SPSSODescriptor>',
+    '</md:EntityDescriptor>');
+  assert.deepEqual(hits('saml/sp-metadata.xml', md), ['3 sha-256 ' + I, '4 rsa-pkcs1 ' + ID, '6 x509-classic ' + ID, '8 x509-classic ' + ID, '11 rsa ' + ID, '12 aes-256 ' + C, '13 rsa-oaep ' + C, '14 3des ' + C, '15 aes-128 ' + C, '16 rsa-pkcs1 ' + C]);
+  const signed = lines(
+    '<samlp:Response>',
+    '  <ds:Signature>',
+    '    <ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>',              // 3 the key, and the broken hash
+    '    <ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>',                     // 4
+    '    <ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha384"/>',     // 5
+    '    <ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#hmac-sha1"/>',             // 6
+    '    <ds:SignatureMethod Algorithm="http://www.w3.org/2007/05/xmldsig-more#sha1-rsa-MGF1"/>',    // 7
+    '    <ds:SignatureMethod Algorithm="http://www.w3.org/2007/05/xmldsig-more#sha256-rsa-MGF1"/>',  // 8
+    '    <ds:SignatureMethod Algorithm="http://www.w3.org/2021/04/xmldsig-more#eddsa-ed25519"/>',    // 9
+    '    <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#sha3-256"/>',            // 10
+    '    <ds:EncryptionMethod Algorithm="http://www.w3.org/2009/xmlenc11#ECDH-ES"/>',                // 11
+    '    <ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha224"/>',
+    '    <xenc:AgreementMethod Algorithm="http://www.w3.org/2001/04/xmlenc#dh"/>',                   // 13
+    '    <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#md5"/>',                 // 14
+    '  </ds:Signature>',
+    '  <!-- <ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#hmac-sha256"/> -->',
+    '  <see href="http://www.w3.org/2000/09/xmldsig#dsa-sha1">DSA</see>',
+    '  <p>http://www.w3.org/2000/09/xmldsig#dsa-sha1</p>',
+    '  <Algorithm>http://www.w3.org/2000/09/xmldsig#dsa-sha1</Algorithm>',                           // 19
+    '  <documentation><Algorithm>http://www.w3.org/2000/09/xmldsig#rsa-sha1</Algorithm></documentation>',
+    '</samlp:Response>');
+  assert.deepEqual(hits('test/fixtures/signed-response.xml', signed), ['3 rsa-pkcs1 ' + ID, '3 sha1 ' + ID, '4 sha1 ' + I, '5 ecdsa ' + ID, '6 hmac-sha1 ' + I, '7 rsa-pss ' + ID, '7 sha1 ' + ID, '8 rsa-pss ' + ID,
+    '9 ed25519 ' + ID, '10 sha3 ' + I, '11 ecdh ' + C, '13 dh ' + C, '14 md5 ' + I, '19 dsa ' + ID, '19 sha1 ' + ID]);
+  // python3-saml settings: the certificate and key written in, signed flags, algorithm URIs as values
+  const py = lines('{', '  "sp": {', '    "x509cert": "' + cert + '",', '    "privateKey": "MIIE' + 'FAKEkey0'.repeat(9) + '"', '  },', '  "idp": { "x509cert": "" },', '  "security": {',
+    '    "authnRequestsSigned": true,', '    "wantAssertionsSigned": false,', '    "signatureAlgorithm": "http://www.w3.org/2001/04/xmldsig-more#rsa-sha512",', '    "digestAlgorithm": "http://www.w3.org/2001/04/xmlenc#sha512"', '  }', '}');
+  assert.deepEqual(hits('saml/settings.json', py), ['3 x509-classic ' + ID, '4 private-key-file ' + C, '8 x509-classic ' + ID, '10 rsa-pkcs1 ' + ID, '11 sha-512 ' + I]);
+  // a URI that is a link, a label, sits under a label, or sits in a sentence sets nothing
+  for (const v of ['href: http://www.w3.org/2000/09/xmldsig#rsa-sha1', 'description: http://www.w3.org/2000/09/xmldsig#rsa-sha1', 'examples:\n  signatureAlgorithm: http://www.w3.org/2000/09/xmldsig#rsa-sha1',
+    'note: "see http://www.w3.org/2000/09/xmldsig#rsa-sha1"', 'algorithms:\n  - http://www.w3.org/2000/09/xmldsig#rsa-sha1'])
+    assert.deepEqual(hits('a.yaml', v), v.startsWith('algorithms') ? ['1 rsa-pkcs1 ' + ID, '1 sha1 ' + ID, '2 rsa-pkcs1 ' + ID, '2 sha1 ' + ID] : [], v);
+  assert.deepEqual(hits('a.properties', 'saml.signature.algorithm=http://www.w3.org/2000/09/xmldsig#rsa-sha1\nxmlns=http://www.w3.org/2000/09/xmldsig#rsa-sha1'), ['1 rsa-pkcs1 ' + ID, '1 sha1 ' + ID]);
+  // signed flags: at a key's place, not in a sentence, not under a label; true only
+  assert.deepEqual(hits('saml.json', '{"note": "set wantAssertionsSigned: true", "examples": {"wantAssertionsSigned": true}, "signMetadata": 0}'), []);
+  assert.deepEqual(hits('saml.yaml', 'examples:\n  wantAssertionsSigned: true\nsingle-sign-on:\n  sign-request: true'), ['4 x509-classic ' + ID]);
+  assert.deepEqual(hits('saml.xml', '<docs><WantAssertionsSigned>true</WantAssertionsSigned></docs>\n<help><md:SPSSODescriptor WantAssertionsSigned="true"/></help>'), []);
+});
+
+test('key material in settings, XML settings by name and value, and the elements a match sits in', () => {
+  const b64 = 'MIIE' + 'FAKEkey0'.repeat(9);
+  // a certificate or private key written into a setting: by its key's words; a long value under any other name is nothing
+  assert.deepEqual(hits('realm.json', '{\n"certificate": "' + b64 + '",\n"privateKey": "' + b64 + '",\n"publicKey": "' + b64 + '",\n"secret": "' + b64 + '"\n}'), ['2 x509-classic ' + ID, '3 private-key-file ' + C]);
+  assert.deepEqual(hits('a.yaml', 'notes:\n  privateKey: ' + b64 + '\nhelpCertificate: ' + b64), [], 'under a label, or named for one');
+  assert.deepEqual(hits('a.yaml', 'certificate_sha256: ' + H64 + H64), [], 'hex alone is a digest, not key material');
+  assert.deepEqual(hits('a.json', '{"note": "certificate: ' + b64 + '"}'), [], 'inside a sentence');
+  // XML settings: <add key value>, <property name value>, <Set name>text</Set>, an element named for the setting
+  const xml = lines('<Configure>', '  <Set name="KeyStorePath">etc/keystore.p12</Set>', '  <property name="signatureAlgorithm" value="SHA256withECDSA" />', '  <add key="Ui.Algorithm" value="RS256" />',
+    '  <entry key="jwt.alg">ES512</entry>', '  <signatureAlgorithm>SHA1withRSA</signatureAlgorithm>', '  <PrivateKey>' + b64 + '</PrivateKey>', '  <keystore>${user.home}/release.jks</keystore>', '  <docs><cipher>RC4</cipher></docs>',
+    '  <property name="password" ref="pw" />', '</Configure>');
+  assert.deepEqual(hits('jetty.xml', xml), ['2 private-key-file ' + C, '2 x509-classic ' + ID, '3 ecdsa ' + ID, '5 jwt-es ' + ID, '6 rsa-pkcs1 ' + ID, '7 private-key-file ' + C, '8 x509-classic ' + ID]);
+  // the elements open at a match: a closing tag closes the nearest of its name, a self-closing tag none
+  assert.deepEqual(hits('a.xml', '<help><x/></help>\n<signatureAlgorithm>SHA1withRSA</signatureAlgorithm>'), ['2 rsa-pkcs1 ' + ID]);
+  assert.deepEqual(hits('a.xml', '<help><a></a><x/>\n<signatureAlgorithm>SHA1withRSA</signatureAlgorithm></help>'), []);
+  assert.deepEqual(hits('a.xml', '</stray><signatureAlgorithm>SHA1withRSA</signatureAlgorithm>'), ['1 rsa-pkcs1 ' + ID]);
+  assert.deepEqual(hits('a.xml', '<x509cert>' + b64 + '</x509cert>'), ['1 x509-classic ' + ID], 'key material in an element no setting is named for');
+});
+
+test('more settings: password hash costs, Django hashers, service account keys, SOPS recipients, a bare key file', () => {
+  assert.deepEqual(hits('.env.example', 'BCRYPT_ROUNDS=12\nARGON2_MEMORY_COST=65536\nSCRYPT_N=16384\nAPP_BCRYPT_SALT_ROUNDS=10\nBCRYPT_ROUNDS=\nBCRYPT_ENABLED=true'), ['1 bcrypt ' + C, '2 argon2 ' + C, '3 scrypt ' + C, '4 bcrypt ' + C]);
+  assert.deepEqual(hits('config.yaml', 'auth:\n  argon2:\n    time_cost: 3\n  bcrypt_cost: 12'), ['4 bcrypt ' + C]);
+  assert.deepEqual(hits('settings.yaml', 'PASSWORD_HASHERS:\n  - django.contrib.auth.hashers.Argon2PasswordHasher\n  - django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher\n  - django.contrib.auth.hashers.UnsaltedMD5PasswordHasher\n  - django.contrib.auth.hashers.CustomPasswordHasher'),
+    ['2 argon2 ' + C, '3 pbkdf2-sha1 ' + C, '4 md5 ' + C]);
+  assert.deepEqual(hits('.env.example', 'PASSWORD_HASH_ALGO=PASSWORD_ARGON2ID\nHASH_DRIVER=bcrypt'), ['1 argon2 ' + C, '2 bcrypt ' + C]);
+  const sa = '{\n  "type": "service_account",\n  "private_key": "-----BEGIN PRIVATE KEY-----\\nFAKE\\n-----END PRIVATE KEY-----\\n"\n}';
+  assert.deepEqual(hits('keys/sa.json', sa), ['2 rsa ' + ID]);
+  assert.deepEqual(hits('keys/sa.json', '{"type": "service_account", "private_key_id": "x"}'), []);
+  assert.deepEqual(hits('.sops.yaml', 'creation_rules:\n  - path_regex: secrets/.*\n    pgp: FBC7B9E2A4F9289AC0C1D4843D16CEE4A27381B4\n  - key_groups:\n      - pgp:\n          - 85D77543B3D624B63CEA9E6DBC17301B491B3F21\n    age: x'), ['3 pgp ' + C, '5 pgp ' + C]);
+  assert.deepEqual(hits('.sops.yaml', 'pgp: not-a-fingerprint'), []);
+  assert.deepEqual(hits('config/master.key', 'f4c0ffee0123456789abcdef01234567\n'), ['1 private-key-file ' + C]);
+  assert.deepEqual(hits('wg/peer.key', 'yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk='), ['1 private-key-file ' + C]);
+  assert.deepEqual(hits('keys/README.key', 'put the key here'), [], 'words are not a key');
+  assert.deepEqual(hits('keys/id.pub', 'AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'), [], 'a bare key only in a .key file');
+});
+
+test('applies, round 3: lockfiles, checksum files, Nix files and settings templates are read; documentation sites are not', () => {
+  for (const p of ['go.sum', 'flake.lock', 'pubspec.lock', 'ios/Podfile.lock', 'mix.lock', 'uv.lock', 'Gemfile.lock', 'deno.lock', 'composer.lock', 'Pipfile.lock', 'packages.lock.json',
+    'default.nix', 'SHA256SUMS', 'sha256sums.txt', 'checksums.txt', 'B2SUMS', 'MD5SUMS', 'app.tar.gz.sha256', 'app.jar.md5', '.env.example', '.env.sample', 'config/.env.template', 'web.config', 'machine.config', 'gradle/verification-metadata.xml'])
+    assert.equal(MOD.applies(kindOf(p), readAs(p)), true, p);
+  for (const p of ['mkdocs.yml', 'docs/mkdocs.yaml', '_config.yml', 'book.toml', 'antora.yml', 'docfx.json', '.readthedocs.yaml', 'notes.lock.md', '.env'])
+    assert.equal(MOD.applies(kindOf(p), readAs(p)), false, p);
+  assert.deepEqual(hits('mkdocs.yml', 'extra:\n  algorithms: [RS256, ES256]\n  tls_groups: X25519MLKEM768'), []);
+});
+
+test('SSH algorithm lists in settings: a key exchange list with a hybrid is one entry, other lists say what they name', () => {
+  const ssh = lines(
+    'ssh_kex:',
+    '  - mlkem768x25519-sha256',
+    '  - curve25519-sha256',
+    'sshd_kex_algorithms: [curve25519-sha256@libssh.org, ecdh-sha2-nistp384, diffie-hellman-group14-sha256]',  // 4
+    'ssh_ciphers: chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-ctr,3des-cbc',                     // 5
+    'ssh_macs: [hmac-sha2-512-etm@openssh.com, hmac-sha1, umac-128@openssh.com]',                               // 6
+    'ssh_host_key_algorithms: [ssh-ed25519, rsa-sha2-512, ecdsa-sha2-nistp256, ssh-dss]',                       // 7
+    'KexAlgorithms: curve448-sha512',                                                                            // 8
+    'ssh_banner: curve25519',
+    'ssh_port: 22',
+    'ssh_ciphers: "Use chacha20 or aes256 here"');
+  assert.deepEqual(hits('group_vars/all.yml', ssh), ['1 tls-pq-hybrid ' + C, '4 dh ' + C, '4 p-384 ' + C, '4 x25519 ' + C, '5 3des ' + C, '5 aes-128 ' + C, '5 aes-256 ' + C, '5 chacha20-poly1305 ' + C,
+    '6 hmac-sha1 ' + I, '6 hmac-sha512 ' + I, '7 dsa ' + ID, '7 ssh-ecdsa ' + ID, '7 ssh-ed25519 ' + ID, '7 ssh-rsa ' + ID, '8 x448 ' + C]);
+  assert.deepEqual(hits('vars.yml', 'docs:\n  ssh_kex: [curve25519-sha256]\nssh_macs:\n  name: x'), []);
+  assert.deepEqual(hits('vars.yml', 'ssh_ciphers: [mlkem768x25519-sha256]'), [], 'a hybrid is a key exchange, not a cipher');
+});
+
+test('CSP hash sources, Android and iOS certificate pins, App Transport Security, a browser extension key', () => {
+  const csp = "add_header Content-Security-Policy \"default-src 'self'; script-src 'self' 'sha256-" + 'A'.repeat(43) + "=' 'sha384-" + 'B'.repeat(64) + "'\";";
+  assert.deepEqual(hits('nginx.conf', csp), ['1 sha-256 ' + I, '1 sha-384 ' + I, '1 sri-sha256 ' + I, '1 sri-sha384 ' + I]);
+  assert.deepEqual(hits('vercel.json', '{"headers": [{"key": "Content-Security-Policy", "value": "script-src \'sha512-' + 'C'.repeat(86) + '==\'"}]}'), ['1 sha-512 ' + I, '1 sri-sha512 ' + I]);
+  assert.deepEqual(hits('a.yaml', "examples:\n  csp: \"script-src 'sha256-" + 'A'.repeat(43) + "='\""), [], 'under a label');
+  assert.deepEqual(hits('a.yaml', "csp: \"script-src 'sha256-tooShort='\""), []);
+  const nsc = lines('<network-security-config>', '  <domain-config>', '    <pin-set expiration="2027-01-01">', '      <pin digest="SHA-256">7HIpactkIAq2Y49orFOOQKurWxmmSFZhBCoQYcRhJ3Y=</pin>', '    </pin-set>',
+    '    <trust-anchors>', '      <certificates src="@raw/internal_ca"/>', '      <certificates src="system"/>', '    </trust-anchors>', '  </domain-config>', '</network-security-config>');
+  assert.deepEqual(hits('app/src/main/res/xml/network_security_config.xml', nsc), ['4 sha-256 ' + I, '4 x509-classic ' + ID, '7 x509-classic ' + ID]);
+  // (a pin by a digest Android does not take is no certificate pin; the digest setting still names its hash)
+  assert.deepEqual(hits('nsc.xml', '<pin digest="SHA-1">\n  7HIpactkIAq2Y49orFOOQKurWxm=</pin>\n<pin digest="MD5">7HIpactkIAq2Y49orFOOQKurWxm=</pin>'), ['1 sha1 ' + I, '1 x509-classic ' + ID, '3 md5 ' + I]);
+  const ats = lines('<dict>', '  <key>NSAppTransportSecurity</key>', '  <dict>', '    <key>NSExceptionDomains</key>', '    <dict><key>legacy.example.test</key><dict>', '      <key>NSExceptionMinimumTLSVersion</key>', '      <string>TLSv1.0</string>',
+    '    </dict></dict>', '    <key>NSPinnedLeafIdentities</key><array><dict>', '      <key>SPKI-SHA256-BASE64</key>', '      <string>r/mIkG3eEpVdm+u/ko/cwxzOMo1bk4TyHIlByibiA5E=</string>', '    </dict></array>', '  </dict>', '</dict>');
+  assert.deepEqual(hits('ios/App/Info.plist', ats), ['6 tls-classic ' + C, '10 sha-256 ' + I, '10 x509-classic ' + ID]);
+  assert.deepEqual(hits('Info.plist', '<key>NSExceptionMinimumTLSVersion</key>\n<string>$(TLS_MIN)</string>'), []);
+  // a browser extension's key: in its manifest only
+  const key = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA' + 'FAKEkey0'.repeat(12);
+  assert.deepEqual(hits('extension/manifest.json', '{\n  "manifest_version": 3,\n  "name": "Example",\n  "key": "' + key + '"\n}'), ['4 rsa ' + ID]);
+  assert.deepEqual(hits('extension/manifest.json', '{\n  "name": "Example",\n  "key": "' + key + '"\n}'), [], 'not an extension manifest');
+  assert.deepEqual(hits('config.json', '{\n  "manifest_version": 3,\n  "key": "' + key + '"\n}'), [], 'not a manifest');
+});
+
+test('nginx secure links: MD5 by secure_link, secure_link_md5 and secure_link_secret, an HMAC by secure_link_hmac_algorithm, wherever nginx starts a statement', () => {
+  const site = lines(
+    'server {',
+    '  listen 443 ssl;',
+    '  location /exports/ {',
+    '    secure_link $arg_st,$arg_e;',                                                      // 4 the stock module checks MD5
+    '    secure_link_md5 "$secure_link_expires$uri$remote_addr $export_secret";',           // 5
+    '    if ($secure_link = "") { return 403; }',                                            // 6 a variable, not a directive
+    '  }',
+    '  location /p/ { secure_link_secret s3cr3t; }',                                         // 8 after {
+    '  location /q/ { set $a 1; secure_link_md5 $uri$secret; }',                             // 9 after ;
+    '}');
+  assert.deepEqual(hits('sites-available/files.conf', site), ['2 tls-classic ' + C, '4 md5 ' + I, '5 md5 ' + I, '8 md5 ' + I, '9 md5 ' + I]);
+  assert.ok(vias('a.conf', 'secure_link_md5 "$uri x";').includes('nginx secure_link_md5, MD5'));
+  const hmac = lines('location /f/ {', '  secure_link_hmac $arg_st,$arg_ts,$arg_e;', '  secure_link_hmac_secret my_secret_key;', '  secure_link_hmac_message $uri|$arg_ts|$arg_e;', '  secure_link_hmac_algorithm sha256;', '}',
+    'location /g/ { secure_link_hmac_algorithm SHA512; }', 'location /h/ { secure_link_hmac_algorithm "sha1"; }', 'location /i/ { secure_link_hmac_algorithm sha3-256; }');
+  assert.deepEqual(hits('hmac.conf', hmac), ['5 hmac-sha256 ' + I, '7 hmac-sha512 ' + I, '8 hmac-sha1 ' + I], 'the HMAC its algorithm names; a hash it has no HMAC for says nothing');
+  assert.ok(vias('hmac.conf', hmac).includes('nginx secure_link_hmac sha256'));
+  // an ingress controller's snippets: a block scalar, or the first statement of a quoted snippet
+  const ing = lines('metadata:', '  annotations:', '    nginx.ingress.kubernetes.io/configuration-snippet: |', '      secure_link $arg_md5,$arg_expires;', '      secure_link_md5 "$secure_link_expires$uri secret";',
+    '    nginx.ingress.kubernetes.io/server-snippet: "secure_link_secret abc;"', "    nginx.ingress.kubernetes.io/location-snippet: 'secure_link_hmac_algorithm sha384;'");
+  assert.deepEqual(hits('ingress.yaml', ing), ['4 md5 ' + I, '5 md5 ' + I, '6 md5 ' + I, '7 hmac-sha384 ' + I]);
+  // not a signed link: a comment, nginx variables, an empty expression, a string, a longer key, a label, prose without a ;
+  assert.deepEqual(hits('notes.conf', lines('# secure_link_md5 "$uri secret";', "log_format sl '$secure_link $secure_link_expires';", 'if ($secure_link = "0") { return 410; }', 'secure_link_md5 "";', 'map $uri $x { default 1; }')), []);
+  assert.deepEqual(hits('notes.yaml', lines('description: |', '  secure_link_md5 "$uri x";', 'note: "secure_link_md5 x;"', 'secure_link_md5_help: x', 'text: |', '  secure_link_md5 builds the hash')), []);
+  assert.deepEqual(hits('notes.md.yaml', 'snippet: "secure_link_md5 x;"'), [], 'a key that only ends like a snippet');
+  // an upstream hash is load balancing, not a checksum
+  assert.deepEqual(hits('upstream.conf', lines('upstream b {', '  hash $request_uri consistent;', '  server a.internal:1;', '}', 'server_names_hash_bucket_size 64;')), []);
+});
+
+test('digest authentication and mail logins: nginx auth_digest, CRAM-MD5 and APOP, Apache AuthType Digest and AuthDigestAlgorithm in any case; basic authentication is no use', () => {
+  assert.deepEqual(hits('auth.conf', lines('location /admin/ {', '  auth_digest "Restricted";', '  auth_digest_user_file /etc/nginx/passwd.digest;', '}', 'location /open/ { auth_digest off; }',
+    'location /b/ {', '  auth_basic "x";', '  auth_basic_user_file /etc/nginx/.htpasswd;', '}')), ['2 md5 ' + C]);
+  assert.deepEqual(hits('mail.conf', lines('mail {', '  server {', '    listen 25;', '    protocol smtp;', '    smtp_auth login plain cram-md5;', '    pop3_auth plain apop cram-md5;', '    imap_auth login plain;', '    smtp_auth cram-md5x xapop;', '  }', '}')),
+    ['5 hmac-md5 ' + C, '6 hmac-md5 ' + C, '6 md5 ' + C]);
+  assert.ok(vias('mail.conf', 'pop3_auth apop;').includes('nginx mail pop3_auth apop'));
+  const apache = lines('<Location "/private/">', '    AuthType Digest', '    AuthName "private area"', '    AuthDigestProvider file', '    AuthUserFile "/web/auth/.digest_pw"', '    Require valid-user', '</Location>');
+  assert.deepEqual(hits('httpd.conf', apache), ['2 md5 ' + C]);
+  assert.ok(vias('httpd.conf', apache).includes('Apache digest authentication, MD5'));
+  assert.equal(MOD.applies(kindOf('public/.htaccess'), readAs('public/.htaccess')), true, '.htaccess is Apache configuration');
+  assert.deepEqual(hits('public/.htaccess', lines('AuthType "Digest"', 'AuthDigestAlgorithm MD5-sess', 'authtype digest', 'AUTHDIGESTALGORITHM md5', 'AuthType Basic', 'AuthBasicProvider file', 'AuthUserFile /srv/.htpasswd')),
+    ['1 md5 ' + C, '2 md5 ' + C, '3 md5 ' + C, '4 md5 ' + C]);
+  // a comment, a sentence, an algorithm mod_auth_digest does not have, a longer word, a label; Apache in a ConfigMap is read
+  assert.deepEqual(hits('vhost.conf', lines('# AuthType Digest', 'AuthType Digest is weak', 'AuthDigestAlgorithm SHA-256', 'AuthTypeDigest x')), []);
+  assert.deepEqual(hits('cm.yaml', lines('help: |', '  AuthType Digest', 'data:', '  httpd.conf: |', '    AuthType Digest')), ['5 md5 ' + C]);
+});
+
+test('TLS signature algorithms: OpenSSL SignatureAlgorithms and sigalgs, HAProxy, Envoy, Java; each scheme names its key, curve and a broken hash', () => {
+  assert.deepEqual(hits('ssl.conf', lines('SSLOpenSSLConfCmd SignatureAlgorithms rsa_pss_rsae_sha256:ecdsa_secp256r1_sha256:ed25519:rsa_pkcs1_sha1', 'SSLOpenSSLConfCmd ClientSignatureAlgorithms RSA+SHA256:ECDSA+SHA1')), [
+    '1 ed25519 ' + ID, '1 p-256 ' + ID, '1 rsa-pkcs1 ' + ID, '1 rsa-pss ' + ID, '1 sha1 ' + ID, '1 tls-classic ' + C,
+    '2 ecdsa ' + ID, '2 rsa-pkcs1 ' + ID, '2 sha1 ' + ID, '2 tls-classic ' + C]);
+  assert.ok(vias('ssl.conf', 'SSLOpenSSLConfCmd SignatureAlgorithms rsa_pkcs1_sha1').includes('TLS signature scheme rsa_pkcs1_sha1'));
+  // a file that names its groups: the schemes still count, the key exchange is the groups' to say
+  assert.deepEqual(hits('nginx.conf', lines('ssl_conf_command SignatureAlgorithms RSA-PSS+SHA256:ECDSA+SHA384;', 'ssl_conf_command Groups X25519MLKEM768;', 'proxy_ssl_conf_command ClientSignatureAlgorithms PSS+SHA512;')),
+    ['1 ecdsa ' + ID, '1 rsa-pss ' + ID, '2 tls-pq-hybrid ' + C, '3 rsa-pss ' + ID]);
+  assert.deepEqual(hits('haproxy.cfg', lines('global', '  ssl-default-bind-sigalgs RSA-PSS+SHA256:ed448:DSA+SHA1', '  ssl-default-server-client-sigalgs RSA+MD5', 'frontend f', '  bind :443 ssl crt /etc/haproxy/a.pem sigalgs ecdsa_secp384r1_sha384 client-sigalgs rsa_pkcs1_sha1 alpn h2')), [
+    '2 dsa ' + ID, '2 ed448 ' + ID, '2 rsa-pss ' + ID, '2 sha1 ' + ID, '2 tls-classic ' + C, '3 md5 ' + ID, '3 rsa-pkcs1 ' + ID, '3 tls-classic ' + C,
+    '5 p-384 ' + ID, '5 rsa-pkcs1 ' + ID, '5 sha1 ' + ID, '5 tls-classic ' + C, '5 x509-classic ' + ID]);
+  assert.deepEqual(hits('envoy.yaml', lines('common_tls_context:', '  tls_params:', '    signature_algorithms:', '      - rsa_pss_pss_sha384', '      - ecdsa_secp521r1_sha512', '      - mldsa65', '      - ML-DSA-87', '      - ecdsa_sha1')),
+    ['3 ml-dsa ' + ID, '3 p-521 ' + ID, '3 rsa-pss ' + ID, '3 sha1 ' + ID, '3 tls-classic ' + C]);
+  assert.deepEqual(hits('openssl.cnf', lines('[system_default_sect]', 'SignatureAlgorithms = RSA+SHA1:ECDSA+SHA256', 'MinProtocol = TLSv1.2')), ['2 ecdsa ' + ID, '2 rsa-pkcs1 ' + ID, '2 sha1 ' + ID, '2 tls-classic ' + C, '3 tls-classic ' + C]);
+  assert.deepEqual(hits('java.properties', lines('jdk.tls.client.SignatureSchemes=ecdsa_secp256r1_sha256,rsa_pkcs1_sha1', 'jdk.tls.server.SignatureSchemes=ed25519')),
+    ['1 p-256 ' + ID, '1 rsa-pkcs1 ' + ID, '1 sha1 ' + ID, '1 tls-classic ' + C, '2 ed25519 ' + ID, '2 tls-classic ' + C]);
+  assert.deepEqual(hits('deploy.yaml', 'env:\n  JAVA_TOOL_OPTIONS: "-Djdk.tls.client.SignatureSchemes=rsa_pkcs1_sha1"'), ['2 rsa-pkcs1 ' + ID, '2 sha1 ' + ID, '2 tls-classic ' + C]);
+  // a value with no TLS scheme is an algorithm setting (JWS names, an XML signature word), by name or by a key's tail
+  assert.deepEqual(hits('.env.example', lines('JWT_SIGNATURE_ALGORITHMS=RS256', 'TLS_SIGNATURE_ALGORITHMS=rsa_pkcs1_sha1')), ['1 jwt-rs ' + ID, '2 rsa-pkcs1 ' + ID, '2 sha1 ' + ID, '2 tls-classic ' + C]);
+  assert.deepEqual(hits('oidc.yaml', lines('client:', '  signature_algorithms: [RS256, ES256]', '  signature-algorithms: rsa-sha256')), ['2 jwt-es ' + ID, '2 jwt-rs ' + ID, '3 rsa-pkcs1 ' + ID]);
+  // a label, a key that says help, a sentence, an empty list, words that only start like schemes
+  assert.deepEqual(hits('ui.yaml', lines('ui:', '  signature_algorithms: [rsa_pkcs1_sha1]', 'help_sigalgs: rsa_pkcs1_sha1', 'sigalgs: "Pick the signature algorithms"', 'signature_algorithms: []', 'sigalgs: rsa_pss ecdsa ed25519ph rsa_pkcs1 xrsa+sha256 mldsa')), []);
+});
+
+test('session ticket and QUIC token keys: a key kept by a relative path (or written as base64) is a key in the repository; absolute, home, variable and template paths are not', () => {
+  const nginx = lines('ssl_session_ticket_key tickets/current.key;', 'ssl_session_ticket_key /etc/nginx/tickets/prev.key;', 'quic_host_key ./quic/host.key;', 'ssl_session_tickets off;', 'ssl_session_ticket_key {{ nginx_ticket_key }};',
+    'ssl_session_ticket_key C:/nginx/t.key;', 'ssl_session_ticket_key ~/t.key;', 'ssl_session_ticket_key $prefix/t.key;');
+  assert.deepEqual(hits('tickets.conf', nginx), ['1 private-key-file ' + C, '1 tls-classic ' + C, '2 tls-classic ' + C, '3 private-key-file ' + C, '3 tls-classic ' + C, '6 tls-classic ' + C, '7 tls-classic ' + C, '8 tls-classic ' + C]);
+  assert.ok(vias('tickets.conf', nginx).includes('TLS ticket key in the repository, ssl_session_ticket_key'));
+  assert.deepEqual(hits('tickets.conf', 'ssl_ecdh_curve X25519MLKEM768;\nssl_session_ticket_key ticket.key;'), ['1 tls-pq-hybrid ' + C, '2 private-key-file ' + C]);
+  assert.deepEqual(hits('ssl.conf', 'SSLSessionTicketKeyFile conf/ticket.key\nSSLSessionTicketKeyFile /etc/httpd/ticket.key'), ['1 private-key-file ' + C, '1 tls-classic ' + C, '2 tls-classic ' + C]);
+  assert.deepEqual(hits('haproxy.cfg', 'frontend f\n  bind :443 ssl crt /etc/haproxy/a.pem tls-ticket-keys certs/tickets.key alpn h2'), ['2 private-key-file ' + C, '2 tls-classic ' + C, '2 x509-classic ' + ID]);
+  const b64 = 'Q'.repeat(20) + 'abcdefghijklmnopqrstuvwxyz0123456789+/ABCDEFGHIJKLMNOPQRSTUVWXYZxyz0123456789abcdefghij';
+  assert.deepEqual(hits('cm.yaml', 'data:\n  ssl-session-ticket-key: "' + b64 + '"\n  ssl-session-ticket-key-note: x'), ['2 private-key-file ' + C, '2 tls-classic ' + C]);
+});
+
+test('Apache: proxy client certificates, the proxy engine, ECDH parameters, mod_md, mod_session_crypto, mod_auth_openidc, mod_auth_mellon; nginx ACME, HAProxy jwt_verify, lighttpd secdownload', () => {
+  const proxy = lines('<VirtualHost *:443>', '  SSLProxyEngine on', '  SSLProxyMachineCertificateFile conf/proxy-client.pem', '  SSLProxyMachineCertificatePath /etc/pki/proxy', '  SSLProxyMachineCertificateChainFile /etc/pki/chain.pem',
+    '  SSLProxyCACertificatePath /etc/pki/ca', '  SSLProxyVerify require', '  SSLProxyVerify none', '</VirtualHost>');
+  assert.deepEqual(hits('proxy.conf', proxy), ['2 tls-classic ' + C, '3 private-key-file ' + C, '3 tls-classic ' + C, '3 x509-classic ' + ID, '4 tls-classic ' + C, '4 x509-classic ' + ID,
+    '5 tls-classic ' + C, '5 x509-classic ' + ID, '6 tls-classic ' + C, '6 x509-classic ' + ID, '7 x509-classic ' + ID]);
+  assert.deepEqual(hits('ecdh.conf', 'SSLOpenSSLConfCmd ECDHParameters secp384r1\nSSLOpenSSLConfCmd ECDHParameters Automatic'), ['1 tls-classic ' + C]);
+  assert.deepEqual(hits('ecdh.conf', 'SSLOpenSSLConfCmd ECDHParameters X25519MLKEM768'), ['1 tls-pq-hybrid ' + C]);
+  // mod_md: a managed domain's certificate, RSA 2048 unless MDPrivateKeys says; its static certificate and key files
+  assert.deepEqual(hits('md.conf', lines('MDomain example.org www.example.org', 'MDCertificateAgreement accepted', 'MDCertificateFile /etc/md/a.crt', 'MDCertificateKeyFile md/a.key')),
+    ['1 rsa ' + ID, '1 x509-classic ' + ID, '3 tls-classic ' + C, '3 x509-classic ' + ID, '4 private-key-file ' + C, '4 tls-classic ' + C]);
+  assert.ok(vias('md.conf', 'MDomain example.org').includes('mod_md default key, RSA 2048'));
+  assert.deepEqual(hits('md.conf', lines('<MDomainSet example.net>', '  MDPrivateKeys secp384r1 rsa3072', '</MDomainSet>', 'MDPrivateKeys RSA 4096')), ['1 x509-classic ' + ID, '2 p-384 ' + ID, '2 rsa ' + ID, '4 rsa ' + ID]);
+  assert.deepEqual(hits('md.conf', lines('MDomain is set below', 'MDomain localhost', 'MDPrivateKeys ;;')), []);
+  assert.deepEqual(hits('md.yaml', 'notes: |\n  MDomain example.org'), [], 'under a label');
+  // mod_session_crypto: the cipher SessionCryptoCipher names, else aes256 where sessions are on and a passphrase is set
+  assert.deepEqual(hits('session.conf', lines('Session On', 'SessionCookieName session path=/', 'SessionCryptoPassphrase secret')), ['3 aes-256 ' + C]);
+  assert.deepEqual(hits('session.conf', lines('Session On', 'SessionCryptoCipher 3des192', 'SessionCryptoPassphraseFile conf/pass')), ['2 3des ' + C]);
+  assert.deepEqual(hits('session.conf', 'SessionCryptoPassphrase secret'), [], 'sessions not on');
+  assert.deepEqual(hits('session.conf', lines('SessionCryptoPassphrase secret', 'SessionCryptoCipher aes128', 'SessionCryptoCipher blowfish')), ['2 aes-128 ' + C]);
+  assert.deepEqual(hits('session.yaml', lines('help: |', '  Session On', '  SessionCryptoCipher aes128', '  SessionCryptoPassphrase x')), []);
+  // mod_auth_openidc and mod_auth_mellon: JWS and JWE algorithms, an XML signature method, signing keys and certificates
+  assert.deepEqual(hits('openidc.conf', lines('OIDCIDTokenSignedResponseAlg RS256', 'OIDCIDTokenEncryptedResponseAlg RSA-OAEP', 'OIDCIDTokenEncryptedResponseEnc A256GCM', 'OIDCUserInfoSignedResponseAlg ES384', 'OIDCPrivateKeyFiles sig1#conf/oidc-sig.pem', 'OIDCPrivateKeyFiles /etc/httpd/oidc.pem')),
+    ['1 jwt-rs ' + ID, '2 rsa-oaep ' + C, '3 aes-256 ' + C, '4 jwt-es ' + ID, '5 private-key-file ' + C]);
+  assert.deepEqual(hits('mellon.conf', lines('<Location />', '  MellonSPPrivateKeyFile saml/sp.key', '  MellonSPCertFile /etc/httpd/saml/sp.crt', '  MellonSignatureMethod rsa-sha1', '  MellonSPCertFile is the file', '</Location>')),
+    ['2 private-key-file ' + C, '3 x509-classic ' + ID, '4 rsa-pkcs1 ' + ID, '4 sha1 ' + ID]);
+  assert.deepEqual(hits('mellon.yaml', 'notes: |\n  MellonSPCertFile /etc/httpd/saml/sp.crt'), [], 'under a label');
+  // nginx's ACME module: the certificate it asks for, and the key its key= names
+  assert.deepEqual(hits('acme.conf', lines('acme_issuer le { uri https://acme.example.test/directory; }', 'server {', '  acme_certificate le key=ecdsa:384;', '  acme_certificate le;', '  acme_certificate le example.test key=rsa:2048;', '  ssl_certificate $acme_certificate;', '}')),
+    ['3 p-384 ' + ID, '3 x509-classic ' + ID, '4 x509-classic ' + ID, '5 rsa ' + ID, '5 x509-classic ' + ID]);
+  // HAProxy's jwt_verify: the algorithm written there, or the one an ACL pins the variable it reads to
+  const jwt = lines('frontend api', '  http-request set-var(txn.alg) http_auth_bearer,jwt_header_query("$.alg")', '  http-request deny unless { var(txn.alg) -m str RS256 }', '  http-request deny unless { var(txn.kid) -m str HS256 }',
+    '  http-request deny unless { http_auth_bearer,jwt_verify(txn.alg,"/etc/haproxy/pub.pem") -m int 1 }', '  http-request deny unless { http_auth_bearer,jwt_verify("ES256","/etc/haproxy/ec.pem") -m int 1 }', '  http-request deny unless { http_auth_bearer,jwt_verify(txn.none,"/k.pem") -m int 1 }');
+  assert.deepEqual(hits('haproxy.cfg', jwt), ['5 jwt-rs ' + ID, '6 jwt-es ' + ID]);
+  // lighttpd's secure downloads: MD5 unless secdownload.algorithm names another
+  assert.deepEqual(hits('lighttpd.conf', lines('server.modules += ( "mod_secdownload" )', 'secdownload.secret = "verysecret"', 'secdownload.uri-prefix = "/dl/"')), ['2 md5 ' + I]);
+  assert.deepEqual(hits('lighttpd.conf', 'secdownload.algorithm = "hmac-sha256"\nsecdownload.secret = "verysecret"'), ['1 hmac-sha256 ' + I]);
+  assert.deepEqual(hits('lighttpd.conf', 'secdownload.secret = ""\nsecdownload.uri-prefix = "/dl/"'), []);
+});
+
+test('performance: the nginx and Apache directive rules over a 2 MB text dense with them stay fast (what a whole file says is read once)', () => {
+  const unit = lines('secure_link_md5 x;', 'auth_digest "r";', 'AuthType Digest', 'SessionCryptoPassphrase x', 'MDomain a.example', 'MellonSPCertFile a/b.crt',
+    'http-request deny unless { jwt_verify(txn.a,"/k") }', 'secdownload.secret = "x"', 'sigalgs RSA+SHA1', 'ssl_session_ticket_key t.key;', '');
+  const big = unit.repeat(Math.floor((2 * 1024 * 1024 - 100) / unit.length)), t0 = Date.now();
+  for (const [re, fn] of MOD.RULES) { re.lastIndex = 0; let m, n = 0; while ((m = re.exec(big)) !== null && n++ < 5000) assert.ok(Array.isArray(fn(m, big, m.index, 'big.conf'))); }
+  assert.ok(Date.now() - t0 < 30000);
+  assert.deepEqual(hits('two.conf', lines('Session On', 'SessionCryptoPassphrase x')), ['2 aes-256 ' + C], 'and read again for the next file');
+  assert.deepEqual(hits('two.conf', lines('Session Off', 'SessionCryptoPassphrase x')), []);
 });

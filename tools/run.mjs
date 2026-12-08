@@ -46,7 +46,9 @@ const scoreOn = (dir) => {
   for (const e of expected) { let t = ''; try { t = readFileSync(join(dir, e.file), 'utf8'); } catch { t = ''; } byFile[e.file] = D.scan(e.file, t); }
   return { ...C.corpusScore(expected, { byFile, bucketOf: (id) => P.classify(id).bucket }), files: expected.length, dir };
 };
-const corpus = scoreOn(corpusDir), seen = corpusDir === 'test/corpus' ? null : { ...scoreOn('test/corpus'), note: 'seen: the scanner was improved on this corpus, so this score is not evidence and is not judged' };
+// every corpus before the one judged is seen: the scanner was improved on it, so its score is kept but never judged
+const CORPORA = ['test/corpus', 'test/corpus2', 'test/corpus3'], earlier = CORPORA.indexOf(corpusDir);
+const corpus = scoreOn(corpusDir), seen = earlier > 0 ? CORPORA.slice(0, earlier).map((d) => ({ ...scoreOn(d), note: 'seen: the scanner was improved on this corpus, so this score is not evidence and is not judged' })) : null;
 
 // 4 the smallest seal: one repository, and every outside host it calls, probed now
 const commit = spawnSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();

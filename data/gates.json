@@ -1,7 +1,7 @@
 {
  "witness": "v0.6",
- "total": 920,
- "killed": 920,
+ "total": 1335,
+ "killed": 1335,
  "clean": true,
  "files": {
   "src/primitives.mjs": {
@@ -59,8 +59,8 @@
    "clean": true
   },
   "src/reader.mjs": {
-   "total": 114,
-   "killed": 114,
+   "total": 120,
+   "killed": 120,
    "ignored": 0,
    "clean": true
   },
@@ -77,32 +77,44 @@
    "clean": true
   },
   "src/rules-python.mjs": {
-   "total": 140,
-   "killed": 140,
+   "total": 197,
+   "killed": 197,
    "ignored": 0,
    "clean": true
   },
   "src/rules-native.mjs": {
-   "total": 11,
-   "killed": 11,
+   "total": 25,
+   "killed": 25,
    "ignored": 0,
    "clean": true
   },
   "src/rules-ops.mjs": {
-   "total": 145,
-   "killed": 145,
+   "total": 169,
+   "killed": 169,
    "ignored": 0,
    "clean": true
   },
   "src/rules-config.mjs": {
-   "total": 56,
-   "killed": 56,
+   "total": 86,
+   "killed": 86,
    "ignored": 0,
    "clean": true
   },
   "src/costcase.mjs": {
    "total": 13,
    "killed": 13,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/rules-sql.mjs": {
+   "total": 32,
+   "killed": 32,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/rules-more.mjs": {
+   "total": 252,
+   "killed": 252,
    "ignored": 0,
    "clean": true
   }

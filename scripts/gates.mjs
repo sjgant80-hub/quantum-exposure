@@ -15,6 +15,8 @@ export const GATED = [
   ['src/rules-native.mjs', ['test/rules-native.test.mjs', 'test/engine.test.mjs']],
   ['src/rules-ops.mjs', ['test/rules-ops.test.mjs']],
   ['src/rules-config.mjs', ['test/rules-config.test.mjs']],
+  ['src/rules-more.mjs', ['test/rules-more.test.mjs']],
+  ['src/rules-sql.mjs', ['test/rules-sql.test.mjs']],
   ['src/detect.mjs', ['test/detect.test.mjs']],
   ['src/boundary.mjs', ['test/map.test.mjs']],
   ['src/triage.mjs', ['test/primitives.test.mjs']],

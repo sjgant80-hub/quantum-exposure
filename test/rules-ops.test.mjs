@@ -62,7 +62,13 @@ test('where a command runs: line starts, pipes, &&, subshells, wrappers, assignm
   assert.equal(at('a.sh', '"sha256sum" f', 'sha256sum'), 'cmd');
   assert.equal(at('a.sh', '  - "sha256sum f"', 'sha256sum'), 'cmd');
   assert.equal(at('Makefile', 'x:\n\t@sha256sum f', 'sha256sum'), 'cmd');
-  assert.equal(at('Makefile', 'SUM := sha256sum f', 'sha256sum'), 'cmd');
+  assert.equal(at('Makefile', 'SUM := sha256sum f', 'sha256sum'), '', 'a Makefile variable holds words');
+  assert.equal(at('Makefile', 'SUM := $(shell sha256sum f)', 'sha256sum'), 'cmd', '$(shell …) runs when make reads the line');
+  assert.equal(at('Makefile', 'SUM := $(shell cat f | sha256sum)', 'sha256sum'), 'pipe');
+  assert.equal(at('Makefile', 'all:\n\t@echo $(shell sha256sum f)', 'sha256sum'), 'cmd');
+  assert.equal(at('Makefile', 'all:\n\tH=sha256sum f', 'sha256sum'), '', 'a shell assignment in a recipe holds words too');
+  assert.equal(at('a.sh', 'LC_ALL=C sha256sum f', 'sha256sum'), 'cmd', 'an environment prefix is not a Makefile assignment');
+  assert.equal(at('a.sh', 'X := $(shell sha256sum f)', 'sha256sum'), '', '$(shell is a Makefile word');
   assert.equal(at('Dockerfile', 'RUN --mount=type=cache,target=/x sha256sum f', 'sha256sum'), 'cmd');
   assert.equal(at('Dockerfile', 'RUN set -e; \\\n    sha256sum f', 'sha256sum'), 'cmd');
   assert.equal(at('Dockerfile', 'LABEL x=1 \\\n    sha256sum f', 'sha256sum'), '');
@@ -139,8 +145,8 @@ test('where a command runs: heredocs print help, or write files and feed shells'
 test('openssl: keys, requests and certificates', () => {
   eq('gen.sh', 'openssl genrsa -aes256 -out k.pem 4096', '1 aes-256 confidentiality, 1 rsa identity');
   eq('gen.sh', '/usr/local/opt/openssl@3/bin/openssl genrsa 2048', '1 rsa identity');
-  eq('gen.sh', 'openssl rsa -in k.pem -des3 -out k2.pem', '1 3des confidentiality, 1 rsa identity');
-  eq('gen.sh', 'openssl ec -in ec.pem -pubout', '1 ecdsa identity');
+  eq('gen.sh', 'openssl rsa -in k.pem -des3 -out k2.pem', '1 3des confidentiality, 1 private-key-file confidentiality, 1 rsa identity');
+  eq('gen.sh', 'openssl ec -in ec.pem -pubout', '1 ecdsa identity, 1 private-key-file confidentiality');
   eq('gen.sh', 'openssl gendsa dsa.params\nopenssl dsaparam 2048\nopenssl dhparam -out dh.pem 2048', '1 dsa identity, 2 dsa identity, 3 dh confidentiality');
   eq('gen.sh', 'openssl ecparam -name prime256v1 -genkey -noout -out k.pem', '1 p-256 identity');
   eq('gen.sh', 'openssl ecparam -name secp256k1 -genkey\nopenssl ecparam -name brainpoolP512r1 -genkey\nopenssl ecparam -list_curves', '1 secp256k1 identity, 2 ecdsa identity');
@@ -149,15 +155,15 @@ test('openssl: keys, requests and certificates', () => {
     '1 ed25519 identity, 2 x25519 confidentiality, 3 ml-dsa identity, 4 ml-kem confidentiality, 5 aes-256 confidentiality, 5 rsa identity, 6 unknown identity');
   eq('gen.sh', 'openssl req -x509 -newkey rsa:4096 -sha256 -days 365 -nodes \\\n  -keyout k -out c -subj "/CN=x"', '1 rsa identity, 1 x509-classic identity');
   eq('gen.sh', 'openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -sha1 -keyout k -out r.csr', '1 p-384 identity, 1 sha1 identity, 1 x509-classic identity');
-  eq('gen.sh', 'openssl req -new -key k.pem -out r.csr\nopenssl req -x509 -newkey ml-dsa-65 -keyout k -out c', '1 x509-classic identity, 2 ml-dsa identity');
-  eq('gen.sh', 'openssl x509 -req -in r.csr -CA ca.crt -CAkey ca.key -md5 -out c.crt\nopenssl x509 -in c.pem -noout -fingerprint -sha1', '1 md5 identity, 1 x509-classic identity, 2 sha1 identity, 2 x509-classic identity');
+  eq('gen.sh', 'openssl req -new -key k.pem -out r.csr\nopenssl req -x509 -newkey ml-dsa-65 -keyout k -out c', '1 private-key-file confidentiality, 1 x509-classic identity, 2 ml-dsa identity');
+  eq('gen.sh', 'openssl x509 -req -in r.csr -CA ca.crt -CAkey ca.key -md5 -out c.crt\nopenssl x509 -in c.pem -noout -fingerprint -sha1', '1 md5 identity, 1 private-key-file confidentiality, 1 x509-classic identity, 2 sha1 identity, 2 x509-classic identity');
   eq('gen.sh', 'openssl ca -config ca.cnf -in r.csr\nopenssl verify -CAfile ca.crt c.crt\nopenssl crl -in x\nopenssl ocsp -issuer a\nopenssl ts -reply', '1 x509-classic identity, 2 x509-classic identity, 3 x509-classic identity, 4 x509-classic identity, 5 x509-classic identity');
   eq('gen.sh', 'openssl cms -sign -in f -signer c.pem\nopenssl smime -encrypt -aes256 -in f cert.pem', '1 x509-classic identity, 2 aes-256 confidentiality, 2 x509-classic confidentiality');
   eq('gen.sh', 'openssl pkcs12 -export -in c -inkey k -out b.p12\nopenssl pkcs12 -export -legacy -in c -out b.p12\nopenssl pkcs12 -export -keypbe PBE-SHA1-3DES -certpbe AES-256-CBC -macalg sha1 -in c',
-    '1 x509-classic identity, 2 3des confidentiality, 2 x509-classic identity, 3 3des confidentiality, 3 aes-256 confidentiality, 3 hmac-sha1 integrity, 3 x509-classic identity');
+    '1 private-key-file confidentiality, 1 x509-classic identity, 2 3des confidentiality, 2 x509-classic identity, 3 3des confidentiality, 3 aes-256 confidentiality, 3 hmac-sha1 integrity, 3 x509-classic identity');
   eq('gen.sh', 'openssl pkcs12 -export -macalg sha3-256 -in c', '1 unknown integrity, 1 x509-classic identity');
   eq('gen.sh', 'openssl pkcs8 -topk8 -v2 aes-128-cbc -in k\nopenssl pkcs8 -topk8 -v1 PBE-MD5-DES -in k\nopenssl pkcs8 -topk8 -v2 aes-256-cbc -v2prf hmacWithSHA1 -in k\nopenssl pkcs8 -topk8 -nocrypt -in k',
-    '1 aes-128 confidentiality, 2 des confidentiality, 3 aes-256 confidentiality, 3 pbkdf2-sha1 confidentiality');
+    '1 aes-128 confidentiality, 1 private-key-file confidentiality, 2 des confidentiality, 2 private-key-file confidentiality, 3 aes-256 confidentiality, 3 pbkdf2-sha1 confidentiality, 3 private-key-file confidentiality, 4 private-key-file confidentiality');
 });
 
 test('openssl: encryption, digests, MACs, signatures, KDFs, TLS clients', () => {
@@ -170,13 +176,13 @@ test('openssl: encryption, digests, MACs, signatures, KDFs, TLS clients', () => 
   eq('dgst.sh', 'openssl dgst -sha256 f\nopenssl dgst -md5 f\nopenssl dgst f\nopenssl dgst -sha512-256 f\nopenssl sha1 f\nopenssl md5 f', '1 sha-256 integrity, 2 md5 integrity, 3 sha-256 integrity, 4 unknown integrity, 5 sha1 integrity, 6 md5 integrity');
   eq('dgst.sh', 'openssl dgst -sha1 -hmac "$K" f\nopenssl dgst -sha256 -mac HMAC -macopt key:k f\nopenssl dgst -sha3-256 -hmac k f', '1 hmac-sha1 integrity, 2 hmac-sha256 integrity, 3 unknown integrity');
   eq('dgst.sh', 'openssl dgst -sha256 -sign rsa_private.pem -out s f\nopenssl dgst -sha1 -verify ec_pub.pem -signature s f\nopenssl dgst -sha256 -sign private.pem -sigopt rsa_padding_mode:pss f\nopenssl dgst -sign key.pem f',
-    '1 rsa identity, 1 sha-256 integrity, 2 ecdsa identity, 2 sha1 integrity, 3 rsa-pss identity, 3 sha-256 integrity, 4 sha-256 integrity, 4 unknown identity');
+    '1 private-key-file confidentiality, 1 rsa-pkcs1 identity, 1 sha-256 integrity, 2 ecdsa identity, 2 sha1 integrity, 3 private-key-file confidentiality, 3 rsa-pss identity, 3 sha-256 integrity, 4 private-key-file confidentiality, 4 rsa-pkcs1 identity');
   eq('tls.sh', 'openssl s_client -connect h:443 -groups X25519MLKEM768:X25519\nopenssl s_client -connect h:443 -groups X25519MLKEM768\nopenssl s_server -cert c.pem -key k.pem -curves prime256v1\nopenssl s_client -connect h:443 -tls1_2\nopenssl s_client -connect h:443',
-    '1 tls-classic confidentiality, 1 tls-pq-hybrid confidentiality, 2 tls-pq-hybrid confidentiality, 3 tls-classic confidentiality, 3 x509-classic identity, 4 tls-classic confidentiality');
+    '1 tls-pq-hybrid confidentiality, 2 tls-pq-hybrid confidentiality, 3 private-key-file confidentiality, 3 tls-classic confidentiality, 3 x509-classic identity, 4 tls-classic confidentiality');
   eq('tls.sh', 'openssl s_time -connect h:443 -groups ffdhe2048\nopenssl s_client -groups foo', '1 tls-classic confidentiality');
-  eq('pk.sh', 'openssl rsautl -encrypt -oaep -pubin -inkey p.pem\nopenssl rsautl -sign -inkey k.pem\nopenssl rsautl -encrypt -raw -inkey k\nopenssl rsautl -decrypt -inkey k', '1 rsa-oaep confidentiality, 2 rsa-pkcs1 identity, 3 rsa confidentiality, 4 rsa-pkcs1 confidentiality');
+  eq('pk.sh', 'openssl rsautl -encrypt -oaep -pubin -inkey p.pem\nopenssl rsautl -sign -inkey k.pem\nopenssl rsautl -encrypt -raw -inkey k\nopenssl rsautl -decrypt -inkey k', '1 rsa-oaep confidentiality, 2 private-key-file confidentiality, 2 rsa-pkcs1 identity, 3 private-key-file confidentiality, 3 rsa confidentiality, 4 private-key-file confidentiality, 4 rsa-pkcs1 confidentiality');
   eq('pk.sh', 'openssl pkeyutl -encrypt -pkeyopt rsa_padding_mode:oaep -pubin -inkey p.pem\nopenssl pkeyutl -derive -inkey ec_key.pem -peerkey peer.pem\nopenssl pkeyutl -sign -inkey ed25519.pem -rawin\nopenssl pkeyutl -sign -inkey k.pem',
-    '1 rsa-oaep confidentiality, 2 ecdh confidentiality, 3 ed25519 identity, 4 unknown identity');
+    '1 rsa-oaep confidentiality, 2 ecdh confidentiality, 2 private-key-file confidentiality, 3 ed25519 identity, 3 private-key-file confidentiality, 4 private-key-file confidentiality, 4 rsa-pkcs1 identity');
   eq('pw.sh', 'openssl passwd -1 pw\nopenssl passwd -6 pw\nopenssl passwd -apr1 pw\nopenssl passwd -5 pw\nopenssl passwd -crypt pw\nopenssl passwd pw', '1 md5 confidentiality, 2 sha-512 confidentiality, 3 md5 confidentiality, 4 sha-256 confidentiality, 5 des confidentiality, 6 unknown confidentiality');
   eq('kdf.sh', 'openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt key:k HKDF\nopenssl kdf -kdfopt digest:SHA512 HKDF\nopenssl kdf -kdfopt digest:SHA1 -kdfopt iter:2 PBKDF2\nopenssl kdf -kdfopt digest:SHA256 PBKDF2\nopenssl kdf -kdfopt n:1024 SCRYPT\nopenssl kdf -kdfopt pass:x ARGON2ID\nopenssl kdf -kdfopt digest:SHA256 TLS1-PRF\nopenssl kdf -keylen 32',
     '1 hkdf-sha256 confidentiality, 2 unknown confidentiality, 3 pbkdf2-sha1 confidentiality, 4 pbkdf2-sha256 confidentiality, 5 scrypt confidentiality, 6 argon2 confidentiality, 7 unknown confidentiality, 8 unknown confidentiality');
@@ -190,11 +196,11 @@ test('ssh-keygen, ssh-keyscan, ssh, ssh-add', () => {
   eq('k.sh', 'ssh-keygen -t ed25519 -C ci -f ~/.ssh/deploy -N ""\nssh-keygen -t rsa -b 4096\nssh-keygen -t dsa\nssh-keygen -t ed25519-sk\nssh-keygen -t ecdsa-sk', '1 ssh-ed25519 identity, 2 ssh-rsa identity, 3 dsa identity, 4 ssh-ed25519 identity, 5 p-256 identity, 5 ssh-ecdsa identity');
   eq('k.sh', 'ssh-keygen -t ecdsa -b 384 -f k\nssh-keygen -t ecdsa -b 521\nssh-keygen -t mystery', '1 p-384 identity, 1 ssh-ecdsa identity, 2 p-521 identity, 2 ssh-ecdsa identity, 3 unknown identity');
   eq('k.sh', 'ssh-keygen -A\nssh-keygen -lf ~/.ssh/id_rsa.pub -E md5\nssh-keygen -y -f ~/.ssh/id_ecdsa\nssh-keygen -s ca_ed25519 -I id user.pub\nssh-keygen -f deploy_key -N ""',
-    '1 ssh-ecdsa identity, 1 ssh-ed25519 identity, 1 ssh-rsa identity, 2 md5 integrity, 2 ssh-rsa identity, 3 ssh-ecdsa identity, 4 ssh-ed25519 identity, 5 unknown identity');
+    '1 ssh-ecdsa identity, 1 ssh-ed25519 identity, 1 ssh-rsa identity, 2 md5 integrity, 2 ssh-rsa identity, 3 ssh-ecdsa identity, 4 private-key-file confidentiality, 4 ssh-ed25519 identity, 5 unknown identity');
   none('k.sh', 'ssh-keygen -R github.com\nssh-keygen -F host\nssh-keygen -H -f known_hosts\nssh-keygen -L -f c.pub');
   eq('k.sh', 'ssh-keyscan -t rsa,ed25519 github.com >> ~/.ssh/known_hosts\nssh-keyscan github.com', '1 ssh-ed25519 identity, 1 ssh-rsa identity, 2 ssh-ecdsa identity, 2 ssh-ed25519 identity, 2 ssh-rsa identity');
   eq('k.sh', 'ssh-keyscan -t ecdsa h\nssh-keyscan -t foo h', '1 ssh-ecdsa identity, 2 unknown identity');
-  eq('k.sh', 'ssh -i ~/.ssh/id_ed25519 u@h\nscp -c aes128-ctr -i k f h:\nssh -m hmac-md5 h\nsftp -o IdentityFile=~/.ssh/id_rsa h\nssh u@h uptime', '1 ssh-ed25519 identity, 2 aes-128 confidentiality, 2 unknown identity, 3 hmac-md5 integrity, 4 ssh-rsa identity');
+  eq('k.sh', 'ssh -i ~/.ssh/id_ed25519 u@h\nscp -c aes128-ctr -i k f h:\nssh -m hmac-md5 h\nsftp -o IdentityFile=~/.ssh/id_rsa h\nssh u@h uptime', '1 ssh-ed25519 identity, 2 aes-128 confidentiality, 2 private-key-file confidentiality, 2 unknown identity, 3 hmac-md5 integrity, 4 ssh-rsa identity');
   eq('k.sh', 'ssh-add ~/.ssh/id_rsa\nssh-copy-id -i ~/.ssh/id_ed25519.pub u@h\nssh-add -l\nssh-copy-id u@h', '1 ssh-rsa identity, 2 ssh-ed25519 identity');
 });
 
@@ -226,13 +232,13 @@ test('checksum tools: sha*sum, shasum, cksum, b2sum, Get-FileHash, certutil; a c
 });
 
 test('signing and sealing tools: minisign, signify, age, cosign, notation, docker trust', () => {
-  eq('s.sh', 'minisign -Vm f -P RWQ\nminisign -S -s k -m f\nsignify -V -p k.pub -m f\nsignify-openbsd -C -p k -x SHA256.sig', '1 ed25519 identity, 2 ed25519 identity, 3 ed25519 identity, 4 ed25519 identity');
+  eq('s.sh', 'minisign -Vm f -P RWQ\nminisign -S -s k -m f\nsignify -V -p k.pub -m f\nsignify-openbsd -C -p k -x SHA256.sig', '1 ed25519 identity, 2 ed25519 identity, 2 private-key-file confidentiality, 3 ed25519 identity, 4 ed25519 identity');
   none('s.sh', 'minisign\nsignify --version');
   eq('s.sh', 'age -r age1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs -o f.age f\nage -p -o f.age f\nage -d -i key.txt f.age\nage -R ~/.ssh/id_ed25519.pub f\nage -r "ssh-rsa AAAAB3" f\nage -r age1pq1abc f\nrage --encrypt -r age1x f',
-    '1 chacha20-poly1305 confidentiality, 1 x25519 confidentiality, 2 chacha20-poly1305 confidentiality, 2 scrypt confidentiality, 3 chacha20-poly1305 confidentiality, 3 x25519 confidentiality, 4 chacha20-poly1305 confidentiality, 4 x25519 confidentiality, 5 chacha20-poly1305 confidentiality, 5 rsa-oaep confidentiality, 6 chacha20-poly1305 confidentiality, 6 ml-kem confidentiality, 7 chacha20-poly1305 confidentiality, 7 x25519 confidentiality');
+    '1 chacha20-poly1305 confidentiality, 1 x25519 confidentiality, 2 chacha20-poly1305 confidentiality, 2 scrypt confidentiality, 3 chacha20-poly1305 confidentiality, 3 private-key-file confidentiality, 3 x25519 confidentiality, 4 chacha20-poly1305 confidentiality, 4 x25519 confidentiality, 5 chacha20-poly1305 confidentiality, 5 rsa-oaep confidentiality, 6 chacha20-poly1305 confidentiality, 6 ml-kem confidentiality, 7 chacha20-poly1305 confidentiality, 7 x25519 confidentiality');
   none('s.sh', 'age --version\nage=30\nage f');
   eq('s.sh', 'age-keygen -o key.txt\nage-keygen -pq', '1 x25519 confidentiality, 2 ml-kem confidentiality');
-  eq('s.sh', 'cosign sign --key cosign.key img\ncosign verify-blob --key k f\ncosign generate-key-pair\ncosign version', '1 p-256 identity, 2 p-256 identity, 3 p-256 identity');
+  eq('s.sh', 'cosign sign --key cosign.key img\ncosign verify-blob --key k f\ncosign generate-key-pair\ncosign version', '1 p-256 identity, 1 private-key-file confidentiality, 2 p-256 identity, 3 p-256 identity');
   eq('s.sh', 'notation sign img\nnotation version\ndocker trust sign img:1\ndocker build .\nDOCKER_CONTENT_TRUST=1 docker pull x', '1 x509-classic identity, 3 p-256 identity, 5 p-256 identity');
 });
 
@@ -248,14 +254,14 @@ test('certificate tools: certbot, acme.sh, lego, mkcert, step, keytool, code sig
   eq('t.sh', 'keytool -genseckey -keyalg AES -keysize 128 -keystore k\nkeytool -genseckey -keyalg HmacSHA256\nkeytool -genseckey -keyalg DESede\nkeytool -genseckey -keyalg Blowfish\nkeytool -importcert -file c.crt -sigalg MD5withRSA\nkeytool -certreq -sigalg RSASSA-PSS\nkeytool -list -v',
     '1 aes-128 confidentiality, 2 hmac-sha256 integrity, 3 3des confidentiality, 4 unknown identity, 5 md5 identity, 5 x509-classic identity, 6 rsa-pss identity, 6 x509-classic identity');
   eq('t.sh', 'jarsigner -sigalg SHA1withRSA -digestalg SHA1 app.jar k\nsigntool sign /fd sha1 /f c.pfx x.exe\nsigntool sign /fd SHA256 /f c.pfx x.exe\napksigner sign --ks k.jks a.apk\ncodesign -s "Dev" App.app\njarsigner -sigalg SHA256withECDSA a.jar k\nsigntool',
-    '1 rsa identity, 1 sha1 identity, 1 x509-classic identity, 2 sha1 identity, 2 x509-classic identity, 3 x509-classic identity, 4 x509-classic identity, 5 x509-classic identity, 6 ecdsa identity, 6 x509-classic identity');
+    '1 rsa identity, 1 sha1 identity, 1 x509-classic identity, 2 private-key-file confidentiality, 2 sha1 identity, 2 x509-classic identity, 3 private-key-file confidentiality, 3 x509-classic identity, 4 private-key-file confidentiality, 4 x509-classic identity, 5 x509-classic identity, 6 ecdsa identity, 6 x509-classic identity');
 });
 
 test('password hashing, WireGuard, curl and wget, cloud key services', () => {
   eq('p.sh', 'htpasswd -cbB .htpasswd u p\nhtpasswd -c .htpasswd u\nhtpasswd -bs f u p\nhtpasswd -bd f u p\nhtpasswd -2 f u\nhtpasswd -5 f u\nhtpasswd -bp f u p\nhtpasswd -m f u',
     '1 bcrypt confidentiality, 2 md5 confidentiality, 3 sha1 confidentiality, 4 des confidentiality, 5 sha-256 confidentiality, 6 sha-512 confidentiality, 8 md5 confidentiality');
   eq('p.sh', 'mkpasswd -m sha-512 pw\nmkpasswd --method=yescrypt pw\nmkpasswd -m bcrypt pw\nmkpasswd pw\nmkpasswd -m nt pw', '1 sha-512 confidentiality, 2 scrypt confidentiality, 3 bcrypt confidentiality, 4 unknown confidentiality, 5 unknown confidentiality');
-  eq('w.sh', 'wg genkey | tee priv | wg pubkey > pub\nwg-quick up wg0\nwg show\nwg-quick\nwg set wg0 private-key ./k', '1 x25519 confidentiality, 2 blake2 integrity, 2 chacha20-poly1305 confidentiality, 2 x25519 confidentiality, 5 x25519 confidentiality');
+  eq('w.sh', 'wg genkey | tee priv | wg pubkey > pub\nwg-quick up wg0\nwg show\nwg-quick\nwg set wg0 private-key ./k', '1 x25519 confidentiality, 2 blake2 integrity, 2 chacha20-poly1305 confidentiality, 2 x25519 confidentiality, 5 private-key-file confidentiality, 5 x25519 confidentiality');
   eq('u.sh', 'curl --curves X25519MLKEM768 https://x\ncurl --tlsv1.2 --cert c.pem https://x\ncurl --tls-max 1.2 https://x\ncurl --pinnedpubkey sha256//abc= https://x\ncurl https://x\nwget --secure-protocol=TLSv1_2 --ca-certificate=ca.pem https://x\ncurl --curves X25519:P-256 https://x',
     '1 tls-pq-hybrid confidentiality, 2 tls-classic confidentiality, 2 x509-classic identity, 3 tls-classic confidentiality, 4 sha-256 integrity, 6 tls-classic confidentiality, 6 x509-classic identity, 7 tls-classic confidentiality');
   eq('k.sh', 'aws kms create-key --key-spec RSA_4096 --key-usage ENCRYPT_DECRYPT\naws kms create-key\naws kms create-key --key-spec ECC_NIST_P256 --key-usage SIGN_VERIFY\naws kms create-key --key-spec HMAC_256 --key-usage GENERATE_VERIFY_MAC\naws kms sign --key-id k --signing-algorithm RSASSA_PSS_SHA_256 --message m\naws kms encrypt --key-id k --encryption-algorithm RSAES_OAEP_SHA_256\naws kms list-keys\naws s3 cp a b',
@@ -281,7 +287,7 @@ test('git, cryptsetup, vault, Kubernetes, DNSSEC and TSIG, sops', () => {
   eq('c.sh', 'cryptsetup luksFormat --cipher aes-cbc-plain d', '1 aes-256 confidentiality, 1 argon2 confidentiality');
   eq('v.sh', 'vault write -f transit/keys/app\nvault write transit/keys/s type=ecdsa-p384\nvault write pki/root/generate/internal common_name=x key_type=ec key_bits=384\nvault write pki/issue/web common_name=x\nvault write pki/roles/r key_type=ec\nvault write transit/keys/t type=ed25519\nvault write transit/keys/u type=hmac\nvault kv put secret/x a=1\nvault write pki/roles/q key_type=ec key_bits=999',
     '1 aes-256 confidentiality, 2 p-384 identity, 3 p-384 identity, 3 x509-classic identity, 4 rsa identity, 4 x509-classic identity, 5 p-256 identity, 5 x509-classic identity, 6 ed25519 identity, 7 unknown identity, 9 ecdsa identity, 9 x509-classic identity');
-  eq('k.sh', 'kubectl create secret tls web --cert=c.crt --key=k.key\nkubectl get pods\nkubeadm init --config c.yaml\nkubeadm certs renew all\nkubeadm join x', '1 x509-classic identity, 3 x509-classic identity, 4 x509-classic identity');
+  eq('k.sh', 'kubectl create secret tls web --cert=c.crt --key=k.key\nkubectl get pods\nkubeadm init --config c.yaml\nkubeadm certs renew all\nkubeadm join x', '1 private-key-file confidentiality, 1 x509-classic identity, 3 x509-classic identity, 4 x509-classic identity');
   eq('d.sh', 'dnssec-keygen -a ECDSAP256SHA256 example.com\ndnssec-keygen -a RSASHA1 -b 2048 z\ndnssec-keygen -a 15 z\ntsig-keygen key1\ntsig-keygen -a hmac-md5 k\nldns-keygen -a ED448 z\ndnssec-keygen -a FOO z\ndnssec-keygen z',
     '1 p-256 identity, 2 rsa identity, 2 sha1 integrity, 3 ed25519 identity, 4 hmac-sha256 integrity, 5 hmac-md5 integrity, 6 ed448 identity, 7 unknown identity');
   eq('s.sh', 'sops -e -i secrets.yaml\nsops --encrypt --age age1x f\nsops --decrypt --pgp FP f\nsops --version', '1 aes-256 confidentiality, 2 aes-256 confidentiality, 2 x25519 confidentiality, 3 aes-256 confidentiality, 3 pgp confidentiality');
@@ -291,7 +297,7 @@ test('PowerShell: certificates, PFX, CMS, Authenticode, VPN, TLS cmdlets and .NE
   eq('p.ps1', 'New-SelfSignedCertificate -DnsName x -KeyAlgorithm ECDSA_nistP384 -HashAlgorithm SHA1\nNew-SelfSignedCertificate -DnsName x -CertStoreLocation Cert:\\LocalMachine\\My\nNew-SelfSignedCertificate -KeyAlgorithm ECDH_nistP256 -DnsName x',
     '1 p-384 identity, 1 sha1 identity, 1 x509-classic identity, 2 rsa identity, 2 x509-classic identity, 3 ecdh identity, 3 x509-classic identity');
   eq('p.ps1', 'Export-PfxCertificate -Cert $c -FilePath x.pfx -CryptoAlgorithmOption TripleDES_SHA1\nExport-PfxCertificate -Cert $c -FilePath x.pfx -CryptoAlgorithmOption AES256_SHA256\nSet-AuthenticodeSignature -FilePath s.ps1 -Certificate $c -HashAlgorithm SHA1\nProtect-CmsMessage -To $c -Content x\nImport-PfxCertificate -FilePath x.pfx',
-    '1 3des confidentiality, 1 x509-classic identity, 2 x509-classic identity, 3 sha1 identity, 3 x509-classic identity, 4 x509-classic confidentiality, 5 x509-classic identity');
+    '1 3des confidentiality, 1 x509-classic identity, 2 x509-classic identity, 3 sha1 identity, 3 x509-classic identity, 4 x509-classic confidentiality, 5 private-key-file confidentiality, 5 x509-classic identity');
   eq('p.ps1', 'Set-VpnConnectionIPsecConfiguration -ConnectionName v -EncryptionMethod AES256 -IntegrityCheckMethod SHA1 -DHGroup Group14 -PfsGroup ECP384 -CipherTransformConstants GCMAES128 -AuthenticationTransformConstants SHA256128\nAdd-VpnConnection -Name v -ServerAddress s\nSet-VpnServerConfiguration -EncryptionMethod DES3 -DHGroup None',
     '1 aes-128 confidentiality, 1 aes-256 confidentiality, 1 dh confidentiality, 1 hmac-sha1 integrity, 1 hmac-sha256 integrity, 1 p-384 confidentiality, 3 3des confidentiality');
   eq('p.ps1', 'Enable-TlsCipherSuite -Name TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384\nEnable-TlsEccCurve -Name X25519MLKEM768', '1 tls-classic confidentiality, 2 tls-pq-hybrid confidentiality');
@@ -304,7 +310,7 @@ test('PowerShell: certificates, PFX, CMS, Authenticode, VPN, TLS cmdlets and .NE
 
 test('SSH configuration: sshd_config, ssh_config, ~/.ssh/config, -o and scripted lines', () => {
   eq('etc/ssh/sshd_config', 'KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,ecdh-sha2-nistp384,diffie-hellman-group14-sha1\nCiphers aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes128-ctr,3des-cbc,arcfour\nMACs hmac-sha2-512-etm@openssh.com,hmac-sha1,hmac-md5-96,umac-128@openssh.com\nMACs umac-64@openssh.com\nCiphers blowfish-cbc\nKexAlgorithms gss-gex-sha1-',
-    '1 dh confidentiality, 1 ml-kem confidentiality, 1 p-384 confidentiality, 1 sha1 confidentiality, 1 x25519 confidentiality, 2 3des confidentiality, 2 aes-128 confidentiality, 2 aes-256 confidentiality, 2 chacha20-poly1305 confidentiality, 2 rc4 confidentiality, 3 hmac-md5 integrity, 3 hmac-sha1 integrity, 3 hmac-sha512 integrity, 4 unknown integrity, 5 unknown confidentiality');
+    '1 tls-pq-hybrid confidentiality, 2 3des confidentiality, 2 aes-128 confidentiality, 2 aes-256 confidentiality, 2 chacha20-poly1305 confidentiality, 2 rc4 confidentiality, 3 hmac-md5 integrity, 3 hmac-sha1 integrity, 3 hmac-sha512 integrity, 4 unknown integrity, 5 unknown confidentiality');
   eq('sshd_config', 'HostKey /etc/ssh/ssh_host_ed25519_key\nHostKey /etc/ssh/ssh_host_rsa_key\nHostKeyAlgorithms ssh-ed25519-cert-v01@openssh.com,rsa-sha2-512,ecdsa-sha2-nistp256,ssh-dss\nPubkeyAcceptedAlgorithms +ssh-rsa\nCASignatureAlgorithms sk-ssh-ed25519@openssh.com\nFingerprintHash md5\nHostCertificate /etc/ssh/ssh_host_ecdsa_key-cert.pub',
     '1 ssh-ed25519 identity, 2 ssh-rsa identity, 3 dsa identity, 3 ssh-ecdsa identity, 3 ssh-ed25519 identity, 3 ssh-rsa identity, 4 ssh-rsa identity, 5 ssh-ed25519 identity, 6 md5 integrity, 7 ssh-ecdsa identity');
   eq('home/.ssh/config', 'Host old\n  IdentityFile ~/.ssh/id_rsa\n  KexAlgorithms +diffie-hellman-group1-sha1\n  Ciphers -3des-cbc\n  HostKeyAlgorithms ^ssh-ed25519\n  IdentityFile ~/.ssh/work\n  FingerprintHash whirlpool', '2 ssh-rsa identity, 3 dh confidentiality, 3 sha1 confidentiality, 5 ssh-ed25519 identity, 6 unknown identity, 7 unknown integrity');
@@ -328,7 +334,7 @@ test('OpenVPN: ciphers, auth digests, TLS settings, DH and ECDH, static keys, ce
   eq('client.ovpn', 'client\ndev tun\ncipher AES-256-GCM\ndata-ciphers AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305\nauth SHA1\ntls-version-min 1.2\nca ca.crt\ncert c.crt\nkey c.key\ntls-auth ta.key 1\ncipher none\nauth none\ndata-ciphers-fallback BF-CBC',
     '3 aes-256 confidentiality, 4 aes-128 confidentiality, 4 aes-256 confidentiality, 4 chacha20-poly1305 confidentiality, 5 hmac-sha1 integrity, 6 tls-classic confidentiality, 7 x509-classic identity, 8 x509-classic identity, 9 private-key-file confidentiality, 10 hmac-sha1 integrity, 13 unknown confidentiality');
   eq('server.conf', 'port 1194\nproto udp\ndev tun\ndh dh2048.pem\necdh-curve secp384r1\ntls-crypt tc.key\nauth SHA512\ntls-auth ta.key 0\ntls-groups X25519MLKEM768:secp384r1\ndh none\nsecret static.key\npkcs12 c.p12\ntls-cipher TLS-ECDHE-RSA-WITH-AES-256-GCM-SHA384\nauth RSA-SHA256',
-    '4 dh confidentiality, 5 p-384 confidentiality, 6 aes-256 confidentiality, 6 hmac-sha256 integrity, 7 hmac-sha512 integrity, 8 hmac-sha512 integrity, 9 tls-classic confidentiality, 9 tls-pq-hybrid confidentiality, 11 private-key-file confidentiality, 12 x509-classic identity, 13 tls-classic confidentiality, 14 unknown integrity');
+    '4 dh confidentiality, 5 p-384 confidentiality, 6 aes-256 confidentiality, 6 hmac-sha256 integrity, 7 hmac-sha512 integrity, 8 hmac-sha512 integrity, 9 tls-pq-hybrid confidentiality, 11 private-key-file confidentiality, 12 x509-classic identity, 13 tls-classic confidentiality, 14 unknown integrity');
   eq('tun.conf', 'remote vpn.example.net 1194 udp\ntls-crypt-v2 k\n<tls-crypt>\n-----BEGIN OpenVPN Static key V1-----\nabc\n-----END OpenVPN Static key V1-----\n</tls-crypt>\n<tls-auth>',
     '2 aes-256 confidentiality, 2 hmac-sha256 integrity, 3 aes-256 confidentiality, 3 hmac-sha256 integrity, 4 private-key-file confidentiality, 8 hmac-sha1 integrity');
   eq('ta.key', '-----BEGIN OpenVPN Static key V1-----\n0f1e\n-----END OpenVPN Static key V1-----', '1 private-key-file confidentiality');
@@ -412,9 +418,9 @@ test('real files: a GitHub workflow, GitLab CI, Azure Pipelines, a Jenkinsfile, 
   eq('.github/workflows/release.yml', gh, '12 sha-256 integrity, 17 pgp identity, 19 p-256 identity');
   const gl = ['stages: [build]', 'variables:', '  CIPHER: aes-256-cbc', 'build:', '  image: alpine@sha256:' + HEX64, '  before_script:', '    - apk add openssl gnupg', '  script:',
     '    - openssl enc -$CIPHER -pbkdf2 -in a -out a.enc', '    - openssl req -new -newkey rsa:2048 -nodes -keyout k -out r.csr -subj "/CN=x"', '    - "ssh-keygen -t ed25519 -f id -N \'\'"', '  artifacts:', '    paths: [a.enc]'].join('\n');
-  eq('.gitlab-ci.yml', gl, '5 sha-256 integrity, 9 pbkdf2-sha256 integrity, 9 unknown confidentiality, 10 rsa identity, 10 x509-classic identity, 11 ssh-ed25519 identity');
+  eq('.gitlab-ci.yml', gl, '5 sha-256 integrity, 9 aes-256 confidentiality, 9 pbkdf2-sha256 confidentiality, 10 rsa identity, 10 x509-classic identity, 11 ssh-ed25519 identity');
   const az = ['steps:', '- script: |', '    openssl dgst -sha1 -sign key.pem -out s.bin app.zip', '  displayName: openssl dgst sign with sha256', '- task: AzureCLI@2', '  inputs:', '    inlineScript: |', '      az keyvault key create --vault-name v -n k --kty RSA', '- pwsh: Get-FileHash app.zip -Algorithm SHA256'].join('\n');
-  eq('azure-pipelines.yml', az, '3 sha1 integrity, 3 unknown identity, 8 rsa identity, 9 sha-256 integrity');
+  eq('azure-pipelines.yml', az, '3 private-key-file confidentiality, 3 rsa-pkcs1 identity, 3 sha1 integrity, 8 rsa identity, 9 sha-256 integrity');
   const jf = ['pipeline {', '  agent any', '  stages {', "    stage('Sign with gpg and sha256sum') {", '      steps {', "        sh 'sha256sum dist/*.tgz > SHA256SUMS'", '        sh """', '          gpg --batch --detach-sign SHA256SUMS', '        """',
     "        echo 'Signed with openssl dgst -sha256'", '      }', '    }', '  }', '}'].join('\n');
   eq('Jenkinsfile', jf, '6 sha-256 integrity, 8 pgp identity');
@@ -450,8 +456,9 @@ test('where a command runs: a YAML line runs only under its own command key; val
   eq('Dockerfile', L('ENV HASH=sha256 CIPHER=aes-256-gcm', 'RUN env ALGO=md5 ./x', 'RUN LC_ALL=C sha256sum f'), '3 sha-256 integrity');
   none('a.sh', L('ALGOS=(sha256 sha512 md5)', 'local -a more=(md5 sha1)', 'X+=sha1 y', 'alias s=sha256sum', 'export DIGEST=md5'));
   eq('app.service', L('[Service]', 'ExecStart=/usr/bin/openssl s_server -accept 4433 -cert c.pem -groups X25519MLKEM768'), '2 tls-pq-hybrid confidentiality, 2 x509-classic identity');
-  eq('Makefile', L('SUM=sha256sum f', 'all:', '\t$(Q)sha512sum f'), '1 sha-256 integrity, 3 sha-512 integrity');
-  eq('build/Makefile', 'SUM=md5sum f', '1 md5 integrity');
+  eq('Makefile', L('SUM=sha256sum f', 'all:', '\t$(Q)sha512sum f'), '3 sha-512 integrity');
+  none('build/Makefile', 'SUM=md5sum f', 'a variable holds words');
+  eq('build/Makefile', L('SUM=md5sum f', 'all:', '\t$(SUM)'), '3 md5 integrity', 'until a recipe runs it');
   none('build/Makefile.txt', 'SUM=md5sum f');
   none('a.sh', 'SUM=md5sum f');
   eq('a.ps1', '$h=Get-FileHash x -Algorithm MD5', '1 md5 integrity');
@@ -496,15 +503,15 @@ test('a tool held in a variable: $OPENSSL, ${SSH_KEYGEN}, $(GPG), and the names 
   eq('var.sh', L('"$OPENSSL_BIN" ecparam -name secp521r1 -genkey -noout -out k', "${SSH_KEYGEN} -t ed25519 -f ./host_key -N ''", '$OPENSSL genrsa 2048 | $SHA256SUM', 'echo "$OPENSSL genrsa"', 'export OPENSSL_CONF=/etc/ssl/openssl.cnf', '$GPG_CMD --verify f.sig f', 'X=$OPENSSL', '$OPENSSLX genrsa', '$OPENSSL_CONF genrsa', '$openssl(x) genrsa'),
     '1 p-521 identity, 2 ssh-ed25519 identity, 3 rsa identity, 3 sha-256 integrity, 6 pgp identity');
   eq('Makefile', L('release.asc: release.tgz', '\t$(GPG) --armor --detach-sign $<', '\t${COSIGN} sign-blob --key k $<', '\t$(KEYTOOL_EXE) -genkeypair -keyalg EC', '\t$(MINISIGN) -Sm f', '\t$(CERTBOT) renew', '\t$(GPG2_PATH) --verify s', '\t$(SHA1SUM) f', '\t$(MD5SUM) f', '\t$(SHASUM) -a 512 f', '\t$(B2SUM) f', '\t$(SHA512SUM) f', '\t$(SHA384SUM) f'),
-    '2 pgp identity, 3 p-256 identity, 4 ecdsa identity, 4 x509-classic identity, 5 ed25519 identity, 6 p-256 identity, 6 x509-classic identity, 7 pgp identity, 8 sha1 integrity, 9 md5 integrity, 10 sha-512 integrity, 11 blake2 integrity, 12 sha-512 integrity, 13 sha-384 integrity');
+    '2 pgp identity, 3 p-256 identity, 3 private-key-file confidentiality, 4 ecdsa identity, 4 x509-classic identity, 5 ed25519 identity, 6 p-256 identity, 6 x509-classic identity, 7 pgp identity, 8 sha1 integrity, 9 md5 integrity, 10 sha-512 integrity, 11 blake2 integrity, 12 sha-512 integrity, 13 sha-384 integrity');
 });
 
 test('openssl: digests named as the subcommand, pkey, and an unknown cipher beside its key derivation', () => {
   eq('h.sh', L('sig=$(printf x | openssl sha1 -hmac "$K" -binary)', 'openssl sha256 -r f', 'openssl sha512 -sign rsa.pem f', 'openssl md5', 'openssl sha3-256 f', 'openssl blake2b512 f', 'openssl sha f'),
-    '1 hmac-sha1 integrity, 2 sha-256 integrity, 3 rsa identity, 3 sha-512 integrity, 4 md5 integrity, 5 sha3 integrity, 6 blake2 integrity');
+    '1 hmac-sha1 integrity, 2 sha-256 integrity, 3 private-key-file confidentiality, 3 rsa-pkcs1 identity, 3 sha-512 integrity, 4 md5 integrity, 5 sha3 integrity, 6 blake2 integrity');
   eq('enc.sh', L('openssl enc -$CIPHER -pbkdf2 -in a -out b', 'openssl enc -camellia-256-cbc -md md5 -in a', 'openssl enc -aes-256-cbc -pbkdf2 -in a', 'openssl enc -aes-128-cbc -md sha1 -in a'),
     '1 pbkdf2-sha256 integrity, 1 unknown confidentiality, 2 md5 integrity, 2 unknown confidentiality, 3 aes-256 confidentiality, 3 pbkdf2-sha256 confidentiality, 4 aes-128 confidentiality, 4 sha1 confidentiality');
-  eq('pkey.sh', L('openssl pkey -in ed25519.pem -pubout', 'openssl pkey -in key.pem -aes256 -out enc.pem', 'openssl pkey -in k.pem -pubout', 'openssl pkey -in rsa_key.pem -des3'), '1 ed25519 identity, 2 aes-256 confidentiality, 4 3des confidentiality, 4 rsa identity');
+  eq('pkey.sh', L('openssl pkey -in ed25519.pem -pubout', 'openssl pkey -in key.pem -aes256 -out enc.pem', 'openssl pkey -in k.pem -pubout', 'openssl pkey -in rsa_key.pem -des3'), '1 ed25519 identity, 1 private-key-file confidentiality, 2 aes-256 confidentiality, 2 private-key-file confidentiality, 3 private-key-file confidentiality, 4 3des confidentiality, 4 private-key-file confidentiality, 4 rsa identity');
 });
 
 test('configuration: OpenVPN only in OpenVPN files, ssh -o glued to its option', () => {
@@ -612,8 +619,8 @@ test('usage text held in strings over several lines, heredocs written to documen
 test('system password hashing, crypto policies, ansible-vault, sops values, and more openssl key commands', () => {
   eq('h.sh', L('echo "app:$PW" | chpasswd -c SHA512', 'echo "app:$PW" | chpasswd --crypt-method=MD5', 'chpasswd < list', 'sudo update-crypto-policies --set LEGACY', 'update-crypto-policies --set DEFAULT:PQ', 'update-crypto-policies --show', 'ansible-vault encrypt group_vars/all/vault.yml', 'ansible-vault --version',
     "sed -i 's/^ENCRYPT_METHOD.*/ENCRYPT_METHOD SHA512/' /etc/login.defs", "sed -i 's/pam_unix.so obscure/pam_unix.so obscure yescrypt rounds=8/' /etc/pam.d/common-password", 'openssl dsa -in dsa.pem -aes256 -out d2.pem', 'openssl dh -in dh.pem -text', 'openssl genpkey -algorithm X25519MLKEM768 -out k', 'openssl genpkey -algorithm mlkem768 -out k', 'chpasswd -c NONE'),
-    '1 sha-512 confidentiality, 2 md5 confidentiality, 4 sha1 identity, 4 tls-classic confidentiality, 5 tls-classic confidentiality, 5 tls-pq-hybrid confidentiality, 7 aes-256 confidentiality, 7 hmac-sha256 integrity, 7 pbkdf2-sha256 confidentiality, 9 sha-512 confidentiality, 10 scrypt confidentiality, '
-    + '11 aes-256 confidentiality, 11 dsa identity, 12 dh confidentiality, 13 ml-kem confidentiality, 14 ml-kem confidentiality, 15 unknown confidentiality');
+    '1 sha-512 confidentiality, 2 md5 confidentiality, 4 sha1 identity, 4 tls-classic confidentiality, 5 tls-pq-hybrid confidentiality, 7 aes-256 confidentiality, 7 hmac-sha256 integrity, 7 pbkdf2-sha256 confidentiality, 9 sha-512 confidentiality, 10 scrypt confidentiality, '
+    + '11 aes-256 confidentiality, 11 dsa identity, 11 private-key-file confidentiality, 12 dh confidentiality, 13 ml-kem confidentiality, 14 ml-kem confidentiality, 15 unknown confidentiality');
   eq('login.cfg', 'ENCRYPT_METHOD MD5\nENCRYPT_METHOD "yescrypt"', '1 md5 confidentiality, 2 scrypt confidentiality');
   eq('pam.yml', L('- pamd:', '    module_path: pam_unix.so', '    module_arguments: "obscure sha512"', '- lineinfile:', '    line: password [success=1] pam_unix.so obscure blowfish', '- line: password pam_unix.so obscure md5 bigcrypt'), '5 bcrypt confidentiality, 6 md5 confidentiality');
   eq('secrets.enc.yaml', L('db_password: ENC[AES256_GCM,data:abc=,iv:x=,tag:y=,type:str]', 'sops:', '    age:', '        - recipient: age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p'), '1 aes-256 confidentiality, 4 chacha20-poly1305 confidentiality, 4 x25519 confidentiality');
@@ -659,4 +666,233 @@ test('program sources: help text in a triple-quoted string is text, a command th
   none('svc/help_text.py', L('KEYS_HELP = """', 'Never use md5 fingerprints; run `ssh-keygen -lf key.pub -E sha256` instead.', '    ssh-keygen -t rsa -b 4096', '"""'), 'help text');
   none('svc/help.rb', L("USAGE = '''", 'openssl genrsa -out k 2048', "'''"));
   eq('svc/keys.py', L('import subprocess', 'subprocess.run(["ssh-keygen", "-t", "ed25519", "-f", "k"], check=True)'), '2 ssh-ed25519 identity');
+});
+
+// ── round 3: variables, Makefile values, keys loaded from the repository, key exchange lists, checksum files ─────────
+
+test('shell variables: every way a script sets a name, put into the command that uses it', () => {
+  eq('a.sh', L('CIPHER=aes-128-cbc', 'openssl enc -$CIPHER -in a'), '2 aes-128 confidentiality');
+  eq('a.sh', L('CIPHER="aes-256-cbc"', 'openssl enc "-${CIPHER}" -in a'), '2 aes-256 confidentiality');
+  eq('a.sh', L("CIPHER='des3'", 'openssl enc -"$CIPHER" -in a'), '2 3des confidentiality', 'a resolved value in quotes after the dash');
+  eq('a.sh', L('export KEY_TYPE=ed25519', 'readonly BITS=4096', 'ssh-keygen -t "$KEY_TYPE" -f k\nssh-keygen -t rsa -b "$BITS"'), '3 ssh-ed25519 identity, 4 ssh-rsa identity');
+  eq('a.sh', L('f() {', '  local kt="ecdsa" kb=384', '  declare -r X=1', '  ssh-keygen -t "$kt" -b "$kb" -f k', '}'), '4 p-384 identity, 4 ssh-ecdsa identity', 'local and declare, two on a line');
+  eq('a.sh', L('KEY_TYPE="${KEY_TYPE:-ecdsa}"', 'KEY_BITS="${KEY_BITS:-521}"', 'ssh-keygen -t "$KEY_TYPE" -b "$KEY_BITS"'), '3 p-521 identity, 3 ssh-ecdsa identity', 'a name defaulting to itself is its default');
+  eq('a.sh', L(': "${DIGEST:=md5}"', 'openssl dgst -$DIGEST f'), '2 md5 integrity');
+  eq('a.sh', 'openssl dgst -${DIGEST:-sha1} f', '1 sha1 integrity', 'the default at the use site when the file does not set the name');
+  eq('a.sh', L('DIGEST=sha512', 'openssl dgst -${DIGEST:-sha1} f'), '2 sha-512 integrity', 'the value the file sets beats the default');
+  eq('a.sh', 'openssl dgst -${DIGEST} f\nopenssl enc -${CIPHER_X} -in f', '1 unknown integrity, 2 unknown confidentiality', 'a name the file never sets stays as written');
+  eq('a.sh', L('A=aes', 'B="${A}-256"', 'C="$B-cbc"', 'openssl enc -$C -in f'), '4 aes-256 confidentiality', 'values built from values, three levels');
+  eq('a.sh', L('A=256', 'B="aes-$A"', 'C="$B-cbc"', 'D="$C"', 'openssl enc -$D -in f'), '5 aes-unknown confidentiality', 'a fourth level stays unresolved');
+  eq('a.sh', L('A="$B"', 'B="$A"', 'openssl genrsa $A 2048'), '3 rsa identity', 'names that point at each other end');
+  eq('a.sh', L('CIPHER=aes-256-cbc', 'CIPHER=des3', 'openssl enc -$CIPHER -in f'), '3 unknown confidentiality', 'a name set to two values is unresolved');
+  eq('a.sh', L('CIPHER=aes-256-cbc', 'CIPHER=aes-256-cbc', 'openssl enc -$CIPHER -in f'), '3 aes-256 confidentiality', 'set twice to one value is that value');
+  eq('a.sh', L('OPTS=-aes-256-cbc', 'OPTS+=" -pbkdf2"', 'openssl enc $OPTS -in f'), '', 'an appended value is unresolved');
+  eq('a.sh', L('CIPHER="$(cat cipher.txt)"', 'openssl enc -$CIPHER -in f'), '2 unknown confidentiality', 'command output is never run');
+  eq('a.sh', L('SIGN_OPTS=(-sigopt rsa_padding_mode:pss)', 'openssl req -x509 -key "$K" "${SIGN_OPTS[@]}" -out c'), '2 rsa-pss identity, 2 x509-classic identity', 'an array');
+});
+
+test('variables in Dockerfiles, CI env blocks, Jenkins, PowerShell and Makefiles', () => {
+  eq('Dockerfile', L('ARG DIGEST=sha1', 'ENV CIPHER aes-128-cbc', 'ENV A=1 BITS=384', 'RUN openssl dgst -$DIGEST f && openssl enc -${CIPHER} -in f', 'RUN ssh-keygen -t ecdsa -b $BITS -f k'),
+    '4 aes-128 confidentiality, 4 sha1 integrity, 5 p-384 identity, 5 ssh-ecdsa identity');
+  eq('.github/workflows/ci.yml', L('env:', '  KEY_ALG: ED25519', '  DIGEST: "sha384"', 'jobs:', '  b:', '    steps:', '      - run: openssl genpkey -algorithm ${{ env.KEY_ALG }} -out k', '      - run: openssl dgst -$DIGEST f'),
+    '7 ed25519 identity, 8 sha-384 integrity');
+  eq('.gitlab-ci.yml', L('variables:', "  CIPHER: 'des3'", 'job:', '  script:', '    - openssl enc -${CIPHER} -in f'), '5 3des confidentiality');
+  eq('.gitlab-ci.yml', L('variables:', '  DIGEST:', '    value: md5', '    description: the digest', 'job:', '  script:', '    - openssl dgst -$DIGEST f'), '7 md5 integrity', 'a variable with a value key');
+  eq('azure-pipelines.yml', L('variables:', '- name: hashAlg', '  value: SHA1', 'steps:', '- pwsh: Get-FileHash -Algorithm $(hashAlg) app.zip', '- script: openssl dgst -$(missing) f'), '5 sha1 integrity, 6 unknown integrity');
+  eq('k8s/job.yaml', L('env:', '- name: CURVE', '  value: "secp384r1"', 'command: ["sh", "-c", "openssl ecparam -name $CURVE -genkey"]'), '4 p-384 identity');
+  eq('roles/x/tasks/main.yml', L('vars:', '  key_size: 4096', '  key_alg: RSA', 'tasks:', '  - command: openssl genpkey -algorithm {{ key_alg }} -out k'), '5 rsa identity', 'Ansible {{ name }}');
+  eq('Jenkinsfile', L('pipeline {', '  environment {', "    SIGN_ALG = 'sha1'", '    KT = "ed25519"', '  }', '  stages { stage("s") { steps {', '    sh "openssl dgst -${SIGN_ALG} f"', "    sh 'ssh-keygen -t $KT -f k'", '    sh "openssl dgst -${env.SIGN_ALG} g"', '  } } }', '}'),
+    '7 sha1 integrity, 8 ssh-ed25519 identity, 9 sha1 integrity');
+  eq('tools/hash.ps1', L("$Alg = 'MD5'", '[int]$Len = 4096', 'Get-FileHash -Path a.zip -Algorithm $alg', "$script:H = 'SHA1'", 'Get-FileHash a -Algorithm $script:h', '$env:DIG = "SHA384"', 'Get-FileHash a -Algorithm $env:DIG'),
+    '3 md5 integrity, 5 sha1 integrity, 7 sha-384 integrity', 'PowerShell names are not case sensitive');
+  eq('tools/cert.ps1', L('$params = @{', "  DnsName = 'dev.example.test'", "  KeyAlgorithm = 'ECDSA_nistP384'", '  HashAlgorithm = "SHA1"', '  KeyLength = 384', '}', 'New-SelfSignedCertificate @params'),
+    '7 p-384 identity, 7 sha1 identity, 7 x509-classic identity', 'a splatted hashtable (ECDSA on a line naming its curve is the curve)');
+  eq('tools/x.ps1', L("$label = 'Get-FileHash -Algorithm MD5'", 'Write-Host $label', "$cmd = 'certutil -hashfile x MD5'", 'Invoke-Expression $cmd'), '4 md5 integrity', 'a command held in a string runs only when invoked');
+  eq('Makefile', L('DIGEST := sha1', 'KEY ?= keys/release.pem', 'BITS = 384', 'X += y', 'all:', '\topenssl dgst -$(DIGEST) -sign $(KEY) f', '\tssh-keygen -t ecdsa -b ${BITS} -f out/k'),
+    '6 private-key-file confidentiality, 6 rsa-pkcs1 identity, 6 sha1 integrity, 7 p-384 identity, 7 ssh-ecdsa identity');
+  eq('Makefile', L('CIPHER=aes-256-cbc -pbkdf2', 'all:', '\topenssl enc -$(CIPHER) -in f'), '3 aes-256 confidentiality, 3 pbkdf2-sha256 confidentiality', 'a Makefile NAME=value holds the rest of its line');
+  eq('a.sh', L('CIPHER=aes-256-cbc -pbkdf2', 'openssl enc -$CIPHER -in f'), '2 aes-256 confidentiality', 'a shell NAME=value holds one word');
+  eq('a.sh', L('NAME=openssl', 'echo $(NAME)', 'X=$(NAME) genrsa 2048'), '', '$(NAME) in a script runs the command NAME, it is not the variable');
+});
+
+test('a command held in a variable and run through it', () => {
+  eq('Makefile', L('SUM := sha256sum', 'SIGN = openssl dgst -sha1 -sign', 'BANNED_RE := md5sum|sha1sum|openssl des', 'check:', '\t$(SUM) -c SHA256SUMS', '\t@$(SIGN) keys/k.pem f', '\tcd x && ${SUM} -c y', '\t@echo "banned: $(BANNED_RE)"', "\tgrep -E '$(BANNED_RE)' -r src", '\tgrep -E $(BANNED_RE) -r src'),
+    '5 sha-256 integrity, 6 private-key-file confidentiality, 6 rsa-pkcs1 identity, 6 sha1 integrity, 7 sha-256 integrity');
+  none('Makefile', L('BANNED_CRYPTO_RE := md5sum|sha1sum|des-ede3|3des|rc4|ssh-dss|hmac-md5', 'TOOLS = openssl genrsa sha256sum', 'export LEGACY != md5sum f', 'lint:', '\t@grep -rnE \'$(BANNED_CRYPTO_RE)\' scripts || true'), 'a ban list');
+  eq('a.sh', L('SIGN="openssl dgst -sha256 -sign"', 'HASH=/usr/bin/sha512sum', '$SIGN ./keys/k.pem f', '"$HASH" dist/*', 'echo "$HASH"', 'X=$HASH'), '3 private-key-file confidentiality, 3 rsa-pkcs1 identity, 3 sha-256 integrity, 4 sha-512 integrity');
+  eq('a.sh', L('OPENSSL="${OPENSSL:-openssl}"', '"${OPENSSL:-openssl}" genrsa 2048', '$OPENSSL ecparam -name prime256v1 -genkey'), '2 rsa identity, 3 p-256 identity');
+  eq('a.sh', L('T=ssh-keygen', '$T -t ed25519 -f k', 'U=nothing', '$U -t rsa'), '2 ssh-ed25519 identity');
+  assert.equal(OPS.TOOLAT('sha256sum f')[1], 'sha256sum'); assert.equal(OPS.TOOLAT(' sha256sum'), null); assert.equal(OPS.TOOLAT('make'), null);
+});
+
+test('Makefile: an assignment line is a value, a recipe runs, $(shell …) runs when make reads it', () => {
+  eq('Makefile', L('SUM := sha256sum f', 'HASH = $(shell sha256sum go.sum | cut -c1-64)', 'LEGACY ::= md5sum x', 'all: X = sha1sum y', 'build:', '\tsha512sum f'), '2 sha-256 integrity, 6 sha-512 integrity');
+  eq('build/rules.mk', L('SUM := md5sum f', 'all:', '\tmd5sum g'), '3 md5 integrity', 'a .mk file is a Makefile');
+  eq('GNUmakefile', L('SUM := md5sum f'), '');
+  eq('Makefile', L('FILES = a \\', '  sha256sum', 'sign: ; openssl genrsa 2048'), '3 rsa identity', 'a continued value; a recipe after ;');
+});
+
+test('private keys loaded from a path inside the repository', () => {
+  eq('s.sh', L('openssl dgst -sha256 -sign keys/release.pem -out s f', 'openssl dgst -sha256 -sign /etc/pki/release.pem -out s f', 'openssl dgst -sha256 -sign ~/keys/k.pem f', 'openssl dgst -sha256 -sign $HOME/k.pem f', 'openssl dgst -sha256 -sign "$KEY" f', 'openssl dgst -sha256 -sign - f'),
+    '1 private-key-file confidentiality, 1 rsa-pkcs1 identity, 1 sha-256 integrity, 2 rsa-pkcs1 identity, 2 sha-256 integrity, 3 rsa-pkcs1 identity, 3 sha-256 integrity, 4 rsa-pkcs1 identity, 4 sha-256 integrity, 5 rsa-pkcs1 identity, 5 sha-256 integrity, 6 rsa-pkcs1 identity, 6 sha-256 integrity');
+  eq('s.sh', L('REPO_ROOT="$(git rev-parse --show-toplevel)"', 'K="${K:-${REPO_ROOT}/keys/ota.pem}"', 'openssl dgst -sign "$K" -sigopt "rsa_padding_mode:pkcs1" -out s f'), '3 private-key-file confidentiality, 3 rsa-pkcs1 identity', 'anchored at the repository root, through two variables');
+  for (const anchor of ['$SCRIPT_DIR/../keys', '${ROOT}/keys', '$(dirname "$0")/keys', '"$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"/keys', '$PWD/keys', '$(pwd)/keys', '$GITHUB_WORKSPACE/keys', '${{ github.workspace }}/keys', '$CI_PROJECT_DIR/keys', '${WORKSPACE}/keys', './keys', '../secrets', 'keys'])
+    eq('s.sh', 'openssl pkeyutl -sign -inkey ' + anchor + '/k.pem -in f', '1 private-key-file confidentiality, 1 rsa-pkcs1 identity', anchor);
+  for (const outside of ['/run/secrets/k.pem', '$RUNNER_TEMP/k.pem', '${{ runner.temp }}/k.pem', '$TMPDIR/k.pem', '/tmp/k.pem', '$(mktemp -d)/k.pem', 'pkcs11:token=ci;object=k', 'awskms:///alias/k', 'env://SIGNING_KEY', '$UNSET/k.pem', 'C:\\keys\\k.pem', '%USERPROFILE%\\k.pem'])
+    eq('s.sh', 'openssl pkeyutl -sign -inkey ' + outside + ' -in f', '1 rsa-pkcs1 identity', outside);
+  eq('s.sh', L('WORK="$(mktemp -d)"', 'K="$WORK/k.pem"', 'openssl dgst -sign "$K" f'), '3 rsa-pkcs1 identity', 'a temporary file, through a variable');
+  eq('s.sh', L('echo "$SIGNING_KEY" | base64 -d > signing.pem', 'openssl dgst -sign signing.pem -out s f', 'openssl genrsa -out ./made.pem 2048', 'openssl rsa -in made.pem -pubout', 'curl -fsSo dl.key https://x/k', 'openssl pkey -in dl.key'),
+    '2 rsa-pkcs1 identity, 3 rsa identity, 4 rsa identity', 'a key the file writes itself (from a secret, made, downloaded) is not one it holds');
+  eq('s.sh', L('openssl req -new -key certs/srv.key -out srv.csr', 'openssl x509 -req -in srv.csr -CA ca.crt -CAkey ca/ca.key -out srv.crt', 'openssl x509 -req -in r -signkey k.pem', 'openssl ca -keyfile ca/k.pem -in r', 'openssl ocsp -index i -rsigner r.crt -rkey r.key -CA ca.crt', 'openssl smime -sign -in m -signer c.pem -inkey k.pem', 'openssl s_client -connect h:443 -cert c.pem -key client.key', 'openssl pkcs8 -topk8 -in keys/k.pem -nocrypt'),
+    '1 private-key-file confidentiality, 1 x509-classic identity, 2 private-key-file confidentiality, 2 x509-classic identity, 3 private-key-file confidentiality, 3 x509-classic identity, 4 private-key-file confidentiality, 4 x509-classic identity, 5 private-key-file confidentiality, 5 x509-classic identity, 6 private-key-file confidentiality, 6 x509-classic identity, 7 private-key-file confidentiality, 7 x509-classic identity, 8 private-key-file confidentiality');
+  eq('s.sh', L('openssl pkeyutl -encrypt -pubin -inkey keys/pub.pem -in f', 'openssl rsautl -verify -certin -inkey c.pem -in s', 'openssl rsa -pubin -in pub.pem -text', 'openssl x509 -in certs/c.pem -noout', 'openssl dgst -sha256 -verify keys/pub.pem -signature s f'),
+    '1 rsa-pkcs1 confidentiality, 2 rsa-pkcs1 identity, 3 rsa identity, 4 x509-classic identity, 5 rsa-pkcs1 identity, 5 sha-256 integrity', 'a public key or a certificate is not a private key');
+  eq('s.sh', L('ssh -i deploy/id_ed25519 deploy@h uptime', 'scp -i ./ci_key f h:', 'sftp -o IdentityFile=keys/sftp_rsa h', 'ssh -i ~/.ssh/id_rsa h', 'GIT_SSH_COMMAND="ssh -i .ci/deploy_key" git fetch'),
+    '1 private-key-file confidentiality, 1 ssh-ed25519 identity, 2 private-key-file confidentiality, 2 unknown identity, 3 private-key-file confidentiality, 3 ssh-rsa identity, 4 ssh-rsa identity, 5 private-key-file confidentiality, 5 unknown identity');
+  eq('s.sh', L('ssh-add keys/deploy_rsa', 'ssh-add -t 3600 keys/k', 'ssh-add -d keys/deploy_rsa', 'ssh-add -', 'ssh-add ~/.ssh/id_ed25519', 'ssh-copy-id -i keys/id.pub host', 'ssh-add'),
+    '1 private-key-file confidentiality, 1 ssh-rsa identity, 2 private-key-file confidentiality, 3 ssh-rsa identity, 5 ssh-ed25519 identity');
+  eq('s.sh', L('ssh-keygen -Y sign -f keys/signing_ed25519 -n file a.tgz', 'ssh-keygen -y -f keys/deploy > deploy.pub', 'ssh-keygen -yf keys/d2', 'ssh-keygen -s keys/ca -I id -n u u.pub', 'ssh-keygen -Y verify -f allowed -I i -n file -s a.sig', 'ssh-keygen -t ed25519 -f keys/new -N ""'),
+    '1 private-key-file confidentiality, 1 ssh-ed25519 identity, 2 private-key-file confidentiality, 2 unknown identity, 3 private-key-file confidentiality, 3 unknown identity, 4 private-key-file confidentiality, 4 unknown identity, 5 unknown identity, 6 ssh-ed25519 identity');
+  eq('s.sh', L('cosign sign --key cosign.key img', 'cosign sign-blob --key=keys/c.key f', 'cosign sign --key awskms:///alias/k img', 'cosign sign --key k8s://ns/k img', 'cosign verify --key cosign.pub img', 'cosign sign img'),
+    '1 p-256 identity, 1 private-key-file confidentiality, 2 p-256 identity, 2 private-key-file confidentiality, 3 p-256 identity, 4 p-256 identity, 5 p-256 identity, 6 p-256 identity, 6 x509-classic identity');
+  eq('s.sh', L('age -d -i keys/age.key s.age', 'age --decrypt --identity=k.txt s.age', 'age -d -i ~/.age/k s.age', 'age -r age1' + 'q'.repeat(58) + ' f'),
+    '1 chacha20-poly1305 confidentiality, 1 private-key-file confidentiality, 1 x25519 confidentiality, 2 chacha20-poly1305 confidentiality, 2 private-key-file confidentiality, 2 x25519 confidentiality, 3 chacha20-poly1305 confidentiality, 3 x25519 confidentiality, 4 chacha20-poly1305 confidentiality, 4 x25519 confidentiality');
+  eq('s.sh', L('minisign -Sm f -s keys/minisign.key', 'minisign -G -s keys/new.key', 'signify -S -s keys/s.sec -m f', 'signify-openbsd -V -p k.pub -m f'),
+    '1 ed25519 identity, 1 private-key-file confidentiality, 2 ed25519 identity, 3 ed25519 identity, 3 private-key-file confidentiality, 4 ed25519 identity');
+  assert.deepEqual(vias('s.sh', 'signify-openbsd -V -p k.pub -m f\nminisign -Vm f'), ['signify', 'minisign']);
+  eq('s.sh', L('gpg --batch --import keys/release-secret.asc', 'gpg --batch --pinentry-mode loopback --passphrase "$P" --import keys/release.asc', 'gpg --import keys/maintainer.pub.asc', 'gpg --allow-secret-key-import --import ci/k.asc', 'gpg --import ~/secret.asc', 'echo "$K" | gpg --batch --passphrase x --import'),
+    '1 pgp identity, 1 private-key-file confidentiality, 2 pgp identity, 2 private-key-file confidentiality, 3 pgp identity, 4 pgp identity, 4 private-key-file confidentiality, 5 pgp identity, 6 pgp identity');
+  eq('s.sh', L('curl --cert c.pem --key certs/client.key https://x', 'wget --private-key=keys/c.key --certificate=c.pem https://x', 'curl --key /etc/ssl/c.key https://x'),
+    '1 private-key-file confidentiality, 1 x509-classic identity, 2 private-key-file confidentiality, 2 x509-classic identity');
+  eq('s.sh', L('kubectl create secret generic deploy --from-file=ssh-privatekey=keys/id_rsa --from-file=config=app.yaml', 'kubectl create secret generic t --from-file=certs/tls.key', 'kubectl create secret tls t --cert=c.crt --key /etc/k.key'),
+    '1 private-key-file confidentiality, 2 private-key-file confidentiality, 3 x509-classic identity');
+  eq('s.sh', L('jarsigner -keystore keys/release.jks app.jar alias', 'jarsigner -keystore NONE -storetype PKCS11 app.jar a', 'osslsigncode sign -pkcs12 certs/c.pfx -in a.exe -out b.exe', 'signtool sign /f C:\\certs\\c.pfx a.exe'),
+    '1 private-key-file confidentiality, 1 x509-classic identity, 2 x509-classic identity, 3 private-key-file confidentiality, 3 x509-classic identity, 4 x509-classic identity');
+  eq('s.sh', L('wg set wg0 private-key ./keys/wg.key', 'wg pubkey < keys/wg.key > pub', 'wg set wg0 private-key /etc/wireguard/k'), '1 private-key-file confidentiality, 1 x25519 confidentiality, 2 private-key-file confidentiality, 2 x25519 confidentiality, 3 x25519 confidentiality');
+  eq('p.ps1', L('Import-PfxCertificate -FilePath "$PSScriptRoot\\certs\\signing.pfx" -CertStoreLocation Cert:\\CurrentUser\\My', '$c = Get-PfxCertificate -FilePath .\\certs\\code.p12', 'Import-PfxCertificate -FilePath C:\\certs\\x.pfx', 'Export-PfxCertificate -Cert $c -FilePath out.pfx'),
+    '1 private-key-file confidentiality, 1 x509-classic identity, 2 private-key-file confidentiality, 2 x509-classic identity, 3 x509-classic identity, 4 x509-classic identity');
+  eq('Dockerfile', L('FROM alpine', 'COPY certs/server.key /etc/ssl/private/', 'COPY --chown=app:app ["keys/id_ed25519", "/home/app/.ssh/"]', 'COPY --from=build /out/server.key /x/', 'ADD app.tgz /srv/', 'COPY server.crt keys/ /etc/x/'),
+    '2 private-key-file confidentiality, 3 private-key-file confidentiality');
+  none('build.sh', 'COPY certs/server.key /etc/ssl/private/', 'COPY only in a Dockerfile');
+  eq('deploy/.ssh/config', L('Host deploy', '  IdentityFile keys/deploy_ed25519', '  IdentityFile ~/.ssh/id_rsa', '  IdentityFile %d/.ssh/id_ecdsa'), '2 private-key-file confidentiality, 2 ssh-ed25519 identity, 3 ssh-rsa identity, 4 ssh-ecdsa identity');
+  eq('etc/ssh/sshd_config', 'HostKey keys/ssh_host_ed25519_key', '1 ssh-ed25519 identity', 'a host key a server loads is configuration, not an identity file');
+  eq('client.ovpn', L('client', 'key keys/client.key', 'key /etc/openvpn/k.key', 'key [inline]'), '2 private-key-file confidentiality');
+  for (const [v, want] of [['keys/a.pem', true], ['./a', true], ['"keys/a.pem"', true], ['$REPO_ROOT/a', true], ['$PSScriptRoot\\a.pfx', true], ['$(dirname "$0")/a', true], ['', false], ['-', false], ['NONE', false], ['$X/a', false], ['/etc/a', false], ['%i', false]]) assert.equal(OPS.repoPath(v), want, v);
+  assert.equal(OPS.written('k.pem', 'openssl genrsa -out ./k.pem 2048', 'a.sh'), true); assert.equal(OPS.written('k.pem', 'openssl genrsa -out j.pem 2048', 'a.sh'), false);
+});
+
+test('openssl dgst and pkeyutl: the key type the file shows, else RSA PKCS#1 v1.5', () => {
+  eq('s.sh', L('openssl ecparam -name prime256v1 -genkey -noout -out keys/ec.pem', 'openssl dgst -sha256 -sign keys/ec.pem -out s f'), '1 p-256 identity, 2 ecdsa identity, 2 sha-256 integrity', 'a key the file makes with ecparam');
+  eq('s.sh', L('openssl genpkey -algorithm ED25519 -out signing.key', 'openssl pkeyutl -sign -inkey signing.key -rawin -in f'), '1 ed25519 identity, 2 ed25519 identity');
+  eq('s.sh', L('openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 \\', '  -out k.pem', 'openssl pkeyutl -derive -inkey k.pem -peerkey p.pem'), '1 p-384 identity, 3 ecdh confidentiality', 'a continued command');
+  eq('s.sh', L('openssl req -x509 -newkey rsa:2048 -keyout tls.key -out tls.crt', 'openssl dgst -sha1 -sign tls.key f'), '1 rsa identity, 1 x509-classic identity, 2 rsa-pkcs1 identity, 2 sha1 integrity');
+  eq('s.sh', L('openssl req -new -newkey ec -keyout e.key -out e.csr', 'openssl dgst -sign e.key f'), '1 ecdsa identity, 1 x509-classic identity, 2 ecdsa identity');
+  eq('s.sh', L('openssl dgst -sha256 -sign rsa.key -sigopt rsa_padding_mode:pss f', 'openssl dgst -sign keys/signing.pem f', 'openssl dgst -prverify keys/k.pem -signature s f'),
+    '1 private-key-file confidentiality, 1 rsa-pss identity, 1 sha-256 integrity, 2 private-key-file confidentiality, 2 rsa-pkcs1 identity, 3 private-key-file confidentiality, 3 rsa-pkcs1 identity');
+  eq('s.sh', L('openssl pkeyutl -sign -inkey /etc/k.pem -in f', 'openssl pkeyutl -encrypt -pubin -inkey /etc/p.pem -in f', 'openssl pkeyutl -derive -inkey /etc/k.pem -peerkey /etc/p.pem', 'openssl pkeyutl -encap -inkey /etc/k.pem', 'openssl pkeyutl -sign -inkey /etc/rsa.pem -pkeyopt rsa_padding_mode:pss'),
+    '1 rsa-pkcs1 identity, 2 rsa-pkcs1 confidentiality, 3 unknown confidentiality, 4 unknown confidentiality, 5 rsa-pss identity');
+  assert.equal(OPS.keyTypeOf('k.pem', 'openssl genrsa -out k.pem 2048'), 'rsa'); assert.equal(OPS.keyTypeOf('x/k.pem', 'openssl genpkey -algorithm x25519 -out "$D/k.pem"'), 'x25519'); assert.equal(OPS.keyTypeOf('k.pem', 'openssl genrsa -out kk.pem.bak'), '');
+  assert.equal(OPS.sigKey('', 'ed25519.pem', ''), 'ed25519'); assert.equal(OPS.sigKey('-sigopt rsa_padding_mode:pss', 'ec.pem', ''), 'rsa-pss');
+});
+
+test('SSH key exchange: a list that offers an ML-KEM hybrid is one tls-pq-hybrid; one with none is what it names', () => {
+  eq('etc/ssh/sshd_config', L('KexAlgorithms mlkem768x25519-sha256,curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group14-sha256', 'KexAlgorithms +mlkem768nistp256-sha256', 'KexAlgorithms ^mlkem1024nistp384-sha384,curve25519-sha256@libssh.org', 'KexAlgorithms -mlkem768x25519-sha256'),
+    '1 tls-pq-hybrid confidentiality, 2 tls-pq-hybrid confidentiality, 3 tls-pq-hybrid confidentiality');
+  eq('etc/ssh/sshd_config', L('KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org', 'KexAlgorithms ecdh-sha2-nistp256', 'KexAlgorithms diffie-hellman-group16-sha512,diffie-hellman-group-exchange-sha256', 'KexAlgorithms curve448-sha512'),
+    '1 x25519 confidentiality, 2 p-256 confidentiality, 3 dh confidentiality, 4 x448 confidentiality');
+  eq('a.sh', 'ssh -o KexAlgorithms=mlkem768x25519-sha256,curve25519-sha256 h\nssh -oKexAlgorithms=curve25519-sha256 h', '1 tls-pq-hybrid confidentiality, 2 x25519 confidentiality');
+  eq('etc/ssh/sshd_config', 'Ciphers aes256-ctr\nMACs hmac-sha2-256', '1 aes-256 confidentiality, 2 hmac-sha256 integrity', 'only a key exchange list can be a hybrid');
+  eq('t.sh', L('openssl s_client -groups X25519MLKEM768:X25519:secp256r1 -connect h:443', 'curl --curves SecP256r1MLKEM768:P-256 https://x', 'update-crypto-policies --set DEFAULT:PQ'), '1 tls-pq-hybrid confidentiality, 2 tls-pq-hybrid confidentiality, 3 tls-pq-hybrid confidentiality', 'TLS lists follow the same rule');
+});
+
+test('WireGuard: a private key under [Interface], even a placeholder; not a template, a path or another section', () => {
+  const W = (k, sec = 'Interface') => hits('wg0.conf', L('[' + sec + ']', 'PrivateKey = ' + k)).filter((h) => / private-key-file /.test(h));
+  for (const k of ['FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAK=', 'NOTAREALKEYNOTAREALKEYNOTAREALKEYNOTAREALK', 'A'.repeat(40), 'yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=', 'a/b+' + 'c'.repeat(40)]) assert.deepEqual(W(k), ['2 private-key-file confidentiality'], k);
+  for (const k of ['', '${WG_PRIVATE_KEY}', '{{ wg_private_key }}', '<private key>', '/etc/wireguard/keys/serverprivatekeyabcdefghij', 'A'.repeat(39), 'A'.repeat(45), 'abc']) assert.deepEqual(W(k), [], k);
+  assert.deepEqual(W('A'.repeat(44), 'Peer'), [], 'a [Peer] holds the other side\'s public key');
+  eq('wg0.conf', L('[Interface]', 'PrivateKey = ' + 'B'.repeat(43) + '=', 'PostUp = wg set %i private-key /etc/wireguard/private.key', '', '[Peer]', 'PublicKey = ' + 'C'.repeat(43) + '='),
+    '2 blake2 integrity, 2 chacha20-poly1305 confidentiality, 2 private-key-file confidentiality, 2 x25519 confidentiality, 3 x25519 confidentiality, 6 blake2 integrity, 6 chacha20-poly1305 confidentiality, 6 x25519 confidentiality');
+  none('app.ini', L('[Interface]', '[server]', 'PrivateKey = ' + 'D'.repeat(44)), 'the nearest section is not WireGuard\'s');
+  assert.equal(OPS.section('[a]\nx\n[b]\ny', 13), 'b'); assert.equal(OPS.section('x', 1), '');
+});
+
+test('checksum files: each line pins a file, by the file\'s name, the BSD tag, or the length of the hex', () => {
+  const H = (n) => 'a'.repeat(n);
+  eq('dist/SHA256SUMS', L(H(64) + '  app.tar.gz', H(64) + ' *app.zip', '', 'not a checksum line'), '1 sha-256 integrity, 2 sha-256 integrity');
+  eq('dist/SHA512SUMS', H(128) + '  app', '1 sha-512 integrity');
+  eq('dist/SHA1SUMS', H(40) + '  app', '1 sha1 integrity');
+  eq('dist/MD5SUMS', H(32) + '  app', '1 md5 integrity');
+  eq('dist/B2SUMS', H(128) + '  app', '1 blake2 integrity', 'BLAKE2b, not SHA-512');
+  eq('dist/checksums.txt', L(H(64) + '  a', H(96) + '  b', H(128) + '  c', H(40) + '  d', H(32) + '  e'), '1 sha-256 integrity, 2 sha-384 integrity, 3 sha-512 integrity, 4 sha1 integrity, 5 md5 integrity', 'the length decides when the name does not');
+  eq('dist/CHECKSUMS', L('SHA256 (app.tgz) = ' + H(64), 'MD5 (app.tgz) = ' + H(32), 'SHA512 (a) = ' + H(128), 'BLAKE2b (a) = ' + H(128), 'SHA3-256 (a) = ' + H(64), 'SHA224 (a) = ' + H(56) + 'aaaaaaaa'), '1 sha-256 integrity, 2 md5 integrity, 3 sha-512 integrity, 4 blake2 integrity, 5 sha3 integrity, 6 unknown integrity');
+  eq('dist/app.tgz.sha256', H(64), '1 sha-256 integrity');
+  eq('dist/app.tgz.sha512', H(128) + '  app.tgz', '1 sha-512 integrity');
+  eq('dist/app.md5', H(32), '1 md5 integrity');
+  eq('dist/sha256sums.txt', H(64) + '  a', '1 sha-256 integrity');
+  none('notes/hashes.yaml', H(64) + '  app.tgz', 'a hex line outside a checksum file');
+  none('dist/SHA256SUMS', H(63) + '  app\n' + H(65) + '  b', 'not a digest length');
+  eq('go.sum', L('golang.org/x/crypto v0.17.0 h1:' + 'A'.repeat(43) + '=', 'golang.org/x/crypto v0.17.0/go.mod h1:' + 'B'.repeat(43) + '='), '1 sha-256 integrity, 2 sha-256 integrity');
+  none('deps.txt', 'golang.org/x/crypto v0.17.0 h1:' + 'A'.repeat(43) + '=');
+  eq('v.sh', L('shasum -c SHA256SUMS', 'shasum --check x.sha512', 'shasum -c list.txt', 'sha256sum --check --ignore-missing SHA256SUMS'), '1 sha-256 integrity, 2 sha-512 integrity, 3 unknown integrity, 4 sha-256 integrity');
+  assert.equal(OPS.sumName('B2SUMS'), 'blake2'); assert.equal(OPS.sumName('b3sums'), 'blake3'); assert.equal(OPS.sumName('notes.txt'), '');
+});
+
+test('content pinned by a named hash: prefixed names, checksum by algorithm', () => {
+  eq('Dockerfile', L('ARG TERRAFORM_SHA256=' + 'a'.repeat(64), 'ENV NODE_CHECKSUM=' + 'b'.repeat(128), 'ARG checksum_md5="' + 'c'.repeat(32) + '"', 'ADD --checksum=sha256:' + 'd'.repeat(64) + ' https://x/a.tgz /a.tgz'),
+    '1 sha-256 integrity, 2 sha-512 integrity, 3 md5 integrity, 4 sha-256 integrity');
+  eq('tasks.yml', L('- get_url:', '    url: https://x/a.tgz', '    checksum: "sha256:{{ a_sha }}"', '- get_url:', '    checksum: sha512:https://x/SHA512SUMS'), '3 sha-256 integrity, 5 sha-512 integrity');
+  none('app.py', 'EXPECTED_SHA256 = "' + 'e'.repeat(64) + '"', 'a prefixed name in a program source is the program\'s');
+  none('cfg.yaml', 'APP_SHA256_LABEL: "SHA-256"', 'a name with no hex value');
+});
+
+test('BIND, Kerberos and the DNS tools', () => {
+  eq('named.conf', L('key "ddns" {', '  algorithm hmac-sha256;', '};', 'dnssec-policy "p" {', '  keys { ksk lifetime unlimited algorithm rsasha256 2048; zsk lifetime 30d algorithm 13; };', '};', 'trust-anchors {', '  . initial-key 257 3 8 "AwEAAa==";', '  . initial-ds 20326 8 2 "E06D";', '  example. static-ds 1 13 4 "AB";', '  old. initial-ds 1 5 1 "CD";', '};'),
+    '2 hmac-sha256 integrity, 5 p-256 identity, 5 rsa identity, 8 rsa identity, 9 rsa identity, 9 sha-256 integrity, 10 p-256 identity, 10 sha-384 integrity, 11 rsa identity, 11 sha1 integrity');
+  eq('named.conf', L('tls local {', '  key-file "/etc/bind/tls.key";', '  cert-file "/etc/bind/tls.crt";', '  ca-file "ca.pem";', '};', 'tls dev { key-file "certs/dev.key"; };'), '3 x509-classic identity, 4 x509-classic identity, 6 private-key-file confidentiality');
+  none('dns/zones.py', 'CONF = """\n  . initial-key 257 3 8 "AwEAA";\n"""', 'BIND words in a program source');
+  eq('d.sh', L('rndc-confgen -a -A hmac-sha512', 'rndc-confgen -a', 'nsupdate -y hmac-sha512:ddns:FAKE= u.txt', 'nsupdate -y ddns:FAKE= u.txt', 'nsupdate -k K.key u.txt', 'dnssec-keygen -a NSEC3RSASHA1 -b 2048 -n ZONE example.test', 'tsig-keygen xfer'),
+    '1 hmac-sha512 integrity, 2 hmac-sha256 integrity, 3 hmac-sha512 integrity, 4 hmac-md5 integrity, 6 rsa identity, 6 sha1 integrity, 7 hmac-sha256 integrity');
+  assert.ok(vias('d.sh', 'nsupdate -y hmac-sha512:ddns:SECRETVALUE= u.txt').every((v) => !v.includes('SECRET')), 'a via never carries the secret');
+  eq('krb5.conf', L('[libdefaults]', '  pkinit_anchors = FILE:/etc/krb5/ca.pem', '[kdcdefaults]', '  kdc_supported_enctypes = aes256-cts:normal rc4-hmac:normal'), '2 x509-classic identity, 4 aes-256 confidentiality, 4 hmac-md5 integrity, 4 hmac-sha1 integrity, 4 rc4 confidentiality');
+});
+
+test('keytool, pkcs12 and the other certificate tools, as the brief lists them', () => {
+  eq('k.sh', L('keytool -genkeypair -alias a -keyalg EC -groupname secp384r1 -sigalg SHA384withECDSA -keystore keys/a.p12', 'keytool -importkeystore -srckeystore a.jks -destkeystore a.p12 -deststoretype PKCS12 -srckeypass x -destkeypass x', 'keytool -genkeypair -keyalg RSA -keysize 2048 -sigalg SHA1withRSA', 'keytool -genkey -keyalg EC -keysize 256'),
+    '1 p-384 identity, 1 x509-classic identity, 3 rsa identity, 3 sha1 identity, 3 x509-classic identity, 4 p-256 identity, 4 x509-classic identity');
+  eq('k.sh', 'openssl pkcs12 -export -in certs/s.crt -inkey certs/s.key -out s.p12 -keypbe AES-256-CBC -certpbe PBE-SHA1-3DES -macalg sha256', '1 3des confidentiality, 1 aes-256 confidentiality, 1 hmac-sha256 integrity, 1 private-key-file confidentiality, 1 x509-classic identity');
+  eq('k.ps1', L('New-SelfSignedCertificate -DnsName x -KeyAlgorithm RSA -KeyLength 4096 -HashAlgorithm SHA1', 'New-SelfSignedCertificate -DnsName x -KeyAlgorithm ECDSA_nistP256', 'Get-FileHash a -Algorithm SHA512', 'certutil -hashfile a.zip MD5'),
+    '1 rsa identity, 1 sha1 identity, 1 x509-classic identity, 2 p-256 identity, 2 x509-classic identity, 3 sha-512 integrity, 4 md5 integrity');
+});
+
+test('more of the ops domain: escaped pipes, sed-written SSH lines, helm, ocserv, unbound, Vagrant, certutil', () => {
+  none('lint.sh', 'grep -rE md5sum\\|sha1sum scripts', 'an escaped pipe in a pattern is not a pipe');
+  eq('lint.sh', 'cat f | sha1sum', '1 sha1 integrity');
+  eq('harden.sh', L("sed -i 's/^#*KexAlgorithms.*/KexAlgorithms curve25519-sha256/' /etc/ssh/sshd_config"), '1 x25519 confidentiality', 'sed writes sshd_config');
+  none('notes.sh', "sed -i 's/^Ciphers.*/Ciphers aes128-ctr/' notes.txt", 'sed far from any SSH file');
+  eq('k.sh', L('ssh-keygen -p -f keys/deploy -N new', 'ssh-keygen -p -f ~/.ssh/id_rsa'), '1 private-key-file confidentiality, 1 unknown identity, 2 ssh-rsa identity');
+  eq('etc/ssh/sshd_config', 'TrustedUserCAKeys /etc/ssh/user_ca_ed25519.pub', '1 ssh-ed25519 identity');
+  eq('w.ps1', L('certutil -f -p x -importpfx certs\\signing.pfx', 'certutil -importpfx C:\\certs\\x.pfx', 'certutil -addstore root ca.cer'), '1 private-key-file confidentiality, 1 x509-classic identity, 2 x509-classic identity, 3 x509-classic identity');
+  eq('h.sh', L('helm package --sign --key "Release" --keyring keys/secring.gpg charts/app', 'helm package --sign --key R --keyring ~/.gnupg/secring.gpg c', 'helm verify app-1.0.tgz', 'helm install app ./app --verify', 'helm install app ./app'),
+    '1 pgp identity, 1 private-key-file confidentiality, 2 pgp identity, 3 pgp identity, 4 pgp identity');
+  eq('ocserv.conf', L('server-cert = /etc/ocserv/server-cert.pem', 'server-key = /etc/ocserv/server-key.pem', 'ca-cert = certs/ca.pem', 'server-key = certs/server.key'), '1 x509-classic identity, 3 x509-classic identity, 4 private-key-file confidentiality');
+  eq('unbound.conf', L('server:', '  tls-service-key: "keys/unbound.key"', '  tls-service-pem: "/etc/unbound/unbound.pem"', 'remote-control:', '  control-key-file: "/etc/unbound/control.key"'), '2 private-key-file confidentiality, 3 x509-classic identity');
+  eq('Vagrantfile', L('Vagrant.configure("2") do |config|', '  config.ssh.private_key_path = ["keys/vagrant_ed25519"]', '  config.ssh.private_key_path = "~/.vagrant.d/insecure_private_key"', 'end'), '2 private-key-file confidentiality');
+  none('lib/vagrant.rb', 'config.ssh.private_key_path = "keys/k"', 'a program source');
+});
+
+test('the variable helpers: values, defaults, conflicts and the one file they remember', () => {
+  const t = L('A=1', 'A=1', 'B=2', 'B=3', 'C="${C:-x}"');
+  assert.equal(OPS.varsOf(t, false).exact.get('A'), '1'); assert.equal(OPS.varsOf(t, false).exact.get('B'), null); assert.equal(OPS.varsOf(t, false).exact.get('C'), 'x');
+  assert.equal(OPS.varsOf(t, false), OPS.varsOf(t, false), 'one file, read once');
+  assert.equal(OPS.varsOf('X=a b', true).exact.get('X'), 'a b'); assert.equal(OPS.varsOf('X=a b', false).exact.get('X'), 'a');
+  assert.equal(OPS.varsOf('$Foo = "v"', false).lower.get('foo'), 'v');
+  assert.equal(OPS.expand('${Q:-d} ${Q} $Q', 'Q=', 'a.sh'), '  ', 'an empty value');
+  assert.equal(OPS.expand('$(N) {{ n }}', 'N = v\nn: w', 'a.sh'), '$(N) {{ n }}');
+  assert.equal(OPS.expand('$(N)', 'N = v', 'Makefile'), 'v');
+  assert.equal(OPS.expand('-x ${Y}', 'X=1', 'a.sh'), '-x ${Y}');
+  assert.equal(OPS.expand('$(cd "$(dirname "$0")" && pwd)/k $(mktemp -d)/k $(date)', '', 'a.sh'), '$REPO_ROOT/k $TMPDIR/k $(date)');
+  assert.equal(OPS.expand('$V', 'V="' + 'x'.repeat(2000) + '"', 'a.sh'), '$V', 'a quoted value past its bound is not read');
+  assert.equal(OPS.expand('$(V)', 'V := ' + 'x'.repeat(2000), 'Makefile').length, 1000, 'a value is held to 1000 characters');
+  assert.ok(OPS.expand('$A $A $A $A', 'A="$A $A $A $A $A $A $A $A $A $A"', 'a.sh').length <= 4000, 'expansion stays bounded');
+  assert.equal(OPS.unq(' "a b" '), 'a b'); assert.equal(OPS.unq("(x 'y')"), 'x y');
 });

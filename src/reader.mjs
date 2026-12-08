@@ -26,9 +26,8 @@ const PCT = words('erl hrl escript');
 const PCT_NAMES = words('rebar.config sys.config relx.config elvis.config');
 const JSON_NAMES = words('composer.lock pipfile.lock flake.lock deno.lock');
 // a template or example is read as the file it makes; a page template with no inner kind is an HTML page
-const MADE = /\.(?:j2|jinja2?|tpl|tmpl|template|erb|example|sample|dist|defaults?|local|in|orig)$/i;
+const MADE = /\.(?:j2|jinja2?|tpl|tmpl|template|example|sample|dist|defaults?|local|in|orig)$/i;
 const PAGES = words('hbs handlebars mustache njk twig liquid ejs cshtml razor jsp aspx vm ftl gohtml');
-const NAMED = /^(?:makefile|dockerfile|containerfile|caddyfile|jenkinsfile|vagrantfile|gemfile|podfile)$/i;
 const HCL = words('tf tfvars hcl nomad');
 const XML = words('xml csproj fsproj vbproj props targets config plist');
 
@@ -41,9 +40,14 @@ export function readAs(path) {
   const p = path.replace(/\\/g, '/'), cut = p.lastIndexOf('/') + 1, dir = p.slice(0, cut), b = p.slice(cut);
   if (/^\.env\.(?:example|sample|template|dist)$/i.test(b)) return dir + 'env-example.ini';
   if (/\.ipynb$/i.test(b)) return p + '.py';
+  // an ERB view keeps its name, so the Ruby inside its tags is read; an ERB template of another file is that file
+  if (/\.erb$/i.test(b)) { const made = b.slice(0, -4); return /.\.[a-z0-9]+$/i.test(made) && !/\.html?$/i.test(made) ? dir + made : p; }
   const inner = b.replace(MADE, '');
-  if (inner !== b && (/.\.[a-z0-9]+$/i.test(inner) || NAMED.test(inner))) return dir + inner;
-  if (PAGES.includes(ext(inner)) || (inner !== b && /^(?:erb|tpl|tmpl)$/i.test(ext(b)))) return dir + inner.replace(/\.[a-z0-9]+$/i, '') + '.html';
+  if (inner !== b && (/.\.[a-z0-9]+$/i.test(inner) || kindIn((dir + inner).toLowerCase()) !== 'skip')) return dir + inner;
+  // a configuration include named after its configuration (named.conf.keys, named.conf.options) is that configuration
+  const inc = /^(.+\.(?:conf|cfg|cnf|ini))\.[\w-]+$/i.exec(b);
+  if (inc && kindIn(p.toLowerCase()) === 'skip') return dir + inc[1];
+  if (PAGES.includes(ext(inner)) || (inner !== b && /^(?:tpl|tmpl)$/i.test(ext(b)))) return dir + inner.replace(/\.[a-z0-9]+$/i, '') + '.html';
   return p;
 }
 
@@ -51,7 +55,11 @@ export function readAs(path) {
  *  it is not code. */
 export function kindOf(path) {
   if (!isText(path) || path.length === 0) return 'skip';
-  const p = readAs(path).toLowerCase(), b = p.split('/').pop(), e = ext(b);
+  return kindIn(readAs(path).toLowerCase());
+}
+/** kindIn(p) → how a file is read, from the lower-case path it is read as */
+function kindIn(p) {
+  const b = p.split('/').pop(), e = ext(b);
   if (b.startsWith('.env')) return 'skip';
   if (DASH.includes(e)) return 'dash';
   if (PCT.includes(e) || PCT_NAMES.includes(b) || b.endsWith('.app.src')) return 'pct';
@@ -59,7 +67,7 @@ export function kindOf(path) {
   if (C_LIKE.includes(e) || b === 'go.mod' || b === 'jenkinsfile') return 'js';
   if (HASH_LIKE.includes(e) || HASH_NAMES.includes(b) || /^(?:requirements|constraints)[\w.-]*\.txt$/.test(b) || /^(?:(?:sha\d+|md5|b2)?sums?|checksums?)\.txt$/.test(b) || /(?:^|\.)dockerfile(?:\.|$)/.test(b) || /(?:^|\/)\.ssh\/config$/.test(p)) return 'hash';
   if (HCL.includes(e)) return 'hcl';
-  if (e === 'html' || e === 'htm') return 'html';
+  if (e === 'html' || e === 'htm' || e === 'erb') return 'html';
   if (XML.includes(e)) return 'xml';
   if (e === 'json' || JSON_NAMES.includes(b)) return 'json';
   return 'skip';

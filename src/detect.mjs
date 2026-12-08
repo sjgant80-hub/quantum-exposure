@@ -16,12 +16,14 @@ import PY from './rules-python.mjs';
 import NATIVE from './rules-native.mjs';
 import OPS from './rules-ops.mjs';
 import CONFIG from './rules-config.mjs';
+import MORE from './rules-more.mjs';
+import SQL from './rules-sql.mjs';
 
 /** kindOf and strip are the reader's own, given again here so a caller needs only this module */
 export const kindOf = readKind;
 export const strip = readStrip;
 /** the rule modules, in the order they run */
-export const MODULES = Object.freeze([BASE, WEB, PY, NATIVE, OPS, CONFIG]);
+export const MODULES = Object.freeze([BASE, WEB, PY, NATIVE, OPS, CONFIG, MORE, SQL]);
 
 /** scan(path, text) → every crypto use the file shows, one hit per (line, primitive, axis). */
 export function scan(path, text) { return scanWith(MODULES, path, text); }

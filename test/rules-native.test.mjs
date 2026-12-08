@@ -74,6 +74,19 @@ test('performance: unclosed quotes, brackets and raw strings never make the stri
   }
 });
 
+test('performance: thousands of distinct names, each a lookup, stay within the budget', () => {
+  const t0 = Date.now(), body = lines(...Array.from({ length: 6000 }, (_, k) => `blk${k}, _ := aes.NewCipher(key${k}[:]); md${k} := EVP_MD_fetch(NULL, name${k}, NULL); h${k} := hmac.New(f${k}, k)`));
+  const big = lines(body, 'x'.repeat(Math.max(0, 2 * 1024 * 1024 - 200 - body.length)));
+  assert.ok(Array.isArray(scanWith([MOD], 'big.go', big)));
+  assert.ok(Date.now() - t0 < 30000, 'read in under 30 seconds');
+  const t = lines(...Array.from({ length: 400 }, (_, k) => `const n${k} = "SHA1"`));
+  assert.equal(NS.bound(t, 'n0'), 'SHA1');
+  for (let k = 1; k < 400; k++) NS.bound(t, 'n' + k);
+  assert.equal(NS.bound(t, 'n0'), 'SHA1', 'a name already read is kept');
+  assert.equal(NS.bound(t, 'n399'), undefined, 'past the budget a name is not read');
+  assert.equal(NS.look(t, 'fresh', () => 1), undefined);
+});
+
 test('its own source shows nothing', () => {
   const src = readFileSync(new URL('../src/rules-native.mjs', import.meta.url), 'utf8');
   assert.deepEqual(scanWith([MOD], 'src/rules-native.mjs', src), []);
@@ -223,7 +236,13 @@ test('pbk, joseOf, groupsOf, suitesOf, sshOf: the lists TLS, SSH and JOSE settin
   assert.deepEqual(NS.suitesOf('EDH-RSA-DES-CBC-SHA'), ['tls-classic', 'des']);
   assert.deepEqual(NS.suitesOf('TLS_RSA_WITH_DES_CBC_SHA'), ['tls-classic', 'des']);
   assert.deepEqual(NS.suitesOf('TLS_AES_128_GCM_SHA256'), ['tls-classic']);
-  assert.deepEqual(NS.sshOf('curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group14-sha1,mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com'), ['x25519', 'ecdh', 'dh', 'ml-kem']);
+  assert.deepEqual(NS.sshOf('curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group14-sha1,mlkem768x25519-sha256'), ['tls-pq-hybrid'], 'a hybrid offer: the classic exchanges are its fallbacks');
+  assert.deepEqual(NS.sshOf('curve25519-sha256,ecdh-sha2-nistp384,diffie-hellman-group14-sha256,curve448-sha512,ecdh-sha2-nistp521,ecdh-sha2-nistp256'), ['x25519', 'ecdh', 'p-384', 'dh', 'x448', 'ecdh', 'p-521', 'ecdh', 'p-256'], 'no hybrid: what it names');
+  assert.deepEqual(NS.sshOf('sntrup761x25519-sha512@openssh.com,curve25519-sha256'), ['tls-pq-hybrid']);
+  assert.deepEqual(NS.sshOf('mlkem768x25519-sha256,curve25519-sha256,aes256-gcm@openssh.com,hmac-sha1,ssh-ed25519'), ['tls-pq-hybrid', 'aes-256', 'hmac-sha1', 'ssh-ed25519'], 'ciphers, MACs and host keys beside a hybrid still count');
+  assert.deepEqual(NS.sshOf('{ssh.KeyExchangeMLKEM768X25519, ssh.KeyExchangeCurve25519, "curve25519-sha256"}'), ['tls-pq-hybrid'], 'a Go list with a hybrid constant');
+  assert.deepEqual(NS.sshHits('ecdh-sha2-nistp256', 'v').map((x) => x[0] + ' ' + AX[x[1]]), ['ecdh C', 'p-256 C'], 'the curve of a key exchange is confidentiality');
+  assert.deepEqual(NS.sshHits('ecdsa-sha2-nistp256', 'v').map((x) => x[0] + ' ' + AX[x[1]]), ['ssh-ecdsa ID']);
   assert.deepEqual(NS.sshOf('ssh-ed25519, rsa-sha2-512, ssh-rsa, ecdsa-sha2-nistp384, sk-ssh-ed25519@openssh.com, ssh-dss'), ['ssh-ed25519', 'ssh-rsa', 'ssh-rsa', 'ssh-ecdsa', 'ssh-ed25519', 'dsa']);
   assert.deepEqual(NS.sshOf('"aes128-ctr","aes192-cbc","aes256-gcm@openssh.com","chacha20-poly1305@openssh.com","3des-cbc","arcfour256"'), ['aes-128', 'aes-192', 'aes-256', 'chacha20-poly1305', '3des', 'rc4']);
   assert.deepEqual(NS.sshOf('hmac-sha2-256-etm@openssh.com hmac-sha2-512 hmac-sha1 hmac-md5 umac-64@openssh.com'), ['hmac-sha256', 'hmac-sha512', 'hmac-sha1', 'hmac-md5']);
@@ -691,18 +710,221 @@ const FX = {
     '}')],
   csKeys: ['src/Keys.cs', lines(
     'using var rsa = cert.GetRSAPrivateKey(); using var ec = cert.GetECDsaPublicKey();')],
+  goKeys: ['internal/tlsx/keys.go', lines(
+    'package tlsx',                                                                  // 1
+    'import "github.com/cloudflare/circl/kem/schemes"',                             // 2
+    'var kex = []string{"ecdh-sha2-nistp256", "diffie-hellman-group14-sha256"}',    // 3
+    'var newMAC = sha1.New',                                                         // 4
+    'type Config struct { Hash func() hash.Hash }',                                  // 5
+    'func f() {',                                                                    // 6
+    '\tmac := hmac.New(newMAC, key); m2 := hmac.New(cfg.Hash, key)',                // 7
+    '\tsc := ssh.Config{KeyExchanges: kex}',                                         // 8
+    '\tcc := ssh.Config{KeyExchanges: []string{ssh.KeyExchangeMLKEM768X25519, ssh.KeyExchangeCurve25519}}', // 9
+    '\tc2 := ssh.Config{Ciphers: []string{ssh.CipherAES128GCM}, KeyExchanges: []string{ssh.KeyExchangeCurve25519}}', // 10
+    '\tpicked := map[string]string{"kex": ssh.KeyExchangeMLKEM768X25519, "cipher": ssh.CipherChaCha20Poly1305}', // 11
+    '\tp := x509.NewCertPool(); p.AppendCertsFromPEM(caPEM)',                        // 12
+    '\tk, _ := jwt.ParseRSAPrivateKeyFromPEM(pemBytes); e, _ := jwt.ParseECPublicKeyFromPEM(pub)', // 13
+    '\ts := schemes.ByName("Kyber768")',                                             // 14
+    '\tcreds, _ := credentials.NewServerTLSFromFile("certs/server.crt", keyFile)',   // 15
+    '\tsig, _ := rsa.SignPKCS1v15(rand.Reader, priv, legacyHash, d)',               // 16
+    '\tkey2 := make([]byte, keyLen); blk, _ := aes.NewCipher(key2)',                 // 17
+    '\tdk := pbkdf2.Key(pw, salt, 4096, 32, pickHash(cfg)); r := hkdf.New(pickHash(cfg), s, nil, nil)', // 18
+    '}',                                                                             // 19
+    'var cfg = Config{Hash: sha256.New}',                                            // 20
+    'const keyFile = "certs/server.key"',                                            // 21
+    'const legacyHash = crypto.SHA1',                                                // 22
+    'const keyLen = 24')],                                                           // 23
+  rustPq: ['src/pq_tls.rs', lines(
+    'use pqcrypto::kem::mlkem768;',                                                  // 1
+    'use fips204::ml_dsa_65;',                                                       // 2
+    'use jwt_simple::prelude::*;',                                                   // 3
+    'use aes_gcm::{AesGcm, KeyInit};',                                               // 4
+    'const KEY_LEN: usize = 32;',                                                    // 5
+    'fn f() -> Result<()> {',                                                        // 6
+    '    let kp = RS256KeyPair::generate(2048)?; let hk = HS256Key::generate();',   // 7
+    '    let certs = rustls_pemfile::certs(&mut BufReader::new(File::open("certs/server.crt")?));', // 8
+    '    let key = PrivateKeyDer::from_pem_file("certs/server.key")?;',              // 9
+    '    let cfg = ServerConfig::builder().with_no_client_auth().with_single_cert(certs, key)?;', // 10
+    '    let id = reqwest::Identity::from_pem(&buf)?; let ca = reqwest::Certificate::from_pem(&ca_pem)?;', // 11
+    '    let key_bytes = [0u8; KEY_LEN];',                                           // 12
+    '}')],
+  javaSec: ['src/main/java/app/Security.java', lines(
+    'package app;',                                                                  // 1
+    'import com.nimbusds.jose.jwk.*;',                                               // 2
+    'import com.goterl.lazysodium.LazySodiumJava;',                                  // 3
+    'public class Security {',                                                       // 4
+    '  private static final int KEY_BYTES = 16;',                                    // 5
+    '  JwtDecoder a() { return NimbusJwtDecoder.withPublicKey(key).build(); }',      // 6
+    '  JwtDecoder b() { return NimbusJwtDecoder.withSecretKey(k).macAlgorithm(MacAlgorithm.HS512).build(); }', // 7
+    '  JwtDecoder c() { return NimbusJwtDecoder.withJwkSetUri(uri).build(); }',      // 8
+    '  PasswordEncoder d() { return new DelegatingPasswordEncoder("argon2@spring5.8", encoders); }', // 9
+    '  RSAKey e() { return new RSAKey.Builder(pub).privateKey(priv).build(); }',     // 10
+    '  OctetSequenceKey f() { return new OctetSequenceKey.Builder(secret).build(); }', // 11
+    '  void g() throws Exception {',                                                 // 12
+    '    KeyPairGenerator kpg = KeyPairGenerator.getInstance("ML-KEM", "BC"); kpg.initialize(MLKEMParameterSpec.ml_kem_768);', // 13
+    '    KeyEncapsulation client = new KeyEncapsulation("ML-KEM-768"); Signature sg = new Signature("ML-DSA-65");', // 14
+    '    CertificatePinner pinner = new CertificatePinner.Builder().add("api.example.com", "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").build();', // 15
+    '    sshd.setKeyExchangeFactories(kex(BuiltinDHFactories.mlkem768x25519, BuiltinDHFactories.curve25519)); sshd.setCipherFactories(Arrays.asList(BuiltinCiphers.aes256gcm));', // 16
+    '    sshd.setCipherFactories(Arrays.asList(BuiltinCiphers.aes128ctr, BuiltinCiphers.tripledescbc)); sshd.setKeyExchangeFactories(kex(BuiltinDHFactories.ecdhp384));', // 17
+    '    byte[] c = lazySodium.cryptoBoxEasy(msg, nonce, pk, sk); boolean ok = lazySodium.cryptoSecretBoxEasy(c2, m, n, k);', // 18
+    '    InputStream in = getClass().getResourceAsStream("/keys/jwt-signing.pem");', // 19
+    '    KeyPairGenerator s = KeyPairGenerator.getInstance("ML-DSA"); s.initialize(NamedParameterSpec.ML_DSA_65);', // 20
+    '    byte[] raw = new byte[KEY_BYTES]; SecretKeySpec ks = new SecretKeySpec(Arrays.copyOf(digest, 32), "AES");', // 21
+    '  }',                                                                           // 22
+    '}')],
+  csSec: ['src/Api/Security.cs', lines(
+    'using Org.BouncyCastle.Security;',                                              // 1
+    'public class Sec {',                                                            // 2
+    '  private const int KeyBytes = 16;',                                            // 3
+    '  private const string HashName = "SHA1";',                                     // 4
+    '  private static readonly HashAlgorithmName Prf = HashAlgorithmName.SHA256;',   // 5
+    '  private readonly HashAlgorithmName _sig = HashAlgorithmName.MD5;',           // 6
+    '  public void All(string alg, X509Certificate2 cert) {',                        // 7
+    '    var aes = Aes.Create(); aes.KeySize = KeyBytes * 8; aes.Key = kdf.GetBytes(KeyBytes);', // 8
+    '    using var h = HashAlgorithm.Create(HashName); using var ih = IncrementalHash.CreateHMAC(Prf, key);', // 9
+    '    var k = new Rfc2898DeriveBytes(pw, salt, 100_000, Prf); var s = rsa.SignData(d, _sig, RSASignaturePadding.Pkcs1);', // 10
+    '    var cng = CngKey.Create(CngAlgorithm.ECDsaP384);',                          // 11
+    '    ISigner sg = SignerUtilities.GetSigner("SHA1withRSA"); IMac mac = MacUtilities.GetMac(MacName);', // 12
+    '    IBufferedCipher bc = CipherUtilities.GetCipher("AES/GCM/NoPadding"); IDigest dg = DigestUtilities.GetDigest(alg);', // 13
+    '    services.AddDataProtection().UseCryptographicAlgorithms(new AuthenticatedEncryptorConfiguration { EncryptionAlgorithm = EncryptionAlgorithm.AES_256_GCM, ValidationAlgorithm = ValidationAlgorithm.HMACSHA512 });', // 14
+    '    using var kem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768); using var ds = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);', // 15
+    '    var pin = cert.GetCertHashString(HashAlgorithmName.SHA256); var legacy = cert.GetCertHashString();', // 16
+    '    bool ok = cert.Thumbprint == Pinned;',                                       // 17
+    '    o.ListenAnyIP(443, l => l.UseHttps("certs/api.pfx", "pw"));',               // 18
+    '    var banned = new[] { nameof(MD5.Create), nameof(SHA1.HashData) }; var dh = CngKey.Create(CngAlgorithm.ECDiffieHellmanP256);', // 19
+    '  }',                                                                           // 20
+    '  private const string MacName = "HMAC-SHA256";',                               // 21
+    '}')],
+  swiftSec: ['Sources/App/Keys.swift', lines(
+    'import CryptoKit',                                                              // 1
+    'import Security',                                                               // 2
+    'import Sodium',                                                                 // 3
+    'let keySize = SymmetricKeySize(bitCount: 192)',                                 // 4
+    'func all() throws {',                                                           // 5
+    '  let key = SymmetricKey(size: keySize)',                                       // 6
+    '  let box = try AES.GCM.seal(data, using: key)',                                // 7
+    '  let attrs: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 384]', // 8
+    '  let se: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeEC,',      // 9
+    '    kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave]',                  // 10
+    '  let s1 = SecKeyCreateSignature(k, .rsaSignatureMessagePKCS1v15SHA1, d as CFData, &e)', // 11
+    '  let url = Bundle.main.url(forResource: "client", withExtension: "p12")',     // 12
+    '  let cert = SecCertificateCreateWithData(nil, der as CFData)',                  // 13
+    '  let sodium = Sodium(); let sealed = sodium.box.seal(message: m, recipientPublicKey: pk, senderSecretKey: sk)', // 14
+    '  CCCrypt(CCOperation(kCCEncrypt), CCAlgorithm(kCCAlgorithmAES), CCOptions(kCCOptionPKCS7Padding), kb, kCCKeySizeAES256, iv, d, n, o, ol, &moved)', // 15
+    '}')],
+  objcSec: ['Classes/Legacy.m', lines(
+    'OSStatus s = SecKeyRawSign(key, kSecPaddingPKCS1SHA1, digest, CC_SHA1_DIGEST_LENGTH, sig, &sigLen);', // 1
+    'OSStatus e = SecKeyEncrypt(pub, kSecPaddingPKCS1, plain, plainLen, cipher, &cipherLen);', // 2
+    'OSStatus o = SecKeyEncrypt(pub, kSecPaddingOAEP, plain, plainLen, cipher, &cipherLen);', // 3
+    'NSString *path = [[NSBundle mainBundle] pathForResource:@"device" ofType:@"key"];', // 4
+    'NSDictionary *a = @{(id)kSecAttrKeyType: (id)kSecAttrKeyTypeEC, (id)kSecAttrKeySizeInBits: @256};', // 5
+    'CCCryptorCreateWithMode(kCCEncrypt, kCCModeCTR, kCCAlgorithmAES, ccNoPadding, iv, key, kCCKeySizeAES128, NULL, 0, 0, 0, &ref);', // 6
+    'CCCrypt(kCCEncrypt, kCCAlgorithmAES, kCCOptionPKCS7Padding, key, keyLength, iv, d, n, o, ol, &moved);')], // 7
+  cPq: ['src/pq_tls.c', lines(
+    '#include <sodium.h>',                                                           // 1
+    '#include <oqs/oqs.h>',                                                          // 2
+    '#define KEY_BITS 256',                                                          // 3
+    '#define TLS_GROUPS "X25519MLKEM768:X25519"',                                    // 4
+    'static const char *kDigest = "SHA2-256";',                                      // 5
+    'static unsigned char key[KEY_BITS / 8];',                                       // 6
+    'int all(void) {',                                                               // 7
+    '  crypto_sign_detached(sig, NULL, m, n, sk); crypto_aead_aes256gcm_encrypt(c, &cl, m, n, NULL, 0, NULL, nonce, k);', // 8
+    '  crypto_auth_hmacsha256(mac, m, n, k); crypto_hash_sha256(h, m, n); crypto_hash(h2, m, n);', // 9
+    '  crypto_secretstream_xchacha20poly1305_init_push(&st, hdr, k); crypto_kdf_derive_from_key(sub, 32, 1, "ctx", mk);', // 10
+    '  crypto_auth(a, m, n, k); crypto_pwhash_scryptsalsa208sha256(o, 32, pw, pl, salt, ops, mem); crypto_sign_ed25519_pk_to_curve25519(xpk, epk);', // 11
+    '  crypto_kdf_hkdf_sha256_extract(prk, salt, sl, ikm, il);',                     // 12
+    '  OQS_KEM *kem = OQS_KEM_new(OQS_KEM_alg_ml_kem_768); OQS_SIG *sg = OQS_SIG_new(OQS_SIG_alg_sphincs_sha2_128f_simple); OQS_SIG_free(sg);', // 13
+    '  EVP_MD *md = EVP_MD_fetch(NULL, kDigest, NULL);',                             // 14
+    '  OSSL_PARAM p[] = { OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME, "P-384", 0), OSSL_PARAM_END };', // 15
+    '  EVP_PKEY_CTX_set_group_name(ctx, SN_X9_62_prime256v1); EVP_PKEY_CTX_set_rsa_oaep_md(ctx, md); EVP_PKEY_CTX_set_rsa_keygen_bits(ctx, 3072);', // 16
+    '  SSL_CTX_set1_groups_list(ctx, TLS_GROUPS);',                                  // 17
+    '  AES_KEY ak; AES_set_encrypt_key(key, sizeof(key) * 8, &ak);',                 // 18
+    '  const EVP_MD *legacy = EVP_sha1(); HMAC(legacy, k, kl, d, n, out, &ol);',     // 19
+    '  wolfSSL_CTX_set_groups(wctx, wgroups, 2);',                                   // 20
+    '  wc_ecc_make_key_ex(&rng, 48, &ek, ECC_SECP384R1);',                           // 21
+    '  wolfSSL_CTX_use_certificate_file(wctx, "certs/server-cert.pem", WOLFSSL_FILETYPE_PEM); wolfSSL_CTX_use_PrivateKey_file(wctx, "certs/server-key.pem", WOLFSSL_FILETYPE_PEM);', // 22
+    '  SSL_CTX_load_verify_locations(sctx, "certs/ca.pem", NULL);',                  // 23
+    '  return 0;',                                                                   // 24
+    '}',                                                                             // 25
+    'static int wgroups[] = { WOLFSSL_X25519MLKEM768, WOLFSSL_ECC_X25519 };')],      // 26
+  cTls: ['src/tls_server.c', lines(
+    'int setup(SSL_CTX *ctx) {',                                                     // 1
+    '  SSL_CTX_set_ecdh_auto(ctx, 1);',                                              // 2
+    '  wolfSSL_CTX_UseSupportedCurve(wctx, WOLFSSL_ECC_SECP256R1);',                 // 3
+    '  return SSL_CTX_use_PrivateKey_file(ctx, "certs/server.key", SSL_FILETYPE_PEM);', // 4
+    '}')],
+  cppJwt: ['src/auth.cpp', lines(
+    'auto token = jwt::create().set_issuer("auth0").sign(jwt::algorithm::hs256{"secret"});', // 1
+    'auto verifier = jwt::verify().allow_algorithm(jwt::algorithm::rs256(pub, "", "", ""));', // 2
+    'constexpr std::size_t kKeyLen = 32;',                                           // 3
+    'std::array<uint8_t, kKeyLen> key{};',                                           // 4
+    'void f() { mbedtls_aes_setkey_enc(&a, key.data(), kKeyLen * 8); mbedtls_md_setup(&md, mbedtls_md_info_from_type(MBEDTLS_MD_SHA1), 1); }')], // 5
+  cppTls: ['src/net/client.cpp', lines(
+    '#include <curl/curl.h>',                                                        // 1
+    'void setup(CURL *curl) {',                                                      // 2
+    '  curl_easy_setopt(curl, CURLOPT_SSLCERT, "certs/client.pem"); curl_easy_setopt(curl, CURLOPT_SSLKEY, "certs/client.key");', // 3
+    '  curl_easy_setopt(curl, CURLOPT_CAINFO, kCaBundle); curl_easy_setopt(curl, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_2);', // 4
+    '  curl_easy_setopt(curl, CURLOPT_SSL_CIPHER_LIST, "ECDHE-RSA-AES128-GCM-SHA256:DES-CBC3-SHA"); curl_easy_setopt(curl, CURLOPT_SSL_EC_CURVES, "X25519MLKEM768:X25519");', // 5
+    '  curl_easy_setopt(curl, CURLOPT_PINNEDPUBLICKEY, "sha256//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="); curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);', // 6
+    '  boost::asio::ssl::context ctx(boost::asio::ssl::context::tlsv12_client);',    // 7
+    '  ctx.use_certificate_chain_file("certs/chain.pem"); ctx.use_private_key_file("certs/client.key", boost::asio::ssl::context::pem);', // 8
+    '  QSslKey key(&keyFile, QSsl::Ec); QFile keyFile2("certs/device.key"); conf.setLocalCertificate(QSslCertificate::fromPath("certs/device.crt").first());', // 9
+    '}',                                                                             // 10
+    'static const char *kCaBundle = "certs/ca-bundle.crt";')],                       // 11
+  jvmKeys: ['src/main/java/app/Keys.java', lines(
+    'class Keys {',                                                                  // 1
+    '  void f() {',                                                                  // 2
+    '    Ed25519PrivateKeyParameters sk = new Ed25519PrivateKeyParameters(random); X25519PrivateKeyParameters xk = new X25519PrivateKeyParameters(random);', // 3
+    '    RSAKeyParameters pub = new RSAKeyParameters(false, n, e);',                  // 4
+    '    Server s = NettyServerBuilder.forPort(8443).sslContext(GrpcSslContexts.forServer(new File("certs/server.crt"), new File("certs/server.key")).build()).build();', // 5
+    '    ServerCredentials c = TlsServerCredentials.create(certChain, privateKey);', // 6
+    '  }',                                                                           // 7
+    '}')],                                                                           // 8
+  csJwt: ['src/Auth/Tokens.cs', lines(
+    'var p = new TokenValidationParameters { IssuerSigningKey = new RsaSecurityKey(rsa) };', // 1
+    'var q = new TokenValidationParameters { IssuerSigningKey = new ECDsaSecurityKey(ecdsa) };')], // 2
+  swiftNio: ['Sources/Server/TLS.swift', lines(
+    'let chain = try NIOSSLCertificate.fromPEMFile("certs/cert.pem")',              // 1
+    'let key = try NIOSSLPrivateKey(file: "certs/key.pem", format: .pem)')],        // 2
+  cOssl3: ['src/provider.c', lines(
+    '#include <openssl/core_names.h>',                                               // 1
+    '#define QF_TOKEN_MAC "HMAC"',                                                   // 2
+    '#define QF_TOKEN_V2_DIGEST "SHA2-256"',                                         // 3
+    '#define QF_KDF_NAME OSSL_KDF_NAME_PBKDF2',                                      // 4
+    'enum qf_alg { QF_ALG_V1, QF_ALG_V2, QF_ALG_MAX };',                             // 5
+    'static const char *const qf_kem[QF_ALG_MAX] = { [QF_ALG_V1] = "X25519", [QF_ALG_V2] = "ML-KEM-768" };', // 6
+    'static const char *const qf_sig[] = { "ED25519", "ML-DSA-65" };',               // 7
+    'int all(void) {',                                                               // 8
+    '  char digest[] = QF_TOKEN_V2_DIGEST;',                                         // 9
+    '  EVP_MAC *mac = EVP_MAC_fetch(NULL, QF_TOKEN_MAC, NULL);',                     // 10
+    '  OSSL_PARAM mp[] = { OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_DIGEST,', // 11
+    '                                                       digest, 0), OSSL_PARAM_construct_end() };', // 12
+    '  EVP_KDF *kdf = EVP_KDF_fetch(NULL, QF_KDF_NAME, NULL);',                      // 13
+    '  OSSL_PARAM_BLD_push_utf8_string(bld, OSSL_KDF_PARAM_DIGEST, OSSL_DIGEST_NAME_SHA2_512, 0);', // 14
+    '  EVP_MAC *cm = EVP_MAC_fetch(NULL, OSSL_MAC_NAME_CMAC, NULL);',                // 15
+    '  params[0] = OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_CIPHER, (char *)"AES-256-CBC", 0);', // 16
+    '  EVP_MAC *km = EVP_MAC_fetch(NULL, "KMAC-256", NULL);',                        // 17
+    '  EVP_KEM *kem = EVP_KEM_fetch(NULL, qf_kem[QF_ALG_V2], NULL); EVP_SIGNATURE *sg = EVP_SIGNATURE_fetch(NULL, qf_sig[QF_ALG_V2], NULL);', // 18
+    '  EVP_PKEY_CTX *pc = EVP_PKEY_CTX_new_from_name(NULL, "EC", NULL);',            // 19
+    '  OSSL_PARAM gp[] = { OSSL_PARAM_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME, (char *)"prime256v1", 0), OSSL_PARAM_END };', // 20
+    '  OSSL_PARAM rp[] = { OSSL_PARAM_construct_uint(OSSL_PKEY_PARAM_RSA_BITS, &bits), OSSL_PARAM_END }; EVP_PKEY_CTX_set_params(rc, rp);', // 21
+    '  OSSL_PARAM sp[] = { OSSL_PARAM_construct_utf8_string(OSSL_SIGNATURE_PARAM_PAD_MODE, OSSL_PKEY_RSA_PAD_MODE_PSS, 0), OSSL_PARAM_END };', // 22
+    '  OSSL_PARAM ap[] = { OSSL_PARAM_construct_utf8_string(OSSL_ASYM_CIPHER_PARAM_PAD_MODE, (char *)"oaep", 0), OSSL_PARAM_END };', // 23
+    '  EVP_MD *md = EVP_MD_fetch(NULL, "SHA2-384", NULL); HMAC(md, k, kl, d, n, out, &ol);', // 24
+    '  return 0;',                                                                   // 25
+    '}')],
 };
 const EXPECT = {
   go: [
     '8 sha-256 I', '9 sha-384 I', '10 md5 I', '11 blake2 I', '11 sha3 I', '12 sha3 I', '13 hmac-sha1 I',
-    '13 sha1 I', '14 hmac-sha384 I', '15 rsa-oaep C', '15 sha-256 I', '16 rsa-pss ID', '17 md5 I',
+    '13 sha1 I', '14 hmac-sha1 I', '14 hmac-sha256 I', '14 hmac-sha384 I', '15 rsa-oaep C', '15 sha-256 I', '16 rsa-pss ID', '17 md5 I',
     '17 rsa-pkcs1 ID', '18 rsa ID', '19 x509-classic ID', '20 rsa ID', '21 p-256 ID', '22 p-521 C', '23 ecdsa ID',
     '24 ed25519 ID', '25 p-384 C', '25 x25519 C', '26 dsa ID', '27 aes-128 C', '28 aes-192 C', '29 aes-256 C',
     '30 3des C', '30 des C', '31 rc4 C', '32 chacha20-poly1305 C', '33 argon2 C', '33 bcrypt C', '34 scrypt C',
-    '35 pbkdf2-sha256 C', '36 hmac-sha1 C', '37 nacl-box C', '37 xsalsa20-poly1305 C', '38 nacl-sign ID',
+    '35 pbkdf2-sha256 C', '36 hkdf-sha256 C', '36 hmac-sha1 C', '37 nacl-box C', '37 xsalsa20-poly1305 C', '38 nacl-sign ID',
     '39 ssh-ecdsa ID', '39 ssh-ed25519 ID', '39 ssh-rsa ID', '40 3des C', '40 aes-128 C', '40 hmac-sha1 I',
-    '40 hmac-sha256 I', '40 rc4 C', '41 ssh-ecdsa ID', '41 ssh-ed25519 ID', '41 ssh-rsa ID', '42 ecdh C',
-    '42 ml-kem C', '43 tls-pq-hybrid C', '44 rc4 C', '44 tls-classic C',
+    '40 hmac-sha256 I', '40 rc4 C', '41 ssh-ecdsa ID', '41 ssh-ed25519 ID', '41 ssh-rsa ID',
+    '42 tls-pq-hybrid C', '43 tls-pq-hybrid C', '44 rc4 C', '44 tls-classic C',
     '45 private-key-file C', '45 x509-classic ID', '46 jwt-eddsa ID', '46 jwt-ps ID', '47 jwt-es ID',
     '47 jwt-hs ID', '48 aes-128 C', '48 rsa-oaep C', '49 ml-dsa ID', '49 ml-kem C', '49 slh-dsa ID', '50 pgp C',
     '50 pgp ID', '51 pgp ID'],
@@ -764,7 +986,7 @@ const EXPECT = {
     '18 3des C', '18 rc4 C', '18 tls-classic C', '19 3des C', '19 aes-192 C', '19 sha-384 I', '20 ecdh C',
     '20 rsa-pkcs1 ID', '20 sha-256 I', '21 hmac-sha1 C', '21 sha1 I', '21 tls-classic C', '22 ecdsa ID',
     '22 x25519 C', '23 pbkdf2-sha256 C', '23 rsa ID', '23 rsa-pkcs1 ID', '23 sha-512 I', '24 aes-192 C',
-    '24 ecdsa ID', '24 hkdf-sha256 C', '24 sha-256 I', '25 ssh-ecdsa ID', '25 ssh-ed25519 ID', '25 ssh-rsa ID',
+    '24 hkdf-sha256 C', '24 p-256 ID', '24 sha-256 I', '25 ssh-ecdsa ID', '25 ssh-ed25519 ID', '25 ssh-rsa ID',
     '26 aes-256 C', '26 rc4 C', '27 private-key-file C', '27 ssh-rsa ID', '28 3des C', '28 p-384 C'],
   cpp: [
     '3 ecdh C', '3 p-256 ID', '3 rsa-oaep C', '3 rsa-pkcs1 ID', '4 3des C', '4 ed25519 ID', '4 md5 I',
@@ -803,6 +1025,21 @@ const EXPECT = {
     '3 md5 I', '3 sha-256 I', '4 unknown C'],
   csKeys: [
     '1 ecdsa ID', '1 rsa ID'],
+  goKeys: ['7 hmac-sha1 I', '7 hmac-sha256 I', '8 dh C', '8 p-256 C', '9 tls-pq-hybrid C', '10 aes-128 C', '10 x25519 C', '11 chacha20-poly1305 C', '11 tls-pq-hybrid C', '12 x509-classic ID', '13 ecdsa ID', '13 rsa ID', '14 ml-kem C', '15 private-key-file C', '15 x509-classic ID', '16 rsa-pkcs1 ID', '16 sha1 I', '17 aes-192 C', '18 hkdf-sha256 C', '18 hmac-sha1 C', '18 pbkdf2-sha1 C', '18 pbkdf2-sha256 C'],
+  rustPq: ['1 ml-kem C', '2 ml-dsa ID', '4 aes-256 C', '7 jwt-hs ID', '7 jwt-rs ID', '8 x509-classic ID', '9 private-key-file C', '10 x509-classic ID', '11 x509-classic ID'],
+  javaSec: ['6 jwt-rs ID', '7 jwt-hs ID', '8 jwt-rs ID', '9 argon2 C', '10 jwt-rs ID', '11 jwt-hs ID', '13 ml-kem C', '14 ml-dsa ID', '14 ml-kem C', '15 sha-256 I', '16 aes-256 C', '16 tls-pq-hybrid C', '17 3des C', '17 aes-128 C', '17 p-384 C', '18 nacl-box C', '18 xsalsa20-poly1305 C', '19 private-key-file C', '20 ml-dsa ID', '21 aes-256 C'],
+  csSec: ['8 aes-128 C', '9 hmac-sha256 I', '9 sha1 I', '10 md5 I', '10 pbkdf2-sha256 C', '10 rsa-pkcs1 ID', '11 p-384 ID', '12 hmac-sha256 I', '12 rsa-pkcs1 ID', '12 sha1 I', '13 aes-128 C', '13 unknown I', '14 aes-256 C', '14 hmac-sha512 I', '15 ml-dsa ID', '15 ml-kem C', '16 sha-256 I', '16 sha1 I', '17 sha1 I', '18 private-key-file C', '18 x509-classic ID', '19 p-256 C'],
+  swiftSec: ['7 aes-192 C', '8 p-384 ID', '9 p-256 ID', '11 rsa-pkcs1 ID', '11 sha1 I', '12 private-key-file C', '13 x509-classic ID', '14 nacl-box C', '15 aes-256 C'],
+  objcSec: ['1 rsa-pkcs1 ID', '1 sha1 I', '2 rsa-pkcs1 C', '3 rsa-oaep C', '4 private-key-file C', '5 p-256 ID', '6 aes-128 C', '7 aes-128 C'],
+  cPq: ['8 aes-256 C', '8 nacl-sign ID', '9 hmac-sha256 I', '9 sha-256 I', '9 sha-512 I', '10 blake2 C', '10 chacha20-poly1305 C', '11 hmac-sha512 I', '11 scrypt C', '11 x25519 C', '12 hkdf-sha256 C', '13 ml-kem C', '13 slh-dsa ID', '14 sha-256 I', '15 p-384 ID', '16 p-256 ID', '16 rsa ID', '16 rsa-oaep C', '17 tls-pq-hybrid C', '18 aes-256 C', '19 hmac-sha1 I', '20 tls-pq-hybrid C', '21 p-384 ID', '22 private-key-file C', '22 x509-classic ID', '23 x509-classic ID'],
+  cTls: ['2 tls-classic C', '3 tls-classic C', '4 private-key-file C'],
+  cppJwt: ['1 jwt-hs ID', '2 jwt-rs ID', '5 aes-256 C', '5 hmac-sha1 I'],
+  cppTls: ['3 private-key-file C', '3 x509-classic ID', '4 x509-classic ID', '5 3des C', '5 tls-pq-hybrid C', '6 sha-256 I', '7 tls-classic C', '8 private-key-file C', '8 x509-classic ID', '9 ecdsa ID', '9 private-key-file C', '9 x509-classic ID'],
+  jvmKeys: ['3 ed25519 ID', '3 x25519 C', '4 rsa ID', '5 private-key-file C', '5 x509-classic ID', '6 x509-classic ID'],
+  csJwt: ['1 jwt-rs ID', '2 jwt-es ID'],
+  swiftNio: ['1 x509-classic ID', '2 private-key-file C'],
+  cOssl3: ['10 hmac-sha256 I', '13 pbkdf2-sha256 C', '15 aes-256 I', '17 sha3 I', '18 ml-dsa ID', '18 ml-kem C', '19 ecdsa ID', '20 p-256 ID',
+    '21 rsa ID', '22 rsa-pss ID', '23 rsa-oaep C', '24 hmac-sha384 I'],
 };
 // ── decoys: the same names in comments, strings, text blocks, labels, enums, variable names and help text ──
 const DECOYS = {
@@ -905,6 +1142,61 @@ const DECOYS = {
     'std::map<std::string, int> kBits = { {"AES-128", 128}, {"AES-256", 256}, {"RSA", 2048} };',
     'std::string help = R"(HMAC<SHA256> hm(key); RSASS<PSS, SHA256>::Signer s(k);)";',
     'struct Algo { std::string name; }; Algo md5{"MD5"}; Algo sha1{"SHA1"};')],
+  goLint: ['tools/lint/kexcheck.go', lines(
+    'package lint',
+    '// KeyExchanges: []string{"curve25519-sha256"} is flagged; hmac.New(sha1.New, k) too.',
+    'var advice = map[string]string{"KeyExchanges": "use mlkem768x25519-sha256", "credentials.NewServerTLSFromFile": "load from the vault"}',
+    'var kexNames = []string{"mlkem768x25519-sha256", "ecdh-sha2-nistp256"}',
+    'const keyLen = 32',
+    'type Finding struct { KeyExchanges []string; Hash string }',
+    'func describe(f Finding) string { return fmt.Sprintf("KeyExchanges=%v AppendCertsFromPEM jwt.ParseRSAPrivateKeyFromPEM", f.KeyExchanges) }')],
+  javaHelp: ['src/main/java/app/ui/SecurityHelp.java', lines(
+    'package app.ui;',
+    '/** Explains settings. NimbusJwtDecoder.withPublicKey(key) defaults to RS256; new DelegatingPasswordEncoder("bcrypt", m) too. */',
+    'public final class SecurityHelp {',
+    '  static final int KEY_BYTES = 32;',
+    '  static final String PIN_EXAMPLE = "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";',
+    '  static final String[] KEMS = { "ML-KEM-768", "X25519MLKEM768" };',
+    '  String text() { return "Use new KeyEncapsulation(\\"ML-KEM-768\\") or BuiltinDHFactories.mlkem768x25519"; }',
+    '  String file() { return "/keys/example-private.pem is not shipped"; }',
+    '}')],
+  csAnalyzer: ['src/Analyzers/CryptoRules.cs', lines(
+    'public sealed class CryptoRules : DiagnosticAnalyzer {',
+    '  private static readonly string[] Banned = { nameof(MD5.Create), nameof(SHA1.HashData), nameof(System.Security.Cryptography.SHA256.Create) };',
+    '  private static readonly Type[] Types = { typeof(TripleDES), typeof(RSACryptoServiceProvider) };',
+    '  private const int KeySize = 128;',
+    '  public string Describe(Item item) => $"Thumbprint {item.Thumbprint} uses CngAlgorithm.ECDsaP256";',
+    '  public string Shown(Item item) { var t = item.Thumbprint; return t; }',
+    '}')],
+  swiftHelp: ['Sources/App/Settings/KeyHelp.swift', lines(
+    'import SwiftUI',
+    'struct KeyHelp: View {',
+    '  let note = "kSecAttrKeySizeInBits 256 with kSecAttrKeyTypeECSECPrimeRandom; sodium.box.seal(...)"',
+    '  let doc = Bundle.main.url(forResource: "privacy", withExtension: "md")',
+    '  var body: some View { Text("AES.GCM.seal(data, using: key) and CCCrypt(kCCEncrypt, kCCAlgorithmAES, ...)") }',
+    '}')],
+  cNames: ['src/algos.c', lines(
+    '#include <stdio.h>',
+    '#define KEY_BITS 256',
+    '#define DEFAULT_GROUPS "X25519MLKEM768:X25519"',
+    'static const char *names[] = { "crypto_auth", "OQS_KEM_alg_ml_kem_768", "kCCKeySizeAES256" };',
+    'void print_crypto_hash_help(void) { printf("crypto_hash(out, in, n) uses SHA-512; wc_ecc_make_key(&rng, 32, &key)\\n"); }',
+    'int key_bits(void) { return KEY_BITS; }')],
+  cppHelp: ['src/net/help.cpp', lines(
+    '// curl_easy_setopt(curl, CURLOPT_SSLCERT, "certs/client.pem") loads a client certificate',
+    'const char *kHelp = "Set CURLOPT_SSLVERSION to CURL_SSLVERSION_TLSv1_2; ssl::context::tlsv12 in Boost.Asio";',
+    'enum class KeyKind { Rsa, Ec, Dsa };',
+    'std::string label(KeyKind k) { return k == KeyKind::Rsa ? "QSsl::Rsa" : "QSsl::Ec"; }',
+    'int curl_option_count = 3;')],
+  cOsslHelp: ['src/provider_help.c', lines(
+    '/* v2 tokens: EVP_MAC_fetch(NULL, QF_MAC, NULL) with OSSL_MAC_PARAM_DIGEST set to SHA2-256; OSSL_PKEY_PARAM_RSA_BITS 3072 */',
+    '#include <stdio.h>',
+    '#define QF_MAC "HMAC"',
+    '#define QF_HELP "EVP_KDF_fetch(NULL, \\"PBKDF2\\", NULL) takes OSSL_PARAM_construct_utf8_string(OSSL_KDF_PARAM_DIGEST, \\"SHA1\\", 0)"',
+    'static const char *const qf_labels[] = { [0] = "HMAC", [1] = "KMAC-256", [2] = "ML-KEM-768", [3] = "prime256v1" };',
+    'enum qf_field { QF_FIELD_GROUP, QF_FIELD_PAD };',
+    'void form(struct ui *u) { ui_add_field(u, "group", "Key group"); ui_add_field(u, "pad-mode", "Padding"); ui_add_field(u, "digest", qf_labels[0]); }',
+    'void usage(void) { printf("--group prime256v1 (OSSL_PKEY_PARAM_GROUP_NAME, OSSL_PKEY_PARAM_RSA_BITS, OSSL_SIGNATURE_PARAM_PAD_MODE, pss)\\n"); }')],
 };
 
 test('every fixture shows exactly its uses, line by line', () => {
@@ -976,4 +1268,457 @@ test('round 1: the Go and Rust files of the seen corpus', () => {
   assert.deepEqual(hits('go/signer.go', read('go/signer.go')), ['11 sha-256 I', '12 ed25519 ID', '16 sha-256 I', '17 ed25519 ID']);
   assert.deepEqual(hits('go/tlsclient.go', read('go/tlsclient.go')), ['14 tls-pq-hybrid C', '21 rsa-oaep C', '21 sha-256 I']);
   assert.deepEqual(hits('rust/verify.rs', read('rust/verify.rs')), ['5 p-256 ID', '10 blake3 I']);
+});
+
+// ── round 3: sizes through constants, names through constants, key exchange lists, and the libraries added ──────────
+test('splitArgs, strsOf, encl, within, bound: a call\'s own arguments, the names they hold, the calls around a point', () => {
+  assert.deepEqual(NS.splitArgs('a, f(b, c), [d, e], {g, h}, "i, j", \'k,l\'  ,  m'), ['a', 'f(b, c)', '[d, e]', '{g, h}', '"i, j"', '\'k,l\'', 'm']);
+  assert.deepEqual(NS.splitArgs(''), []);
+  assert.deepEqual(NS.splitArgs('x'), ['x']);
+  assert.deepEqual(NS.splitArgs('"a\\"b", c'), ['"a\\"b"', 'c'], 'an escaped quote is read as text');
+  assert.deepEqual(NS.splitArgs('"a\\", b", c'), ['"a\\", b"', 'c'], 'a comma after an escaped quote is still inside the string');
+  const t = lines('#define DIGEST "SHA1"', '#  define  CIPHER  "AES-128-CBC"', 'static const char *kKem = "ML-KEM-768";', 'int n = 3;');
+  assert.equal(NS.bound(t, 'DIGEST'), 'SHA1');
+  assert.equal(NS.bound(t, 'CIPHER'), 'AES-128-CBC');
+  assert.equal(NS.bound(t, 'kKem'), 'ML-KEM-768');
+  assert.equal(NS.bound(t, 'n'), undefined);
+  assert.equal(NS.bound('public string HashAlgorithm { get; set; } = "SHA1";', 'HashAlgorithm'), 'SHA1', 'a C# property initializer');
+  assert.equal(NS.bound('public string Alg { get; init; } = "SHA384";', 'Alg'), 'SHA384');
+  assert.deepEqual(hits('A.cs', lines('public class Opts { public string Hash { get; set; } = "MD5"; }', 'using var h = HashAlgorithm.Create(opts.Hash);')), ['2 md5 I']);
+  assert.deepEqual(NS.strsOf(t, 'NULL, DIGEST, "HMAC", kKem, 7, f(x)'), ['SHA1', 'HMAC', 'ML-KEM-768']);
+  assert.deepEqual(NS.strsOf(t, '"a", "b"'), ['a', 'b']);
+  const c = 'CCCrypt(CCOperation(kCCEncrypt), CCAlgorithm(kCCAlgorithmAES), opts, k, kCCKeySizeAES256, iv)';
+  assert.deepEqual(NS.encl(c, c.indexOf('kCCAlgorithmAES')), ['CCAlgorithm', c.indexOf('(kCCAlgorithmAES')]);
+  assert.deepEqual(NS.encl('x', 0), ['', 0]);
+  assert.deepEqual(NS.within(c, c.indexOf('kCCAlgorithmAES'), /CCCrypt$/), ['CCCrypt', 'CCOperation(kCCEncrypt), CCAlgorithm(kCCAlgorithmAES), opts, k, kCCKeySizeAES256, iv']);
+  assert.equal(NS.within(c, c.indexOf('kCCAlgorithmAES'), /Nothing$/), undefined);
+  assert.equal(NS.within('a(b(c(d(e(X)))))', 10, /^a$/), undefined, 'only three calls out');
+  assert.deepEqual(NS.within('a(b(c(X)))', 6, /^a$/), ['a', 'b(c(X))']);
+});
+
+test('valueOf: a template reads ${A.NAME} as its binding, else as NAME (an Android KeyProperties constant)', () => {
+  const t = 'const val ALG = "AES"';
+  assert.equal(NS.valueOf(t, '"${KeyProperties.KEY_ALGORITHM_AES}/${KeyProperties.BLOCK_MODE_GCM}/NoPadding"'), 'KEY_ALGORITHM_AES/BLOCK_MODE_GCM/NoPadding');
+  assert.equal(NS.valueOf(t, '"${Config.ALG}/GCM"'), 'AES/GCM', 'a dotted name bound in the file');
+  assert.equal(NS.valueOf(t, '"${missing}/x"'), '${missing}/x', 'a plain name not bound stays as written');
+  assert.deepEqual(hits('K.kt', 'val c = Cipher.getInstance("${KeyProperties.KEY_ALGORITHM_AES}/${KeyProperties.BLOCK_MODE_GCM}/${KeyProperties.ENCRYPTION_PADDING_NONE}")\nkg.init(KeyGenParameterSpec.Builder("k", P).setKeySize(256).build())'), ['1 aes-256 C']);
+});
+
+test('ints, num, term, declOf: integer constants and the expressions code writes sizes with', () => {
+  const t = lines(
+    '#define KEY_BITS 256', '#define KEY_BYTES (KEY_BITS / 8)', 'private const int KeyBytes = 16;', 'static final int KEY_LEN = 32;', 'const val SIZE: Int = 24',
+    'const KEY_LEN2: usize = 32;', 'constexpr std::size_t kLen = 16u;', 'enum { AES_KEY_BYTES = 24 };', 'const keyLen int = 16', 'let big = 600_000;', 'int hex = 0x20;',
+    'unsigned char key[KEY_BYTES];', 'std::array<uint8_t, kLen> buf{};', 'let k: [u8; KEY_LEN2] = [0; 32];', 'var gk [KeyBytes]byte', '#define LOOP LOOP2', '#define LOOP2 LOOP',
+    'uint8_t iv;', 'if (a == 16) { b = c; }');
+  const ints = NS.ints(t);
+  assert.equal(ints.get('KEY_BITS'), '256');
+  assert.equal(ints.get('KEY_BYTES'), 'KEY_BITS / 8');
+  assert.equal(ints.get('KeyBytes'), '16');
+  assert.equal(ints.get('SIZE'), '24');
+  assert.equal(ints.get('AES_KEY_BYTES'), '24');
+  assert.equal(ints.get('keyLen'), '16');
+  assert.equal(ints.get('int'), undefined, 'a type word is never a name');
+  assert.equal(ints.get('a'), undefined, 'a comparison is not a definition');
+  assert.equal(ints.get('b'), 'c');
+  for (const [e, v] of [['KEY_BITS', 256], ['KEY_BYTES', 32], ['KeyBytes * 8', 128], ['KEY_LEN', 32], ['SIZE', 24], ['KEY_LEN2', 32], ['kLen', 16], ['AES_KEY_BYTES', 24], ['keyLen', 16],
+    ['big', 600000], ['hex', 32], ['32u8', 32], ['16UL', 16], ['sizeof(key)', 32], ['sizeof key * 8', 256], ['sizeof(buf)', 16], ['sizeof(k)', 32], ['sizeof(gk)', 16], ['Config.KeyBytes', 16],
+    ['AES_256_KEY_SIZE', 32], ['kCCKeySizeAES128', 16], ['KEY_BITS / KeyBytes', 16]]) assert.equal(NS.num(t, e), v, e);
+  for (const e of ['LOOP', 'nothing', '', 'sizeof(iv)', 'sizeof(nothing)', 'c', 'x.y']) assert.ok(Number.isNaN(NS.num(t, e)), e);
+  assert.equal(NS.declOf(t, 'key'), 'KEY_BYTES');
+  assert.equal(NS.declOf(t, 'iv'), undefined, 'a byte that is not a buffer');
+  assert.equal(NS.term(t, 'KEY_BITS', new Set(['KEY_BITS'])).toString(), 'NaN', 'a name already being read');
+  assert.equal(NS.bitsOf(t, 'KeyBytes', 'bytes'), '128');
+  assert.equal(NS.bitsOf(t, 'KeyBytes', 'bits'), undefined, '16 bits is no AES key');
+  assert.equal(NS.bitsOf(t, 'KEY_BITS', 'either'), '256');
+  assert.equal(NS.bitsOf(t, 'KeyBytes', 'either'), '128');
+  assert.equal(NS.bitsOf(t, 'KEY_BITS', 'bytes'), undefined);
+});
+
+test('fileAes: every place a file states an AES key size, through constants and expressions', () => {
+  const cases = [
+    ['private const int KeyBytes = 16;\naes.KeySize = KeyBytes * 8;\naes.Key = kdf.GetBytes(KeyBytes);', 'aes-128'],
+    ['const int KeySizeBits = 256;\nbyte[] key = Rfc2898DeriveBytes.Pbkdf2(pw, salt, 1000, alg, KeySizeBits / 8);', 'aes-256'],
+    ['var k2 = KeyDerivation.Pbkdf2(pw, salt, prf, 1000, 32);', 'aes-unknown'],
+    ['static final int AES_KEY_BITS = 192;\nkg.init(AES_KEY_BITS);', 'aes-192'],
+    ['val g = KeyGenerator.getInstance("AES").apply { init(BITS) }\nconst val BITS = 128', 'aes-128'],
+    ['b.setKeySize(SIZE); const SIZE = 192', 'aes-192'],
+    ['let s = SymmetricKeySize(bitCount: 192)', 'aes-192'], ['let k = SymmetricKey(size: .bits128)', 'aes-128'], ['let s = SymmetricKeySize.bits256', 'aes-256'],
+    ['keySize := 32', 'aes-256'], ['aesKeyLength: 16', 'aes-128'], ['KEY_BYTES = 24', 'aes-192'],
+    ['byte[] keyBytes = new byte[KEY_LEN]; static final int KEY_LEN = 24;', 'aes-192'], ['key := make([]byte, n)\nconst n = 16', 'aes-128'], ['val key = ByteArray(32)', 'aes-256'],
+    ['let key = vec![0u8; 16];', 'aes-128'], ['let key: [u8; 32] = rand();', 'aes-256'], ['type S struct { key [KeySize]byte }\nconst KeySize = 24', 'aes-192'],
+    ['uint8_t aes_key[16];', 'aes-128'], ['std::array<uint8_t, 32> enc_key{};', 'aes-256'], ['let okm = HKDF<SHA256>.deriveKey(inputKeyMaterial: s, outputByteCount: 16)', 'aes-128'],
+    ['aes.Key = Encoding.UTF8.GetBytes("0123456789abcdef0123456789abcdef");', 'aes-256'], ['aes.Key = Encoding.UTF8.GetBytes(Secret); const string Secret = "0123456789abcdef";', 'aes-128'],
+    ['aes.Key = Encoding.UTF8.GetBytes(input);', 'aes-unknown'],
+    ['KeySpec s = new PBEKeySpec(pw, salt, 65536, 256);', 'aes-256'], ['KeySpec s = new PBEKeySpec(pw, salt, 65536, BITS); static final int BITS = 128;', 'aes-128'],
+    ['dk := pbkdf2.Key(pw, salt, 4096, 32, sha256.New)', 'aes-256'], ['dk := pbkdf2.Key(sha256.New, pw, salt, 4096, keyLen)\nconst keyLen = 16', 'aes-128'], ['k := argon2.IDKey(pw, s, 1, 64*1024, 4, 24)', 'aes-192'],
+    ['mbedtls_aes_setkey_enc(&ctx, key, KEY_BITS);\n#define KEY_BITS 128', 'aes-128'], ['mbedtls_gcm_setkey(&g, MBEDTLS_CIPHER_ID_AES, key, 256);', 'aes-256'], ['mbedtls_cipher_setkey(&c, key, 192, MBEDTLS_ENCRYPT);', 'aes-192'],
+    ['AES_set_encrypt_key(k, sizeof(k) * 8, &ak);\nstatic const unsigned char k[16] = {0};', 'aes-128'], ['wc_AesSetKey(&aes, key, AES_256_KEY_SIZE, iv, AES_ENCRYPTION);', 'aes-256'],
+    ['EVP_CIPHER_CTX_set_key_length(ctx, 24);', 'aes-192'], ['CCCrypt(kCCEncrypt, kCCAlgorithmAES, 0, k, kCCKeySizeAES128, iv, d, n, o, ol, &m);', 'aes-128'],
+    ['CCCryptorCreateWithMode(kCCEncrypt, kCCModeCTR, kCCAlgorithmAES, ccNoPadding, iv, key, 32, NULL, 0, 0, 0, &ref);', 'aes-256'],
+    ['kg.init(128); byte[] macKey = new byte[32];', 'aes-unknown'], ['int keyLen = key.length;', 'aes-unknown'], ['keySize = 2048', 'aes-unknown'], ['keySize == 32', 'aes-unknown'],
+    ['cipher.init(Cipher.ENCRYPT_MODE, k);', 'aes-unknown'],
+  ];
+  for (const [t, want] of cases) assert.equal(NS.fileAes(t), want, t);
+  assert.equal(NS.KEYPOS.every(([re]) => re.flags.includes('g')), true);
+});
+
+test('keyBits and keyAes: the size a key argument itself shows, before the file\'s', () => {
+  const t = lines('const keyLen = 24', 'let keySize = SymmetricKeySize(bitCount: 192)', 'let key = SymmetricKey(size: keySize)', 'key2 := make([]byte, keyLen)',
+    'byte[] k3 = Arrays.copyOf(sha.digest(pw), 16);', 'unsigned char k4[32];', 'const string Secret = "0123456789abcdef";', 'a = b', 'b = a', 'loop = loop');
+  for (const [a, want] of [['key', '192'], ['key2', '192'], ['k3', '128'], ['k4', '256'], ['&k4[0]', '256'], ['Encoding.UTF8.GetBytes(Secret)', '128'], ['Arrays.copyOf(raw, 32), "AES"', '256'],
+    ['Arrays.copyOfRange(raw, 0, 24)', '192'], ['key[:16]', '128'], ['k[..32]', '256'], ['SymmetricKey(size: .bits256)', '256'], ['new byte[24]', '192'], ['"0123456789abcdef"', '128'], ['s.key2[:]', '192']])
+    assert.equal(NS.keyBits(t, a), want, a);
+  for (const a of ['a', 'loop', 'nothing', 'raw, "AES"', 'Arrays.copyOf(raw, n)']) assert.equal(NS.keyBits(t, a), undefined, a);
+  const d = lines('key := sha256.Sum256([]byte(pass))', 'k2 := md5.Sum(seed)', 'byte[] k3 = MessageDigest.getInstance("SHA-256").digest(pw);', 'var k4 = SHA256.HashData(secret);', 'unsigned char k5[SHA256_DIGEST_LENGTH];', 'uint8_t k6[AES_BLOCK_SIZE];', 'k7 := sha1.Sum(seed)');
+  for (const [a, want] of [['key[:]', '256'], ['k2[:]', '128'], ['k3', '256'], ['k4', '256'], ['k5', '256'], ['k6', '128']]) assert.equal(NS.keyBits(d, a), want, 'a key that is a digest: ' + a);
+  assert.equal(NS.keyBits(d, 'k7[:16]'), '128', 'a cut of a digest');
+  assert.equal(NS.keyBits(d, 'k7[:]'), undefined, 'a SHA-1 digest is no AES key');
+  assert.deepEqual(hits('A.java', lines('MessageDigest sha = MessageDigest.getInstance("MD5");', 'SecretKeySpec k = new SecretKeySpec(sha.digest(pw), "AES");')), ['1 md5 I', '2 aes-128 C']);
+  assert.deepEqual(hits('a.go', lines('key := sha256.Sum256([]byte(pass))', 'block, _ := aes.NewCipher(key[:])')), ['1 sha-256 I', '2 aes-256 C']);
+  assert.equal(NS.keyBits(t, 'key', new Set(), []), undefined, 'no budget left');
+  assert.equal(NS.keyBits(t, 'key', new Set(), [1]), undefined, 'one step reads the argument, not the names it holds');
+  assert.equal(NS.keyBits(t, 'key2', new Set(['key2'])), undefined, 'a name already being read');
+  assert.equal(NS.keyAes(t, 'k3'), 'aes-128');
+  assert.equal(NS.keyAes('kg.init(256);', 'unknownKey'), 'aes-256', 'else the size the file shows');
+  assert.equal(NS.rhsOf(t, 'key2'), 'make([]byte, keyLen)');
+  assert.equal(NS.rhsOf('if (key == x) {}', 'key'), undefined, 'a comparison is not an assignment');
+});
+
+test('KEYPATH and keyFiles: keys in key folders, SSH host keys, names bound to paths, joined paths, resources', () => {
+  const kf = (a, t = '', res = false) => NS.keyFiles(a, t, res).map((x) => x[0] + ' ' + AX[x[1]]);
+  for (const s of ['"keys/signing.pem"', '"./keys/signing.pem"', '"config/private/jwt.der"', '"secrets/app.pem"', '"deploy/ssh_host_ed25519_key"', '"certs/client.p8"'])
+    assert.deepEqual(kf(s).slice(0, 1), ['private-key-file C'], s);
+  assert.deepEqual(kf('"deploy/ssh_host_rsa_key"'), ['private-key-file C', 'ssh-rsa ID']);
+  for (const s of ['"keys/server-cert.pem"', '"keys/ca.pem"', '"keys/chain.pem"', '"keys/public.pem"', '"keys/pubkey.pem"', '"keys/ca-bundle.pem"', '"keys/server.crt"', '"/etc/ssh/ssh_host_rsa_key"', '"/keys/a.pem"'])
+    assert.deepEqual(kf(s), [], s);
+  assert.deepEqual(kf('keyPath', 'const keyPath = "certs/dev.key"'), ['private-key-file C'], 'a name bound to a path');
+  assert.deepEqual(kf('"keys", "signing.pem"'), ['private-key-file C'], 'path parts joined');
+  assert.deepEqual(kf('dir, "server.key"', 'const dir = "/etc/ssl"'), [], 'parts under an absolute folder are outside the project');
+  assert.deepEqual(kf('"~/.ssh", "id_ed25519"'), []);
+  assert.deepEqual(kf('Path.Combine(AppContext.BaseDirectory, "keys", "private.pem")'), ['private-key-file C'], 'parts nested in a call');
+  assert.deepEqual(kf('"certs/server.key", "r"'), ['private-key-file C'], 'a mode after the path');
+  assert.deepEqual(kf('"/keys/jwt.pem"', '', true), ['private-key-file C'], 'a resource path starts at the project root');
+  assert.deepEqual(kf('"classpath:keys/jwt.pem"', '', true), ['private-key-file C']);
+  assert.deepEqual(kf('"classpath:keys/jwt.pem"'), [], 'not a resource: a scheme is not a folder');
+  assert.deepEqual(hits('A.java', 'InputStream in = getClass().getResourceAsStream("/keys/private_key.pem");\nURL u = Resources.getResource("certs/server.key");'), ['1 private-key-file C', '2 private-key-file C']);
+  assert.deepEqual(hits('A.java', 'InputStream in = getClass().getResourceAsStream("/templates/mail.html");'), []);
+  assert.deepEqual(hits('a.go', 'const signingKeyPath = "keys/signing.pem"\nfunc load() ([]byte, error) { return os.ReadFile(signingKeyPath) }'), ['2 private-key-file C']);
+});
+
+test('Go: hashes held in names, struct fields and switches; SSH lists held in names; constants beside a hybrid', () => {
+  const g = lines('var newMAC = sha1.New', 'var cfg = Config{Hash: sha256.New}', 'func pick(n string) func() hash.Hash { if n == "x" { return md5.New }; return sha512.New384 }', 'h := sha3.New256()');
+  assert.equal(NS.goField(g, 'Hash'), 'sha256.New');
+  assert.equal(NS.goField(g, 'Nothing'), undefined);
+  assert.deepEqual(NS.goHashes(g), ['sha1.New', 'sha256.New', 'md5.New', 'sha512.New384'], 'a hash called, not handed on, is not one');
+  assert.deepEqual(NS.goHashes('s := "sha1.New"; x := crypto.SHA256.New'), ['crypto.SHA256.New'], 'a hash named in a string is not handed on');
+  assert.equal(NS.goList('var kex = []string{"a", "b"}', 'kex'), '"a", "b"');
+  assert.equal(NS.goList('var kex = other', 'kex'), '');
+  assert.equal(NS.goExpand('h := sha1.New', 'k, h'), 'k, h  sha1.New');
+  assert.deepEqual(hits('a.go', 'm := hmac.New(pick(alg), k)\nfunc pick(a string) func() hash.Hash { if a == "1" { return sha1.New }; return sha256.New }'), ['1 hmac-sha1 I', '1 hmac-sha256 I']);
+  assert.deepEqual(hits('a.go', 'm := hmac.New(pick(alg), k)'), ['1 unknown I'], 'nothing handed on: unknown');
+  assert.deepEqual(hits('a.go', 'dk := pbkdf2.Key(pw, salt, 1000, 32, pick(a))'), ['1 unknown C']);
+  assert.deepEqual(hits('a.go', 'r := hkdf.New(pick(a), s, nil, nil)'), ['1 unknown C']);
+  assert.deepEqual(hits('a.go', 'c := ssh.Config{KeyExchanges: kex}'), [], 'a list the file does not write');
+  assert.deepEqual(hits('a.go', 'c := ssh.Config{KeyExchanges: append(kex, "curve25519-sha256")}'), []);
+  assert.deepEqual(hits('a.go', 'var kex = []string{"mlkem768x25519-sha256", "curve25519-sha256"}\nc := ssh.Config{KeyExchanges: kex}'), ['2 tls-pq-hybrid C']);
+  assert.deepEqual(hits('a.go', 'c := ssh.Config{KeyExchanges: []string{ssh.KeyExchangeCurve25519, ssh.InsecureKeyExchangeDH1SHA1}}'), ['1 dh C', '1 x25519 C']);
+  assert.deepEqual(hits('a.go', 'c := ssh.Config{KeyExchanges: []string{ssh.KeyExchangeMLKEM768X25519}, Ciphers: []string{ssh.CipherAES256GCM}}'), ['1 aes-256 C', '1 tls-pq-hybrid C']);
+  assert.deepEqual(hits('a.go', 'x := ssh.KeyExchangeMLKEM768X25519'), ['1 tls-pq-hybrid C'], 'a hybrid constant alone');
+  assert.deepEqual(hits('a.go', 'k, _ := jwt.ParseEdPrivateKeyFromPEM(b)\ns := schemes.ByName("X25519")\nt := schemes.ByName("FrodoKEM-640-SHAKE")'), ['1 ed25519 ID', '2 x25519 C']);
+});
+
+test('.NET: hash names held in fields, a switch over them, names through constants, nameof', () => {
+  const t = lines('var name = alg switch { "legacy" => HashAlgorithmName.SHA1, _ => HashAlgorithmName.SHA384 };', 'private static readonly HashAlgorithmName Fixed = HashAlgorithmName.SHA512;');
+  assert.deepEqual(NS.netHashes(t, 'Fixed, key'), ['SHA512']);
+  assert.deepEqual(NS.netHashes(t, 'HashAlgorithmName.MD5, key'), ['MD5']);
+  assert.deepEqual(NS.netHashes(t, 'name, key'), ['SHA1', 'SHA384', 'SHA512'], 'chosen by a switch: each the file writes');
+  assert.deepEqual(NS.netHashes('x = 1;', 'name'), []);
+  assert.deepEqual(hits('A.cs', t + '\nusing var ih = IncrementalHash.CreateHMAC(name, key);'), ['3 hmac-sha1 I', '3 hmac-sha384 I', '3 hmac-sha512 I']);
+  assert.deepEqual(hits('A.cs', 'using var ih = IncrementalHash.CreateHash(hashName);'), ['1 unknown I']);
+  assert.deepEqual(hits('A.cs', 'var sig = rsa.SignData(d, hashAlg, RSASignaturePadding.Pss);\nvar x = HashAlgorithmName.SHA256;'), ['1 rsa-pss ID'], 'a strong hash is not reported on a signature');
+  assert.deepEqual(hits('A.cs', 'using var h = HMAC.Create(Name);\nconst string Name = "HMACSHA1";\nvar r = RSA.Create(2048);'), ['1 hmac-sha1 I', '3 rsa ID']);
+  assert.deepEqual(hits('A.cs', 'var n = nameof(MD5.Create); var t = typeof(SHA1); var m = nameof( System.Security.Cryptography.SHA256.HashData );'), []);
+  assert.deepEqual(hits('A.cs', 'var h = MD5.Create(); var n = nameof(Foo);'), ['1 md5 I'], 'nameof elsewhere on the line hides nothing');
+  assert.deepEqual(hits('A.cs', 'var a = CngAlgorithm.ECDiffieHellman; var b = CngAlgorithm.Sha1; var c = CngAlgorithm.Rsa;'), ['1 ecdh C', '1 rsa ID', '1 sha1 I']);
+  assert.deepEqual(hits('A.cs', 'var s = SignerUtilities.GetSigner(Alg); var a = AgreementUtilities.GetBasicAgreement("ECDH"); var g = GeneratorUtilities.GetKeyPairGenerator("Ed25519");\nconst string Alg = "SHA256withECDSA";'), ['1 ecdh C', '1 ecdsa ID', '1 ed25519 ID']);
+  assert.deepEqual(hits('A.cs', 'var e = EncryptionAlgorithm.AES_128_CBC; var v = ValidationAlgorithm.HMACSHA256; var s = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);'), ['1 aes-128 C', '1 hmac-sha256 I', '1 slh-dsa ID']);
+  assert.deepEqual(hits('A.cs', 'var h = cert.GetCertHash(HashAlgorithmName.SHA384);\nvar t = item.Thumbprint;'), ['1 sha-384 I'], 'a thumbprint outside certificate code is a name');
+  assert.deepEqual(hits('A.cs', 'handler.ServerCertificateCustomValidationCallback = (m, c, ch, e) => c.Thumbprint == Pin;'), ['1 sha1 I']);
+  assert.deepEqual(hits('A.cs', 'var s = "X509Certificate2"; var t = item.Thumbprint;'), [], 'certificate code named only in a string');
+});
+
+test('Swift, Objective-C and CommonCrypto: AES at the call\'s own size, Security keys and paddings, bundled keys', () => {
+  assert.equal(NS.ccAes('CCCrypt(kCCEncrypt, kCCAlgorithmAES, 0, k, kCCKeySizeAES256, iv);', 18), 'aes-256');
+  assert.equal(NS.ccAes('CCCryptorCreate(kCCEncrypt, kCCAlgorithmAES, 0, k, 16, iv, &r);', 28), 'aes-128');
+  assert.equal(NS.ccAes('CCCryptorCreateWithMode(op, mode, kCCAlgorithmAES, pad, iv, key, kCCKeySizeAES192, t, 0, 0, 0, &r);', 34), 'aes-192');
+  assert.equal(NS.ccAes('CCCrypt(kCCEncrypt, kCCAlgorithmAES, 0, k, n, iv); kCCKeySizeAES128', 18), 'aes-128', 'the call says nothing: the file');
+  assert.equal(NS.ccAes('other(kCCAlgorithmAES)', 7), 'aes-unknown');
+  const sec = (t) => NS.secCurve(t, t.indexOf('kSecAttrKeyType')).map((x) => x[0]);
+  assert.deepEqual(sec('[kSecAttrKeyType: kSecAttrKeyTypeEC, kSecAttrKeySizeInBits: 521]'), ['p-521']);
+  assert.deepEqual(sec('@{(id)kSecAttrKeyType: (id)kSecAttrKeyTypeEC, (id)kSecAttrTokenID: (id)kSecAttrTokenIDSecureEnclave}'), ['p-256']);
+  assert.deepEqual(sec('[kSecAttrKeyType: kSecAttrKeyTypeEC]\n[kSecAttrKeySizeInBits: 384]'), [], 'a size in another dictionary');
+  assert.deepEqual(sec('kSecAttrKeyType: kSecAttrKeyTypeEC'), []);
+  assert.deepEqual(hits('K.swift', 'let a: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeRSA, kSecAttrKeySizeInBits as String: 2048]'), ['1 rsa ID']);
+  assert.deepEqual(hits('K.swift', 'let s = SecKeyCreateSignature(k, .ecdsaSignatureMessageX962SHA1, d as CFData, nil)'), ['1 ecdsa ID', '1 sha1 I']);
+  assert.deepEqual(hits('K.m', 'SecKeyRawSign(k, kSecPaddingPKCS1MD5, d, n, s, &l); SecKeyRawSign(k, kSecPaddingNone, d, n, s, &l);'), ['1 md5 I', '1 rsa ID', '1 rsa-pkcs1 ID']);
+  assert.deepEqual(hits('K.m', 'SecKeyDecrypt(k, kSecPaddingPKCS1SHA256, c, n, p, &l);'), ['1 rsa-pkcs1 C']);
+  assert.deepEqual(hits('K.swift', 'let u = Bundle.main.path(forResource: "server", ofType: "pem")\nlet v = Bundle.main.url(forResource: "private", withExtension: "pem")'), ['2 private-key-file C']);
+  assert.deepEqual(hits('K.swift', 'import Sodium\nlet sodium = Sodium()\nlet s = sodium.sign.signature(message: m, secretKey: sk); let h = sodium.genericHash.hash(message: m); let p = sodium.pwHash.str(passwd: pw, opsLimit: o, memLimit: l)'), ['3 argon2 C', '3 blake2 I', '3 nacl-sign ID']);
+  assert.deepEqual(hits('K.swift', 'let s = sodium.box.seal(message: m, recipientPublicKey: pk, senderSecretKey: sk)'), [], 'no Sodium imported');
+  assert.deepEqual(hits('K.swift', 'let key = SymmetricKey(size: .bits256)\nlet b = try AES.GCM.seal(d, using: key); let c = try AES.GCM.seal(d, using: SymmetricKey(size: .bits128))\nlet k = SymmetricKey(size: .bits192)'), ['2 aes-128 C', '2 aes-256 C']);
+});
+
+test('C: libsodium beyond the first rules, liboqs, OpenSSL 3 names and groups, digests handed on in variables', () => {
+  assert.deepEqual(hits('a.c', 'crypto_auth(a, m, n, k); crypto_hash(h, m, n); crypto_kdf_keygen(mk);'), [], 'no libsodium in the file');
+  assert.deepEqual(hits('a.c', '#include <sodium.h>\ncrypto_auth_hmacsha512_init(&s, k, kl); crypto_auth_hmacsha512256(o, m, n, k); crypto_hash_sha512(h, m, n);\ncrypto_sign_seed_keypair(pk, sk, seed); crypto_sign_ed25519_sk_to_curve25519(xsk, esk); crypto_kdf_hkdf_sha512_expand(o, ol, c, cl, prk);'),
+    ['2 hmac-sha512 I', '2 sha-512 I', '3 hkdf-sha256 C', '3 nacl-sign ID', '3 x25519 C']);
+  assert.deepEqual(hits('a.c', 'const char *s = "#include <sodium.h>";\ncrypto_auth(a, m, n, k);'), [], 'the library named only in a string');
+  assert.deepEqual(hits('a.c', 'OQS_SIG *s = OQS_SIG_new(OQS_SIG_alg_dilithium_3); OQS_KEM *k = OQS_KEM_new(OQS_KEM_alg_kyber_768); OQS_SIG *f = OQS_SIG_new(OQS_SIG_alg_falcon_512);\nOQS_KEM_ml_kem_1024_keypair(pk, sk); OQS_SIG_ml_dsa_87_sign(s, &sl, m, ml, sk);'),
+    ['1 ml-dsa ID', '1 ml-kem C', '2 ml-dsa ID', '2 ml-kem C']);
+  assert.deepEqual(hits('a.c', 'OSSL_PARAM p = OSSL_PARAM_utf8_string("group", "X25519", 0); EVP_PKEY_CTX_set_group_name(c, "secp384r1");\nEVP_PKEY_CTX_set_group_name(c, LN_brainpoolP256r1);'), ['1 p-384 ID', '1 x25519 C']);
+  assert.deepEqual(hits('a.c', 'EVP_PKEY_CTX_set_rsa_pss_saltlen(c, 32); EVP_PKEY_CTX_set_rsa_mgf1_md(c, md); EVP_PKEY_CTX_set_rsa_keygen_pubexp(c, e);'), ['1 rsa ID', '1 rsa-pss ID']);
+  assert.deepEqual(hits('a.c', 'const EVP_MD *md = EVP_sha256();\nPKCS5_PBKDF2_HMAC(pw, n, s, sl, 1000, md, 32, out);'), ['1 pbkdf2-sha256 C', '2 pbkdf2-sha256 C']);
+  assert.deepEqual(hits('a.c', 'const EVP_MD *md = EVP_sha1();\nEVP_PKEY_CTX_set_hkdf_md(p, md);'), ['1 hmac-sha1 C'], 'HKDF over SHA-1 is that HMAC');
+  assert.deepEqual(hits('a.c', 'const EVP_MD *md = EVP_sha1();\nEVP_DigestInit_ex(c, md, NULL);'), ['1 sha1 I'], 'a digest handed to a digest is a digest');
+  assert.equal(NS.mdUser('x = EVP_md5(); HMAC_Init_ex(h, k, n, x, NULL);', 4), 'HMAC_Init_ex');
+  assert.equal(NS.mdUser('EVP_md5();', 0), '');
+  assert.deepEqual(hits('a.c', lines('const EVP_MD *md = legacy ? EVP_sha1() : EVP_sha256();', 'HMAC(md, k, kl, d, n, o, &ol);')), ['1 hmac-sha1 I', '1 hmac-sha256 I'], 'a digest chosen by a condition');
+  assert.deepEqual(hits('a.c', 'if (x == y) EVP_DigestInit(c, EVP_md5());'), ['1 md5 I']);
+  assert.deepEqual(hits('a.c', 'EVP_CIPHER *c = EVP_CIPHER_fetch(NULL, CIPHER, NULL);\n#define CIPHER "AES-192-GCM"'), ['1 aes-192 C']);
+  assert.deepEqual(hits('a.c', 'SSL_CTX_set1_groups_list(ctx, groups);\nstatic const char *groups = "secp384r1:x25519";'), ['1 tls-classic C']);
+  assert.deepEqual(hits('a.c', 'wolfSSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:secp256r1"); wolfSSL_UseKeyShare(ssl, WOLFSSL_ECC_X25519);'), ['1 tls-pq-hybrid C']);
+  assert.deepEqual(hits('a.c', 'wolfSSL_UseKeyShare(ssl, WOLFSSL_ECC_X25519);'), ['1 tls-classic C']);
+  assert.deepEqual(hits('a.c', 'int c = ECC_SECP256R1;'), [], 'a wolfSSL curve name without wolfSSL ECC calls');
+  assert.deepEqual(hits('a.c', 'wc_ecc_init(&k); wc_ecc_make_key(&rng, keySz, &k);\nconst int keySz = 66;'), ['1 p-521 ID']);
+  assert.deepEqual(hits('a.c', 'wc_ecc_make_key(&rng, 20, &k);'), ['1 ecdsa ID']);
+  assert.deepEqual(hits('a.c', 'SSL_CTX_set_tmp_ecdh(ctx, ecdh); SSL_CTX_set1_curves_list(ctx, "P-256");'), ['1 tls-classic C'], 'the groups say it; the pin does not again');
+  assert.deepEqual(hits('a.cpp', 'auto v = jwt::verify().allow_algorithm(jwt::algorithm::es256k(pub)).allow_algorithm(jwt::algorithm::ed25519(pub)).allow_algorithm(jwt::algorithm::ps384(pub));'), ['1 jwt-eddsa ID', '1 jwt-ps ID']);
+  assert.deepEqual(hits('a.c', 'gnutls_certificate_set_x509_key_file(cred, "certs/server.crt", "certs/server.key", GNUTLS_X509_FMT_PEM);'), ['1 private-key-file C', '1 x509-classic ID']);
+});
+
+test('OpenSSL 3 names: a string, a cast, a #define, a const char *, a name set from another, a name macro, a condition, a table entry', () => {
+  for (const [s, d] of [['SHA2-256', 'SHA256'], ['SHA2_512', 'SHA512'], ['SHA2-512/256', 'SHA512'], ['SHA2-224', 'SHA224'], ['sha2-384', 'SHA384'], ['SHA-1', 'SHA1'], ['SHA224', 'SHA224'], ['OSSL_DIGEST_NAME_SHA2_256', 'SHA256'], ['SHA21', ''], ['SHA2', '']]) assert.equal(NS.digestIn(s), d, s);
+  const n = (t, e) => NS.namesOf(t, e);
+  assert.deepEqual(n('', '"HMAC"'), ['HMAC']);
+  assert.deepEqual(n('', '(const char *)"SHA1"'), ['SHA1']);
+  assert.deepEqual(n('', '(char*) "KMAC-128"'), ['KMAC-128']);
+  assert.deepEqual(n('', 'const_cast<char *>("SHA2-256")'), ['SHA2-256'], 'a C++ cast');
+  assert.deepEqual(n('static const std::string kDigest = "SHA2-384";', 'const_cast<char*>(kDigest.c_str())'), ['SHA2-384']);
+  assert.deepEqual(n('const std::string kMac = "HMAC";', 'kMac.data()'), ['HMAC']);
+  assert.deepEqual(n('static const std::string_view kMd{"SHA2-512"};', 'kMd'), ['SHA2-512'], 'a brace initializer');
+  assert.deepEqual(n('cfg->digest = kDefault;\nstatic const char *kDefault = "SHA1";', 'digest'), ['SHA1'], 'a field set from a name');
+  assert.deepEqual(n('#define M "HMAC"', 'M'), ['HMAC']);
+  assert.deepEqual(n('static const char *kMac = "CMAC";', 'kMac'), ['CMAC']);
+  assert.deepEqual(n('#define D "SHA2-256"\nchar d[] = D;', 'd'), ['SHA2-256'], 'a buffer set from a #define');
+  assert.deepEqual(n('#define M OSSL_MAC_NAME_GMAC', 'M'), ['GMAC'], 'a #define of a name macro');
+  assert.deepEqual(n('static const char *const kKdf = OSSL_KDF_NAME_ARGON2ID;', 'kKdf'), ['ARGON2ID']);
+  assert.deepEqual([n('', 'SN_sha256'), n('', 'SN_id_scrypt'), n('', 'LN_sha512'), n('', 'OSSL_CIPHER_NAME_AES_128_GCM_SIV')], [['sha256'], ['scrypt'], ['sha512'], ['AES_128_GCM_SIV']]);
+  assert.deepEqual(n('#define A "SHA1"\n#define B "SHA2-256"', 'v2 ? B : A'), ['SHA2-256', 'SHA1'], 'both sides of a condition');
+  assert.deepEqual(n('', 'legacy ? "SHA1" : "SHA2-256"'), ['SHA1', 'SHA2-256']);
+  for (const e of ['getenv("QF_DIGEST")', 'NULL', 'libctx', '&bits', '7', '']) assert.deepEqual(n('const char *libctx_name = "x";', e), [], e);
+  assert.deepEqual(n('#define A B\n#define B A', 'A'), [], 'a definition that loops ends');
+  assert.equal(NS.defOf('#define M OSSL_MAC_NAME_HMAC', 'M'), 'OSSL_MAC_NAME_HMAC');
+  assert.equal(NS.defOf('char d[] = D;', 'd'), 'D');
+  assert.equal(NS.defOf('if (d == D) x = 1;', 'd'), undefined, 'a comparison is not a definition');
+  // tables: the entry an index names, else each entry
+  const des = 'enum k { K1, K2 };\nstatic const char *const T[K_MAX] = { [K1] = "SHA1", [K2] = "SHA2-256" };';
+  assert.deepEqual(n(des, 'T[K2]'), ['SHA2-256']);
+  assert.deepEqual(n(des, 'T[ K1 ]'), ['SHA1']);
+  assert.deepEqual(n(des, 'T[ver]'), ['SHA1', 'SHA2-256'], 'an index the file does not settle: each entry');
+  assert.deepEqual(n(des, 'T[v->alg]'), ['SHA1', 'SHA2-256']);
+  const pos = 'static const char *T[] = { "HMAC", "KMAC-128" };';
+  assert.deepEqual([n(pos, 'T[0]'), n(pos, 'T[1]'), n(pos, 'T[2]')], [['HMAC'], ['KMAC-128'], ['HMAC', 'KMAC-128']]);
+  const en = 'enum alg { A_ONE, A_TWO, A_THREE };\nstatic const char *T[] = { "MD5", "SHA1", "SHA2-512" };';
+  assert.deepEqual([n(en, 'T[A_ONE]'), n(en, 'T[A_THREE]')], [['MD5'], ['SHA2-512']], 'an enum constant is its place');
+  assert.deepEqual(n('enum alg { A_X = 2, A_Y };\nstatic const char *T[] = { "a", "b", "c", "SHA1" };', 'T[A_Y]'), ['SHA1'], 'one past the number before it');
+  assert.deepEqual([NS.ordinal('enum e { A, B = 5, C };', 'C'), NS.ordinal('enum e { A, B, C };', 'B'), NS.ordinal('', 'C'), NS.ordinal('enum e { A };', '*p'), NS.ordinal('enum e { A };', '(')], [6, 1, undefined, undefined, undefined]);
+  assert.deepEqual(n('#define V2 "SHA2-256"\nstatic const char *T[] = { "SHA1", V2 };', 'T[1]'), ['SHA2-256'], 'an entry that is a name');
+  assert.deepEqual(n('', 'T[0]'), [], 'no table in the file');
+  // tables of structs: a field by .field =, by its place in the struct (declared with the table, by tag, by typedef)
+  const sd = 'static const struct alg { const char *mac; const char *digest; } A[] = { [0] = { .mac = "HMAC", .digest = "SHA1" }, [1] = { .mac = "HMAC", .digest = "SHA2-256" } };';
+  assert.deepEqual([n(sd, 'A[1].digest'), n(sd, 'A[v].mac')], [['SHA2-256'], ['HMAC', 'HMAC']]);
+  const si = 'static const struct { const char *mac; const char *digest; } A[] = { { "HMAC", "SHA1" }, { "CMAC", "AES-128-CBC" } };';
+  assert.deepEqual([n(si, 'A[i].digest'), n(si, 'A[1].mac'), n(si, 'A[1]')], [['SHA1', 'AES-128-CBC'], ['CMAC'], ['CMAC', 'AES-128-CBC']]);
+  assert.deepEqual(NS.fields(si, 'A'), ['mac', 'digest', '']);
+  const tag = 'struct qf_alg { const char *mac; const char *digest; };\nstatic const struct qf_alg algs[] = { { "HMAC", "SHA1" } };';
+  assert.deepEqual([n(tag, 'algs[0].digest'), n(tag, 'algs[0]->mac')], [['SHA1'], ['HMAC']]);
+  assert.deepEqual(n('typedef struct { const char *name; int bits; } qf_curve_t;\nstatic const qf_curve_t curves[] = { { "P-384", 384 } };', 'curves[0].name'), ['P-384']);
+  assert.deepEqual(n('static const struct x A[] = { { "HMAC", "SHA1" } };', 'A[0].digest'), ['HMAC', 'SHA1'], 'a struct the file does not show: each string');
+  assert.deepEqual(n('static const char *T[] = { "SHA1" };', 'T[0].name'), ['SHA1'], 'a field of an entry that is a string');
+  assert.deepEqual(NS.entries('static const char *T[2] = { "a", "b,c" };', 'T'), ['"a"', '"b,c"']);
+  assert.deepEqual(NS.entries('T[0] = "x";', 'T'), [], 'an assignment is not an initializer');
+  // past the lookup budget a table is read as far as it was already read, and nothing throws
+  const big = lines('static const struct { const char *mac; const char *digest; } Z[] = { { "HMAC", "SHA1" } };', ...Array.from({ length: 300 }, (_, k) => `const n${k} = "x"`));
+  NS.entries(big, 'Z');
+  for (let k = 0; k < 300; k++) NS.bound(big, 'n' + k);
+  assert.deepEqual(n(big, 'Z[0].digest'), ['HMAC', 'SHA1']);
+  assert.deepEqual(n(big, 'Q[0]'), []);
+});
+
+test('OpenSSL 3 parameters and fetches: a MAC with its digest or cipher, a KDF with its digest, a digest handed to HMAC', () => {
+  assert.equal(NS.param('MAC', 'CIPHER'), String.raw`OSSL_(?:MAC|ALG)_PARAM_CIPHER\b|"cipher"`);
+  const P = (t, k = NS.param('MAC', 'DIGEST')) => NS.paramsOf(t, k);
+  assert.deepEqual(P('OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_DIGEST, "SHA1", 0)'), ['SHA1']);
+  assert.deepEqual(P('OSSL_PARAM_utf8_string("digest", (char *)"SHA2-512", 0)'), ['SHA2-512']);
+  assert.deepEqual(P('static const char *kD = "SHA2-384";\nOSSL_PARAM_BLD_push_utf8_string(b, OSSL_ALG_PARAM_DIGEST,\n  kD, 0); f(OSSL_MAC_PARAM_DIGEST, OSSL_DIGEST_NAME_SHA1)'), ['SHA2-384', 'SHA1']);
+  assert.deepEqual(P('puts("OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_DIGEST, \\"SHA1\\", 0)");'), [], 'a call written in a string');
+  assert.deepEqual(P('f(OSSL_KDF_PARAM_DIGEST, "SHA1")'), [], 'a KDF parameter is not a MAC one');
+  assert.deepEqual(P('OSSL_MAC_PARAM_DIGEST, "SHA1"'), [], 'a key outside a call or list');
+  const k = (t, kind, name, subs = []) => NS.keyed(t, kind, name, subs);
+  assert.deepEqual(k('', 'mac', 'HMAC'), [], 'HMAC with no digest the file names');
+  assert.deepEqual(k('x = EVP_sha512();', 'mac', 'HMAC'), ['hmac-sha512'], 'else the digest the file names');
+  assert.deepEqual(k('', 'mac', 'HMAC', ['SHA2-256', 'provider=default', 'SHA1']), ['hmac-sha256', 'hmac-sha1']);
+  assert.deepEqual(k('', 'kdf', 'PBKDF2'), ['pbkdf2-sha1'], 'the OpenSSL default digest');
+  assert.deepEqual(k('', 'kdf', 'pbkdf2', ['SHA2-256']), ['pbkdf2-sha256']);
+  assert.deepEqual(k('', 'kdf', 'HKDF', ['SHA1']), ['hmac-sha1'], 'HKDF over SHA-1 is that HMAC');
+  assert.deepEqual(k('', 'kdf', 'HKDF', ['SHA2-384']), ['hkdf-sha256']);
+  const both = 'f(OSSL_MAC_PARAM_DIGEST, "SHA1"); g(OSSL_KDF_PARAM_DIGEST, "SHA2-256");';
+  assert.deepEqual([k(both, 'mac', 'HMAC'), k(both, 'kdf', 'PBKDF2')], [['hmac-sha1'], ['pbkdf2-sha256']], 'each takes its own digest');
+  assert.deepEqual(k('', 'mac', 'CMAC'), [], 'CMAC with no cipher named');
+  assert.deepEqual(k('f(OSSL_MAC_PARAM_CIPHER, "AES-128-CBC")', 'mac', 'CMAC'), ['aes-128']);
+  assert.deepEqual(k('f(OSSL_ALG_PARAM_CIPHER, "aes-256-gcm")', 'mac', 'GMAC'), ['aes-256']);
+  assert.deepEqual(k('f("cipher", "AES-GCM"); key_len = 32;', 'mac', 'GMAC'), ['aes-256'], 'an AES the file sizes');
+  assert.deepEqual(k('', 'mac', 'CMAC', ['DES-EDE3-CBC']), ['3des']);
+  assert.deepEqual([k('', 'mac', 'KMAC-128'), k('', 'mac', 'KMAC256'), k('', 'mac', 'BLAKE2BMAC'), k('', 'mac', 'SIPHASH')], [['sha3'], ['sha3'], ['blake2'], []]);
+  assert.deepEqual([k('', 'kdf', 'SCRYPT'), k('', 'kdf', 'ARGON2ID'), k('', 'kdf', 'TLS1-PRF'), k('', 'kdf', 'HKDF-SHA256')], [['scrypt'], ['argon2'], [], ['hkdf-sha256']]);
+  assert.equal(NS.fileDigest('#define D "SHA2-384"\nOSSL_PARAM_construct_utf8_string(OSSL_KDF_PARAM_DIGEST, D, 0); EVP_sha1();'), 'SHA384', 'a parameter before an EVP digest');
+  assert.equal(NS.fileDigest('f(OSSL_MAC_PARAM_DIGEST, d); EVP_sha1();'), 'SHA1');
+  assert.equal(NS.fileDigest(''), '');
+  const p = (out) => out.map((x) => x[0] + ' ' + AX[x[1]]);
+  assert.deepEqual(p(NS.fetched('EVP_Q_mac', 'NULL, "HMAC", NULL, "SHA2-256", NULL, k, kl', '')), ['hmac-sha256 I']);
+  assert.deepEqual(p(NS.fetched('EVP_MAC_fetch', 'NULL, "SIPHASH", NULL', '')), ['unknown I']);
+  assert.deepEqual(p(NS.fetched('EVP_KEM_fetch', 'NULL, "EC", NULL', '')), ['ecdh C'], 'a KEM over EC agrees');
+  assert.deepEqual(p(NS.fetched('EVP_KEM_fetch', 'NULL, pq ? "ML-KEM-768" : "RSA", NULL', '')), ['ml-kem C', 'rsa C']);
+  assert.deepEqual(p(NS.fetched('EVP_SIGNATURE_fetch', 'NULL, kSig, NULL', '#define kSig "SLH-DSA-SHA2-128s"')), ['slh-dsa ID']);
+  assert.deepEqual(p(NS.fetched('EVP_MD_fetch', 'NULL, "SHA2-256", NULL', '')), ['sha-256 I']);
+  assert.deepEqual(p(NS.fetched('EVP_MD_fetch', 'NULL, "SHA2-256", NULL', '', 'EVP_DigestInit_ex')), ['sha-256 I']);
+  assert.deepEqual(p(NS.fetched('EVP_MD_fetch', 'NULL, "SHA2-256", NULL', '', 'HMAC')), ['hmac-sha256 I']);
+  assert.deepEqual(p(NS.fetched('EVP_MD_fetch', 'NULL, "SHA2-256", NULL', '', 'PKCS5_PBKDF2_HMAC')), ['pbkdf2-sha256 C']);
+  assert.deepEqual(p(NS.fetched('EVP_get_digestbyname', '"SHA1"', '', 'EVP_PKEY_CTX_set_hkdf_md')), ['hmac-sha1 C']);
+  assert.deepEqual(p(NS.fetched('EVP_MD_fetch', 'NULL, "SM3", NULL', '', 'HMAC')), ['unknown I']);
+  assert.deepEqual(p(NS.fetched('EVP_KDF_fetch', 'NULL, "id-scrypt", NULL', '')), ['scrypt C'], 'an id- alias');
+  assert.deepEqual(p(NS.fetched('EVP_CIPHER_fetch', 'NULL, "id-aes256-GCM", NULL', '')), ['aes-256 C']);
+  assert.deepEqual(p(NS.fetched('EVP_SIGNATURE_fetch', 'NULL, "ECDSA-SHA384", NULL', '')), ['ecdsa ID']);
+  assert.deepEqual(NS.named('ffdhe3072'), ['dh']);
+  assert.deepEqual(NS.named('modp_2048'), ['dh']);
+  assert.deepEqual(NS.named('ffdhe'), []);
+});
+
+test('OpenSSL 3 in files: the token MAC, the KDF, the key group, the RSA size and padding, in many spellings', () => {
+  // the shape the scanner missed: a MAC fetched by a #define, its digest a parameter given through a buffer
+  assert.deepEqual(hits('src/device_token.c', lines(
+    '#define QF_TOKEN_MAC        "HMAC"',
+    '#define QF_TOKEN_V2_DIGEST  "SHA2-256"',
+    'static int v1(void) { return HMAC(EVP_sha1(), s, (int)n, m, ml, o, &ol) != NULL; }',
+    'static int v2(void) {',
+    '\tEVP_MAC *mac = EVP_MAC_fetch(NULL, QF_TOKEN_MAC, NULL);',
+    '\tchar digest[] = QF_TOKEN_V2_DIGEST;',
+    '\tparams[0] = OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_DIGEST,',
+    '\t\t\t\t\t\t     digest, 0);',
+    '\treturn EVP_MAC_init(ctx, s, n, params);',
+    '}')), ['3 hmac-sha1 I', '5 hmac-sha256 I']);
+  assert.deepEqual(hits('a.c', lines(
+    'enum qf_ver { QF_V1, QF_V2, QF_VMAX };',
+    'static const char *const qf_digest[QF_VMAX] = { [QF_V1] = OSSL_DIGEST_NAME_SHA1, [QF_V2] = "SHA2-512" };',
+    'static const char *kMac = OSSL_MAC_NAME_HMAC;',
+    'EVP_MAC *m = EVP_MAC_fetch(libctx, kMac, propq);',
+    'OSSL_PARAM_BLD_push_utf8_string(bld, "digest", (char *)qf_digest[ver], 0);')), ['4 hmac-sha1 I', '4 hmac-sha512 I'], 'an enum-indexed table, an index the file does not settle');
+  assert.deepEqual(hits('a.c', 'unsigned char *t = EVP_Q_mac(NULL, OSSL_MAC_NAME_HMAC, NULL, OSSL_DIGEST_NAME_SHA2_256, NULL, k, kl, d, dl, o, os, &ol);'), ['1 hmac-sha256 I']);
+  assert.deepEqual(hits('a.c', 'HMAC(EVP_MD_fetch(NULL, "SHA2-512", NULL), k, kl, d, n, o, &ol);'), ['1 hmac-sha512 I'], 'a fetched digest handed straight to HMAC');
+  assert.deepEqual(hits('a.c', 'EVP_MD *md = EVP_MD_fetch(NULL, "SHA2-256", NULL);\nHMAC_Init_ex(h, k, kl, md, NULL);'), ['1 hmac-sha256 I'], 'through the variable it is assigned');
+  assert.deepEqual(hits('a.c', 'EVP_MD *md = EVP_MD_fetch(NULL, "SHA2-256", NULL);\nEVP_DigestInit_ex(c, md, NULL);'), ['1 sha-256 I']);
+  assert.deepEqual(hits('a.c', lines(
+    '#define KDF_NAME OSSL_KDF_NAME_PBKDF2',
+    'EVP_KDF *kdf = EVP_KDF_fetch(NULL, KDF_NAME, NULL);',
+    '*p++ = OSSL_PARAM_construct_utf8_string(OSSL_KDF_PARAM_DIGEST, SN_sha256, 0);',
+    'EVP_KDF *h = EVP_KDF_fetch(NULL, "SCRYPT", NULL); EVP_KDF *a = EVP_KDF_fetch(NULL, "ARGON2ID", NULL);')), ['2 pbkdf2-sha256 C', '4 argon2 C', '4 scrypt C']);
+  assert.deepEqual(hits('a.c', 'EVP_MAC *c = EVP_MAC_fetch(NULL, "CMAC", NULL);\n*p++ = OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_CIPHER, SN_aes_256_cbc, 0);\nEVP_MAC *k = EVP_MAC_fetch(NULL, "KMAC-256", NULL);'), ['1 aes-256 I', '3 sha3 I']);
+  assert.deepEqual(hits('a.c', 'static const char *const kKem = "ML-KEM-768";\nEVP_KEM *k = EVP_KEM_fetch(ctx, kKem, NULL); EVP_SIGNATURE *s = EVP_SIGNATURE_fetch(ctx, OSSL_SIG, NULL);\n#define OSSL_SIG "ML-DSA-65"'), ['2 ml-dsa ID', '2 ml-kem C']);
+  // groups, RSA sizes and parts, paddings: set wherever the key is passed with its value
+  assert.deepEqual(hits('a.c', 'OSSL_PARAM_BLD_push_utf8_string(bld, OSSL_PKEY_PARAM_GROUP_NAME, kCurve, 0);\nstatic const char *kCurve = "secp384r1";'), ['1 p-384 ID']);
+  assert.deepEqual(hits('a.c', 'OSSL_PARAM p[] = { OSSL_PARAM_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME, (char *)"x25519", 0), OSSL_PARAM_END };'), ['1 x25519 C']);
+  assert.deepEqual(hits('a.c', 'OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME,\n    curves[QF_P256], 0);\nenum { QF_P256, QF_P384 };\nstatic const char *curves[] = { "prime256v1", "secp384r1" };'), ['1 p-256 ID']);
+  assert.deepEqual(hits('a.c', 'EVP_PKEY_CTX_set_group_name(ctx, OBJ_nid2sn(NID_X9_62_prime256v1)); EVP_PKEY_CTX_set_group_name(ctx, OBJ_sn2nid(SN_secp384r1));'), ['1 p-256 ID', '1 p-384 ID'], 'a group name a call is given');
+  assert.deepEqual(hits('a.c', 'ui_add_field(u, "group", "Admins"); set(OSSL_PKEY_PARAM_GROUP_NAME, name);'), [], 'a group that names no curve');
+  assert.deepEqual(hits('a.c', 'EVP_PKEY_CTX *d = EVP_PKEY_CTX_new_from_name(NULL, "DH", NULL);\nOSSL_PARAM_BLD_push_utf8_string(bld, OSSL_PKEY_PARAM_GROUP_NAME, "ffdhe2048", 0);'), ['1 dh C', '2 dh C']);
+  assert.deepEqual(hits('src/mac.cpp', lines(
+    'static const std::string kDigest = "SHA2-256";',
+    'EVP_MAC *mac = EVP_MAC_fetch(nullptr, "HMAC", nullptr);',
+    'params.push_back(OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_DIGEST, const_cast<char *>(kDigest.c_str()), 0));')), ['2 hmac-sha256 I'], 'C++: a cast and a std::string');
+  assert.deepEqual(hits('a.c', 'OSSL_PARAM_BLD_push_uint(bld, OSSL_PKEY_PARAM_RSA_BITS, 4096);\nOSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_E, e); f(OSSL_PKEY_PARAM_RSA_PSS_SALTLEN);'), ['1 rsa ID', '2 rsa ID', '2 rsa-pss ID']);
+  assert.deepEqual(hits('a.c', lines(
+    'OSSL_PARAM_construct_utf8_string(OSSL_ASYM_CIPHER_PARAM_PAD_MODE, OSSL_PKEY_RSA_PAD_MODE_PKCSV15, 0);',
+    'OSSL_PARAM_construct_utf8_string(OSSL_SIGNATURE_PARAM_PAD_MODE, (char *)"pkcs1", 0);',
+    'set_param(p, "pad-mode", "pss"); set_param(p, OSSL_PKEY_PARAM_PAD_MODE, mode);',
+    'static const char *mode = "x931";',
+    'OSSL_PARAM_construct_utf8_string(OSSL_ASYM_CIPHER_PARAM_PAD_MODE, (char *)"oaep", 0);')), ['1 rsa-pkcs1 C', '2 rsa-pkcs1 ID', '3 rsa ID', '3 rsa-pss ID', '5 rsa-oaep C']);
+  assert.deepEqual(hits('a.c', 'ui_add_field(u, "pad-mode", "Padding"); OSSL_PARAM_construct_int(OSSL_SIGNATURE_PARAM_PAD_MODE, &pad);'), [], 'a padding that names none');
+  // the same names where they are not a use: comments, strings, labels, a file with no call that takes them
+  assert.deepEqual(hits('a.c', lines(
+    '/* EVP_MAC_fetch(NULL, QF_TOKEN_MAC, NULL); OSSL_PKEY_PARAM_RSA_BITS */',
+    '#define QF_TOKEN_MAC "HMAC"',
+    '#define QF_TOKEN_V2_DIGEST "SHA2-256"',
+    'static const char *labels[] = { "SHA2-256", "ML-KEM-768", "prime256v1" };',
+    'const char *help = "EVP_KDF_fetch(NULL, \\"PBKDF2\\", NULL); OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME, \\"P-256\\", 0)";',
+    'void show(const char *digest) { printf("MAC %s digest %s (OSSL_MAC_PARAM_DIGEST, OSSL_PKEY_PARAM_RSA_E)\\n", QF_TOKEN_MAC, digest); }')), []);
+});
+
+test('JVM: Spring JWT defaults, password encoder ids, Nimbus keys, PQ parameter specs, liboqs, pins, MINA SSHD', () => {
+  assert.deepEqual(hits('A.java', 'JwtDecoder d = NimbusJwtDecoder.withPublicKey(k).signatureAlgorithm(SignatureAlgorithm.ES256).build();'), ['1 jwt-es ID'], 'an algorithm the chain names');
+  assert.deepEqual(hits('A.java', 'JwtDecoder d = NimbusJwtDecoder.withIssuerLocation(iss).jwsAlgorithm(SignatureAlgorithm.PS256).build();\nJwtDecoder e = NimbusJwtDecoder.withSecretKey(k).build();'), ['1 jwt-ps ID', '2 jwt-hs ID']);
+  assert.deepEqual(hits('A.java', 'PasswordEncoder p = new DelegatingPasswordEncoder(ID, m); static final String ID = "scrypt";\nPasswordEncoder q = new DelegatingPasswordEncoder("noop", m);'), ['1 scrypt C']);
+  assert.deepEqual(hits('A.java', 'RSAKey k = new RSAKey.Builder(pub).build(); OctetKeyPair o = new OctetKeyPair.Builder(Curve.Ed25519, x).build();'), [], 'no Nimbus in the file');
+  assert.deepEqual(hits('A.java', 'import com.nimbusds.jose.jwk.*;\nECKey k = new ECKey.Builder(Curve.P_256, pub).build(); OctetKeyPair o = new OctetKeyPair.Builder(Curve.Ed25519, x).build();'), ['2 ed25519 ID', '2 jwt-eddsa ID', '2 jwt-es ID', '2 p-256 ID']);
+  assert.deepEqual(hits('A.java', 'kpg.initialize(DilithiumParameterSpec.dilithium3); kg.init(SLHDSAParameterSpec.slh_dsa_sha2_128f); kp.init(KyberParameters.kyber768);'), ['1 ml-dsa ID', '1 ml-kem C', '1 slh-dsa ID']);
+  assert.deepEqual(hits('A.java', 'Signature s = new Signature("SHA256withRSA"); KeyEncapsulation k = new KeyEncapsulation("X25519");'), [], 'a liboqs object named for a classic algorithm');
+  assert.deepEqual(hits('a.go', 'kem := oqs.KeyEncapsulation{}\nkem.Init("ML-KEM-768", nil)'), ['2 ml-kem C']);
+  assert.deepEqual(hits('a.go', 'svc.Init("ML-KEM-768", nil)'), [], 'Init without liboqs is any Init');
+  assert.deepEqual(hits('a.cpp', 'oqs::KeyEncapsulation client{"ML-KEM-1024"}; oqs::Signature signer{"SLH-DSA-SHA2-128s"};'), ['1 ml-kem C', '1 slh-dsa ID']);
+  assert.deepEqual(hits('A.kt', 'val p = CertificatePinner.Builder().add("api.example.com", "sha1/BBBBBBBBBBBBBBBBBBBBBBBBBBB=").build()'), ['1 sha1 I']);
+  assert.deepEqual(hits('A.kt', 'list.add("api.example.com", "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")'), [], 'no certificate pinner');
+  assert.deepEqual(hits('A.kt', 'val s = "CertificatePinner"\nlist.add("api.example.com", "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")'), [], 'the pinner named only in a string');
+  assert.deepEqual(NS.minaOf('ecdhp521'), ['ecdh', 'p-521']);
+  assert.deepEqual(NS.minaOf('dhg14_256'), ['dh']);
+  assert.deepEqual(NS.minaOf('curve448'), ['x448']);
+  assert.deepEqual(NS.minaOf('sntrup761x25519'), ['tls-pq-hybrid']);
+  assert.deepEqual(NS.minaOf('cc20p1305_openssh'), ['chacha20-poly1305']);
+  assert.deepEqual(NS.minaOf('hmacsha512etm'), ['hmac-sha512']);
+  assert.deepEqual(NS.minaOf('hmacsha1'), ['hmac-sha1']);
+  assert.deepEqual(NS.minaOf('hmacmd5'), ['hmac-md5']);
+  assert.deepEqual(NS.minaOf('rsaSHA512'), ['ssh-rsa']);
+  assert.deepEqual(NS.minaOf('nistp384'), ['ssh-ecdsa']);
+  assert.deepEqual(NS.minaOf('ed25519'), ['ssh-ed25519']);
+  assert.deepEqual(NS.minaOf('dsa'), ['dsa']);
+  assert.deepEqual(NS.minaOf('arcfour256'), ['rc4']);
+  assert.deepEqual(NS.minaOf('none'), []);
+  assert.deepEqual(hits('A.java', 'f.add(BuiltinMacs.hmacsha256); f.add(BuiltinSignatures.ed25519);'), ['1 hmac-sha256 I', '1 ssh-ed25519 ID']);
+  assert.deepEqual(hits('A.java', 'void k() {\n  sshd.setKeyExchangeFactories(kex(BuiltinDHFactories.curve25519));\n  /* a hybrid comes later */\n  String note = "mlkem";\n}'), ['2 x25519 C'], 'a hybrid named in a string near it is not offered');
+});
+
+test('Rust: pqcrypto, jwt-simple, rustls certificates and keys', () => {
+  assert.deepEqual(hits('a.rs', 'use pqcrypto::sign::sphincssha2128fsimple;\nuse pqcrypto::sign::falcon512;\nlet (pk, sk) = pqcrypto::kem::kyber1024::keypair();'), ['1 slh-dsa ID', '3 ml-kem C']);
+  assert.deepEqual(hits('a.rs', 'let kp = ES256KeyPair::generate(); let pk = PS384PublicKey::from_der(d)?;'), [], 'no jwt-simple in the file');
+  assert.deepEqual(hits('a.rs', 'use jwt_simple::prelude::*;\nlet kp = ES256KeyPair::generate(); let pk = PS384PublicKey::from_der(d)?;'), ['2 jwt-es ID', '2 jwt-ps ID']);
+  assert.deepEqual(hits('a.rs', 'let certs = CertificateDer::pem_file_iter("certs/chain.pem")?; let k = PrivateKeyDer::from_pem_file("/etc/tls/key.pem")?;'), ['1 x509-classic ID']);
+  assert.deepEqual(hits('a.rs', 'use fips203::ml_kem_512;\nuse pqc_dilithium::*;\nlet x = fips205::slh_dsa_sha2_128s::try_keygen();'), ['1 ml-kem C', '2 ml-dsa ID', '3 slh-dsa ID']);
+});
+
+test('libcurl, Boost.Asio and Qt: a pinned TLS version is classic unless the curves are set', () => {
+  assert.deepEqual(hits('a.c', lines('#define CA "certs/ca.pem"', 'curl_easy_setopt(c, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_3); curl_easy_setopt(c, CURLOPT_CAINFO, CA);', 'curl_easy_setopt(c, CURLOPT_TLS13_CIPHERS, "TLS_AES_256_GCM_SHA384");')), ['2 tls-classic C', '2 x509-classic ID', '3 tls-classic C']);
+  assert.deepEqual(hits('a.c', 'curl_easy_setopt(c, CURLOPT_PINNEDPUBLICKEY, pinFile); curl_easy_setopt(c, CURLOPT_SSL_EC_CURVES, "P-256:X25519");'), ['1 tls-classic C']);
+  assert.deepEqual(hits('a.cpp', 'ssl::context ctx{ssl::context::sslv23}; ssl::context_base::tlsv13_server;'), ['1 tls-classic C']);
+  assert.deepEqual(hits('a.cpp', 'QSslKey k(&f, QSsl::Rsa); QSslKey d(&f, QSsl::Dh);'), ['1 dh C', '1 rsa ID']);
+  assert.deepEqual(hits('a.cpp', 'switch (k.algorithm()) { case QSsl::Rsa: return tr("RSA"); case QSsl::Ec: return tr("EC"); }'), [], 'a key type shown, not made');
+});
+
+test('a C# object initializer constructs the class it names', () => {
+  assert.deepEqual(hits('A.cs', lines('using var des = new TripleDESCryptoServiceProvider { Key = key, Mode = CipherMode.ECB };', 'using var r = new RSACryptoServiceProvider{ PersistKeyInCsp = false };')), ['1 3des C', '2 rsa ID']);
+  assert.deepEqual(hits('A.cs', 'var map = new Dictionary<string, string> { ["TripleDESCryptoServiceProvider"] = "legacy" }; TripleDESCryptoServiceProvider { }'), []);
+});
+
+test('the key exchange rule: a hybrid list is one post-quantum offer, in every language', () => {
+  assert.deepEqual(hits('A.java', 'session.setConfig("kex", "mlkem768x25519-sha256,curve25519-sha256,ecdh-sha2-nistp256");'), ['1 tls-pq-hybrid C']);
+  assert.deepEqual(hits('A.java', 'session.setConfig("kex", "ecdh-sha2-nistp384,diffie-hellman-group14-sha256");'), ['1 dh C', '1 p-384 C']);
+  assert.deepEqual(hits('a.c', 'ssh_options_set(s, SSH_OPTIONS_KEY_EXCHANGE, "sntrup761x25519-sha512@openssh.com,curve25519-sha256");'), ['1 tls-pq-hybrid C']);
+  assert.deepEqual(hits('a.rs', 'let pq = vec![kx_group::X25519MLKEM768];\nlet classic = CryptoProvider { kx_groups: vec![X25519, SECP256R1], ..p };'), ['1 tls-pq-hybrid C', '2 tls-classic C']);
 });

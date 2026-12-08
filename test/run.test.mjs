@@ -36,7 +36,7 @@ test('the classifier table and the blind corpus score, worked out again from the
   };
   const { dir = 'test/corpus', ...corpus } = run.corpus;
   assert.deepEqual(scoreOn(dir), corpus);
-  if (run.seen) { const { dir: seenDir, note, ...seen } = run.seen; assert.deepEqual(scoreOn(seenDir), seen, 'the score on the seen corpus, worked out again'); }
+  for (const s of [].concat(run.seen || [])) { const { dir: seenDir, note, ...seen } = s; assert.deepEqual(scoreOn(seenDir), seen, 'the score on a seen corpus, worked out again: ' + seenDir); }
 });
 
 test('every earlier round is kept as it came out, and the history is what those records say', { skip: !made }, () => {

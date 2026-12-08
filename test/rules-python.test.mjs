@@ -18,8 +18,9 @@ const php = (text, want) => eq('src/m.php', '<?php\n' + text, want);
 
 test('the module: its name, what it reads, every rule global, and its own source shows nothing', () => {
   assert.equal(MOD.NAME, 'python'); assert.equal(PYM.NAME, 'python'); assert.ok(Object.isFrozen(MOD));
-  for (const [k, p] of [['hash', 'app/x.py'], ['hash', 'lib/x.rb'], ['js', 'web/x.php'], ['hash', 'X.PY'], ['js', 'A.Php'], ['hash', 'C:\\src\\y.rb']]) assert.equal(MOD.applies(k, p), true, p);
-  for (const [k, p] of [['js', 'x.py'], ['hash', 'x.php'], ['js', 'x.rb'], ['hash', 'x.pyi'], ['hash', 'requirements.txt'], ['hash', 'Gemfile'], ['json', 'composer.json'], ['js', 'x.js'], ['hash', 'x.sh'], ['hash', 'x.py.bak'], [undefined, 'x.py'], ['hash', undefined], ['key', 'x.py'], ['hash', 'py'], ['hashx', 'a.py']]) assert.equal(MOD.applies(k, p), false, String(k) + ' ' + String(p));
+  for (const [k, p] of [['hash', 'app/x.py'], ['hash', 'lib/x.rb'], ['js', 'web/x.php'], ['hash', 'X.PY'], ['js', 'A.Php'], ['hash', 'C:\\src\\y.rb'], ['html', 'app/views/x.html.erb'], ['html', 'x.erb'], ['html', 'V.HTML.ERB']]) assert.equal(MOD.applies(k, p), true, p);
+  for (const [k, p] of [['js', 'x.py'], ['hash', 'x.php'], ['js', 'x.rb'], ['hash', 'x.pyi'], ['hash', 'requirements.txt'], ['hash', 'Gemfile'], ['json', 'composer.json'], ['js', 'x.js'], ['hash', 'x.sh'], ['hash', 'x.py.bak'], [undefined, 'x.py'], ['hash', undefined], ['key', 'x.py'], ['hash', 'py'], ['hashx', 'a.py'],
+    ['html', 'x.html'], ['hash', 'x.erb'], ['js', 'x.erb'], ['html', 'x.erb.bak'], ['xml', 'x.erb']]) assert.equal(MOD.applies(k, p), false, String(k) + ' ' + String(p));
   for (const [re] of MOD.RULES) { assert.ok(re.global, re.source); assert.equal(re.test(''), false, re.source); re.lastIndex = 0; }
   const own = readFileSync('src/rules-python.mjs', 'utf8');
   assert.deepEqual(scanWith([MOD], 'src/rules-python.mjs', own), []);
@@ -31,7 +32,7 @@ test('hostile input: arrays always, never a throw, a 2 MB file read in time', ()
     assert.deepEqual(scanWith([MOD], 'a.py', bad), []);
     assert.deepEqual(scanWith([MOD], bad, 'import hashlib\nhashlib.md5(b"x")'), []);
   }
-  for (const p of ['a.py', 'a.rb', 'a.php']) {
+  for (const p of ['a.py', 'a.rb', 'a.php', 'a.html.erb']) {
     assert.ok(Array.isArray(scanWith([MOD], p, '\u0000\u0001hashlib.md5(\u0000"x\n<?php md5(\'\n<<~A\n'.repeat(40))));
     assert.ok(Array.isArray(scanWith([MOD], p, '(((((' + '"\\'.repeat(3000) + "'''" + '<<<X\n'.repeat(200))));
   }
@@ -39,14 +40,15 @@ test('hostile input: arrays always, never a throw, a 2 MB file read in time', ()
     py: ['def f(a, b="x, y", *c, **d):', '    """doc ' + "'" + ' it is"""', '    s = f"{a}" + r"\\d+" + \'it\\\'s\'', '    return [x for x in (a, b) if x]', 'VALUE = "a"  # note', ''].join('\n'),
     rb: ['def f(a, b = "x, #{a}")', '  s = <<~SQL', '    select 1', '  SQL', "  t = 'it\\'s' # note", '  arr << ITEM', '=begin', 'doc', '=end', 'end', ''].join('\n'),
     php: ['<?php function f($a, $b = "x, y") {', '  $s = <<<EOT', '  text $a', '  EOT;', "  $t = 'it\\'s'; # note", '  return [$a, $b]; } ?>', '<p>html</p>', ''].join('\n'),
+    erb: ['<p>digest <%= x %></p>', '<% y = f("a, #{b}") # note %>', '<%# a note', '%> <% left open', '<%% literal %> <%= z -%>', ''].join('\n'),
   };
-  const tail = { py: 'import hashlib\nhashlib.md5(b"x")\n', rb: 'Digest::MD5.hexdigest(x)\n', php: '<?php md5($x);\n' };
+  const tail = { py: 'import hashlib\nhashlib.md5(b"x")\n', rb: 'Digest::MD5.hexdigest(x)\n', php: '<?php md5($x);\n', erb: '<%= Digest::MD5.hexdigest(x) %>\n' };
   for (const [l, unit] of Object.entries(units)) {
     const big = unit.repeat(Math.floor((2 * 1024 * 1024 - 100) / unit.length)) + tail[l], t0 = Date.now(), h = hits('big.' + l, big);
     assert.ok(Date.now() - t0 < 20000, l);
     assert.deepEqual(h.slice(-1), [big.split('\n').length - 1 + ' md5 integrity'], l);
   }
-  const open = { py: 'x = """never closed\nhashlib.md5(b"x")\n', rb: 'x = <<~EOS\nDigest::MD5.hexdigest(x)\n', php: '<?php $x = <<<EOT\nmd5($x);\n' };
+  const open = { py: 'x = """never closed\nhashlib.md5(b"x")\n', rb: 'x = <<~EOS\nDigest::MD5.hexdigest(x)\n', php: '<?php $x = <<<EOT\nmd5($x);\n', erb: '<% x = <<~EOS\nDigest::MD5.hexdigest(x)\n%>\n' };
   for (const [l, t] of Object.entries(open)) none('open.' + l, t, 'a body that never closes runs to the end: ' + l);
 });
 
@@ -124,7 +126,9 @@ test('cryptography ciphers: algorithms.*, the AEAD classes with their key size, 
     'g = AESGCM.generate_key(bit_length=128)', 'h = ChaCha20Poly1305(k)', 'i = AESSIV.generate_key(bit_length=512)', 'j = AESSIV(k)', 'f1 = Fernet(Fernet.generate_key())', 'f2 = MultiFernet([f1])'].join('\n'),
   '6 aes-256 confidentiality, 7 3des confidentiality, 8 rc4 confidentiality, 9 chacha20-poly1305 confidentiality, 10 unknown confidentiality, 11 aes-256 confidentiality, 12 aes-128 confidentiality, 13 chacha20-poly1305 confidentiality, 14 aes-256 confidentiality, 15 aes-unknown confidentiality, 16 aes-128 confidentiality, 16 hmac-sha256 integrity, 17 aes-128 confidentiality, 17 hmac-sha256 integrity');
   py('from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nif len(key) != 16:\n    raise ValueError()\nbox = AESGCM(key)', '4 aes-128 confidentiality');
-  py('from cryptography.hazmat.primitives.ciphers.aead import AESCCM, AESOCB3\nbox = AESCCM(key)\nk = AESOCB3.generate_key(192)', '2 aes-unknown confidentiality, 3 aes-192 confidentiality');
+  // the file makes its keys at 192 only, so the cipher given a key from elsewhere in it is AES-192
+  py('from cryptography.hazmat.primitives.ciphers.aead import AESCCM, AESOCB3\nbox = AESCCM(key)\nk = AESOCB3.generate_key(192)', '2 aes-192 confidentiality, 3 aes-192 confidentiality');
+  py('from cryptography.hazmat.primitives.ciphers.aead import AESCCM, AESOCB3\nbox = AESCCM(key)\nk = AESOCB3.generate_key(192)\ndata_key = os.urandom(16)', '2 aes-unknown confidentiality, 3 aes-192 confidentiality');
   py('import secrets\nkey = secrets.token_bytes(24)\nbox = AESGCM(key)', '3 aes-192 confidentiality');
   py('from mylib import AESGCM, Fernet\nbox = AESGCM(key)\nf = Fernet(k)\nAES(key)\nmylib.algorithms_AES(k)', '');
 });
@@ -236,7 +240,7 @@ test('TLS settings in Python: protocol constants, cipher strings, curve and grou
   py(['import ssl', 'from OpenSSL import SSL', 'ctx = ssl.SSLContext(ssl.PROTOCOL_TLSv1_2)', 'ctx.minimum_version = ssl.TLSVersion.TLSv1_3', 'ctx.options |= ssl.OP_NO_TLSv1', 'ctx.set_ciphers("ECDHE+AESGCM:!aNULL")',
     'ctx.set_ecdh_curve("prime256v1")', 'c2 = SSL.Context(SSL.TLSv1_2_METHOD)', 'c2.set_groups(["X25519MLKEM768", "x25519", "secp384r1"])', 'c3 = ssl.create_default_context()',
     'pool = create_urllib3_context(ciphers="HIGH", ssl_minimum_version=ssl.TLSVersion.TLSv1_2)', 'plain = create_urllib3_context()', 'other.PROTOCOL_TLS', 'c2.set_groups("X25519MLKEM768")'].join('\n'),
-  '3 tls-classic confidentiality, 4 tls-classic confidentiality, 5 tls-classic confidentiality, 6 tls-classic confidentiality, 7 p-256 confidentiality, 7 tls-classic confidentiality, 8 tls-classic confidentiality, 9 p-384 confidentiality, 9 tls-classic confidentiality, 9 tls-pq-hybrid confidentiality, 9 x25519 confidentiality, 11 tls-classic confidentiality, 14 tls-pq-hybrid confidentiality');
+  '3 tls-classic confidentiality, 4 tls-classic confidentiality, 5 tls-classic confidentiality, 6 tls-classic confidentiality, 7 p-256 confidentiality, 7 tls-classic confidentiality, 8 tls-classic confidentiality, 9 tls-pq-hybrid confidentiality, 11 tls-classic confidentiality, 14 tls-pq-hybrid confidentiality');
   py('from google.cloud import kms\nalg = kms.CryptoKeyVersion.CryptoKeyVersionAlgorithm.EC_SIGN_P256_SHA256\nb = kms.CryptoKeyVersion.CryptoKeyVersionAlgorithm.GOOGLE_SYMMETRIC_ENCRYPTION\nc = kms.CryptoKeyVersion.CryptoKeyVersionAlgorithm.EXTERNAL_SYMMETRIC_ENCRYPTION',
     '2 p-256 identity, 3 aes-256 confidentiality');
 });
@@ -273,7 +277,7 @@ test('Ruby ciphers, keys, key exchange, certificates and KDFs', () => {
 test('Ruby TLS settings, passwords, RbNaCl and the single-purpose gems, JWT', () => {
   rb(['require "net/http"', 'http = Net::HTTP.new(host, 443)', 'http.use_ssl = true', 'http.ssl_version = :TLSv1_2', 'http.min_version = OpenSSL::SSL::TLS1_2_VERSION', 'ctx = OpenSSL::SSL::SSLContext.new',
     'ctx.ciphers = "ECDHE-ECDSA-AES256-GCM-SHA384"', 'ctx.ecdh_curves = "X25519MLKEM768:X25519:prime256v1"', 'ctx.options |= OpenSSL::SSL::OP_NO_TLSv1', 'ctx.groups = "X25519MLKEM768"'].join('\n'),
-  '4 tls-classic confidentiality, 5 tls-classic confidentiality, 7 tls-classic confidentiality, 8 p-256 confidentiality, 8 tls-classic confidentiality, 8 tls-pq-hybrid confidentiality, 8 x25519 confidentiality, 9 tls-classic confidentiality, 10 tls-pq-hybrid confidentiality');
+  '4 tls-classic confidentiality, 5 tls-classic confidentiality, 7 tls-classic confidentiality, 8 tls-pq-hybrid confidentiality, 9 tls-classic confidentiality, 10 tls-pq-hybrid confidentiality');
   rb('obj.ciphers = "x"\nconfig.min_version = 2\nself.groups = []', '');
   rb(['require "bcrypt"', 'class User < ApplicationRecord', '  has_secure_password', '  devise :database_authenticatable, :registerable', 'end', 'h = BCrypt::Password.create(pw)', 'a = Argon2::Password.create(pw)',
     's = SCrypt::Password.create(pw)', 'g = GPGME::Crypto.new', 'c = pw.crypt("$1$salt$")', 'c2 = pw.crypt "ab"', 'c3 = pw.crypt(salt)', 'devise :registerable'].join('\n'),
@@ -358,11 +362,11 @@ test('every language: libsodium, SSH algorithm lists and key files, key and cert
   py('opts.kex = ["diffie-hellman-group1-sha1"]\nciphers = ["aes128-ctr"]', '');
   rb('require "net/ssh"\nNet::SSH.start(host, user, keys: ["~/.ssh/id_ed25519"], kex: ["ecdh-sha2-nistp384"], encryption: "chacha20-poly1305@openssh.com", host_key: %w[ssh-rsa ecdsa-sha2-nistp521])',
     '2 chacha20-poly1305 confidentiality, 2 p-384 confidentiality, 2 ssh-ecdsa identity, 2 ssh-ed25519 identity, 2 ssh-rsa identity');
-  rb('KEY = "~/.ssh/id_rsa"\nNet::SSH.start(h, u, keys: [KEY])\nNet::SSH.start(h, u, keys: KEYS)', '2 ssh-rsa identity');
+  rb('KEY = "~/.ssh/id_rsa"\nNet::SSH.start(h, u, keys: [KEY])\nNet::SSH.start(h, u, keys: KEYS)', '1 ssh-rsa identity, 2 ssh-rsa identity');
   php('$c = ssh2_connect($host, 22, ["kex" => "diffie-hellman-group1-sha1", "hostkey" => "ssh-rsa", "client_to_server" => ["crypt" => "aes256-ctr", "mac" => "hmac-sha1"]]);\nssh2_auth_pubkey_file($c, "u", "keys/id_rsa.pub", "keys/id_rsa");',
     '2 aes-256 confidentiality, 2 dh confidentiality, 2 hmac-sha1 integrity, 2 ssh-rsa identity, 3 private-key-file confidentiality, 3 ssh-rsa identity');
   php('use phpseclib3\\Net\\SSH2;\n$ssh = new SSH2($host);\n$ssh->setPreferredAlgorithms(["kex" => ["curve25519-sha256"], "hostkey" => ["ssh-ed25519"]]);', '4 ssh-ed25519 identity, 4 x25519 confidentiality');
-  py('import asyncssh\nk = asyncssh.generate_private_key("ssh-ed25519")\nc = await asyncssh.connect(h, client_keys=[KEY])\nKEY = "deploy/id_ecdsa"', '2 ssh-ed25519 identity, 3 ssh-ecdsa identity');
+  py('import asyncssh\nk = asyncssh.generate_private_key("ssh-ed25519")\nc = await asyncssh.connect(h, client_keys=[KEY])\nKEY = "deploy/id_ecdsa"', '2 ssh-ed25519 identity, 3 private-key-file confidentiality, 3 ssh-ecdsa identity, 4 private-key-file confidentiality, 4 ssh-ecdsa identity');
   py('import paramiko\nc.connect(h, key_filename=path)\ndef f(key_path: str): pass\nc.connect(h, keys=k)', '2 unknown identity');
   py('c.connect(h, key_filename="deploy/id_rsa")\ndef f(key_path="x"): pass', '1 private-key-file confidentiality, 1 ssh-rsa identity');
 });
@@ -415,4 +419,313 @@ test('AES key sizes held in a constant, and PHP random bytes for a phpseclib key
   py(CR + 'KEY_LEN = 32\ndata_key = os.urandom(KEY_LEN)\niv = os.urandom(16)\nenc = Cipher(algorithms.AES(data_key), modes.CBC(iv))', '5 aes-256 confidentiality');
   py(CR + 'KEY_LEN = 64\ndata_key = os.urandom(KEY_LEN)\nenc = Cipher(algorithms.AES(data_key), modes.CBC(iv))', '4 aes-unknown confidentiality');
   php('use phpseclib3\Crypt\AES;\n$a = new AES("cbc");\n$a->setKey(openssl_random_pseudo_bytes(16));', '3 aes-128 confidentiality');
+});
+
+// ── round 3: what an expression stands for ──────────────────────────────────────────────────────────────────────────
+const L = (...lines) => lines.join('\n');
+
+test('constants in Python: a dict read by key or .get, a class attribute, an Enum member, a tuple by index, one level of assignment', () => {
+  py(L('import jwt', 'TOKEN_ALGORITHMS: dict[str, str] = {', '    "access": "RS256",', '    "service": "HS256",', '}',
+    'a = jwt.encode(c, k, algorithm=TOKEN_ALGORITHMS["access"])', 'b = jwt.decode(t, k, algorithms=[TOKEN_ALGORITHMS["service"]])', 'c = jwt.decode(t, k, [TOKEN_ALGORITHMS.get("access")])'),
+  '2 jwt-hs identity, 2 jwt-rs identity, 6 jwt-rs identity, 7 jwt-hs identity, 8 jwt-rs identity');
+  py(L('import jwt', 'ALGS = {"a": "RS256", "b": "ES256"}', 'x = jwt.encode(c, k, algorithm=ALGS[kind])', 'y = jwt.encode(c, k, algorithm=ALGS.get("zz", "PS256"))'),
+    '2 jwt-es identity, 2 jwt-rs identity, 3 jwt-es identity, 3 jwt-rs identity, 4 jwt-es identity, 4 jwt-ps identity, 4 jwt-rs identity');
+  py(L('import jwt', 'ACCESS = "access"', 'ALGS = {"access": "RS384", "other": "ES384"}', 'x = jwt.encode(c, k, algorithm=ALGS[ACCESS])'), '3 jwt-es identity, 3 jwt-rs identity, 4 jwt-rs identity');
+  py(L('import jwt', 'ALLOWED = ("RS256", "ES256", "PS256")', 'a = jwt.decode(t, k, algorithms=list(ALLOWED))', 'b = jwt.encode(c, k, algorithm=ALLOWED[1])', 'c = jwt.encode(c, k, algorithm=ALLOWED[-1])', 'd = jwt.encode(c, k, algorithm=ALLOWED[7])'),
+    '3 jwt-es identity, 3 jwt-ps identity, 3 jwt-rs identity, 4 jwt-es identity, 5 jwt-ps identity, 6 jwt-es identity, 6 jwt-ps identity, 6 jwt-rs identity');
+  py(L('import jwt', 'from enum import Enum, auto', 'class Alg(str, Enum):', '    RS256 = "RS256"', '    ES512 = auto()', 'a = jwt.encode(p, k, algorithm=Alg.RS256.value)', 'b = jwt.decode(t, k, algorithms=[Alg.ES512.name])'),
+    '6 jwt-rs identity, 7 jwt-es identity');
+  py(L('import jwt', 'class Settings:', '    JWT_ALG = "ES384"', 'settings = Settings()', 's = jwt.encode(p, k, algorithm=settings.JWT_ALG)'), '3 jwt-es identity, 5 jwt-es identity');
+  py(L('import jwt', 'class Signer:', '    def __init__(self, key, algorithm="PS256"):', '        self.alg = algorithm', '    def sign(self, p):', '        return jwt.encode(p, self.key, algorithm=self.alg)'),
+    '3 jwt-ps identity, 4 jwt-ps identity, 6 jwt-ps identity');
+  py(L('import jwt', 'DEFAULT_ALG = "RS512"', 'ALG = DEFAULT_ALG', 'x = jwt.encode(p, k, algorithm=ALG)', 'alg = alg', 'y = jwt.encode(p, k, algorithm=alg)'), '2 jwt-rs identity, 3 jwt-rs identity, 4 jwt-rs identity');
+});
+
+test('constants in Python: defaults, dataclass and pydantic fields, settings read with a fallback, either side of or and if-else', () => {
+  py(L('import jwt', 'def sign(data, key, alg="ES256"):', '    return jwt.encode(data, key, algorithm=alg)'), '2 jwt-es identity, 3 jwt-es identity');
+  py(L('import jwt', 'from dataclasses import dataclass, field', 'from pydantic import Field', '@dataclass', 'class Cfg:', '    algorithm: str = field(default="EdDSA")',
+    '    other: str = Field("ES512", env="X")', 'a = jwt.encode(p, k, algorithm=cfg.algorithm)', 'b = jwt.encode(p, k, algorithm=cfg.other)'),
+  '6 jwt-eddsa identity, 8 jwt-eddsa identity, 8 jwt-es identity, 9 jwt-es identity');
+  py(L('import os, jwt', 'from django.conf import settings', 'ALG = os.environ.get("JWT_ALG", "RS256")', 'a = jwt.encode(p, k, algorithm=ALG)', 'b = jwt.encode(p, k, algorithm=os.getenv("X", default="PS384"))',
+    'c = jwt.encode(p, k, algorithm=getattr(settings, "JWT_ALGORITHM", "ES256"))', 'd = jwt.encode(p, k, algorithm=getattr(settings, name, "HS384"))', 'e = jwt.encode(p, k, algorithm=CONFIG.setdefault("alg", "ES384"))'),
+  '3 jwt-rs identity, 4 jwt-rs identity, 5 jwt-ps identity, 6 jwt-es identity, 7 jwt-hs identity, 8 jwt-es identity');
+  py(L('import jwt', 'class S:', '    JWT_ALGORITHM = "RS384"', 'x = jwt.encode(p, k, algorithm=getattr(S, "JWT_ALGORITHM"))'), '3 jwt-rs identity, 4 jwt-rs identity');
+  py(L('import jwt', 'a = jwt.encode(p, k, algorithm="RS256" if prod else "HS256")', 'b = jwt.encode(p, k, algorithm=alg or "ES256")'), '2 jwt-hs identity, 2 jwt-rs identity, 3 jwt-es identity');
+  py(L('import jwt', 'BASE = ["RS256"]', 'x = jwt.decode(t, k, algorithms=BASE + ["ES256"])'), '3 jwt-es identity, 3 jwt-rs identity');
+  py(L('import jwt', 'x = jwt.encode(p, k, algorithm=dict(a="PS512")["a"])', 'y = jwt.encode(p, k, algorithm=MappingProxyType({"b": "ES512"})["b"])', 'z = jwt.decode(t, k, algorithms=frozenset({"RS512"}))'),
+    '2 jwt-ps identity, 3 jwt-es identity, 4 jwt-rs identity');
+});
+
+test('constants in Python: f-strings and joined strings with constant parts, a helper\'s parameter, a nested dict, a Python annotation', () => {
+  py(L('import hashlib', 'BITS = 256', 'a = hashlib.new(f"sha{BITS}")', 'b = hashlib.new(f"sha{BITS:d}")', 'c = hashlib.new("sha{BITS}")', 'd = hashlib.new("sha" + str(BITS))', 'e = hashlib.new(f"sha{UNSET}")'),
+    '3 sha-256 integrity, 4 sha-256 integrity, 5 unknown integrity, 6 sha-256 integrity, 7 unknown integrity');
+  py(L('import jwt', 'def _sign(payload, key, alg):', '    return jwt.encode(payload, key, algorithm=alg)', 'def issue(c):', '    return _sign(c, KEY, "RS256")', 'def other(c):', '    return _sign(c, KEY, alg="PS512")'),
+    '3 jwt-ps identity, 3 jwt-rs identity, 7 jwt-ps identity');
+  py(L('import jwt', 'class T:', '    def _sign(self, alg, payload):', '        return jwt.encode(payload, K, algorithm=alg)', '    def go(self):', '        return self._sign("ES384", {})', 'def _sign(alg):', '    pass'),
+    '4 jwt-es identity');
+  py(L('import hashlib', 'CONFIG = {"kdf": {"hash": "sha256", "n": 1}, "legacy": {"hash": "sha1"}}', 'k = hashlib.pbkdf2_hmac(CONFIG["kdf"]["hash"], pw, salt, 600000)', 'j = hashlib.pbkdf2_hmac(CONFIG["legacy"]["hash"], pw, salt, 1)'),
+    '3 pbkdf2-sha256 confidentiality, 4 pbkdf2-sha1 confidentiality');
+  py(L('import jwt', 'ALGORITHM: str = "ES256"', 'OTHER_ALG: str', 'x = jwt.encode(p, k, algorithm=ALGORITHM)'), '2 jwt-es identity, 4 jwt-es identity');
+  none('app/m.py', L('import jwt', 'def f(alg):', '    return jwt.encode(p, k, algorithm=alg)', 'f(x)', 'g = "def f(alg="'), 'a parameter its callers do not set names nothing');
+});
+
+test('HMAC through a value: a hash the file hands on uncalled is the HMAC an attribute, subscript or parameter gives', () => {
+  py(L('import hmac', 'from hashlib import sha256, sha512', 'P = {"a": Provider("X", sha256), "b": Provider("Y", sha512)}', 'def f(p, body):', '    return hmac.new(secret, body, p.digestmod).hexdigest()'),
+    '5 hmac-sha256 integrity, 5 hmac-sha512 integrity');
+  py(L('import hmac, hashlib', 'DIGESTS = {"sha1": hashlib.sha1, "sha256": hashlib.sha256}', 'a = hmac.new(k, m, digestmod=DIGESTS[algo])', 'b = hmac.new(k, m, DIGESTS["sha1"])'),
+    '3 hmac-sha1 integrity, 3 hmac-sha256 integrity, 4 hmac-sha1 integrity');
+  py(L('import hmac', 'import hashlib as hl', 'SPEC = Spec(hash=hl.sha384)', 'def sig(spec, m):', '    return hmac.new(k, m, spec.hash)'), '5 hmac-sha384 integrity');
+  py(L('import hmac', 'from hashlib import sha256, md5 as legacy', 'h = sha256(b"x")', 'def sig(p, m):', '    return hmac.new(k, m, p.digest)'), '3 sha-256 integrity, 5 unknown integrity');
+  py(L('import hmac', 'from hashlib import (', '    sha1,', ')', 'def sig(p, m):', '    return hmac.new(k, m, p.digest)', 'x = sha1'), '6 hmac-sha1 integrity');
+  py(L('import hmac', 'import hashlib', 'class V:', '    DIGEST = hashlib.sha512', '    def s(self, m):', '        return hmac.digest(self.key, m, self.DIGEST)'), '6 hmac-sha512 integrity');
+  py(L('import hmac', 'def sig(p, m):', '    return hmac.new(k, m, p.digestmod)'), '3 unknown integrity');
+  py(L('import hashlib', 'class Hasher:', '    hash_name = "sha1"', '    def derive(self, pw, salt):', '        return hashlib.pbkdf2_hmac(self.hash_name, pw, salt, 1)'), '5 pbkdf2-sha1 confidentiality');
+  py(L('import hashlib', 'H = {"a": "sha256", "b": "md5"}', 'x = hashlib.new(H[name])', 'y = hashlib.new(H.get("b"))', 'z = hashlib.new(name)'), '3 md5 integrity, 3 sha-256 integrity, 4 md5 integrity, 5 unknown integrity');
+  py(L('import hashlib', 'H = {"a": "crc32", "b": "whirlpool"}', 'x = hashlib.new(H["a"])', 'y = hashlib.new(H["b"])'), '4 unknown integrity');
+});
+
+test('framework settings and defaults: Django signing and signed cookies, itsdangerous, Rails encrypted attributes, Laravel config/jwt.php', () => {
+  py(L('from django.http import HttpResponse', 'def v(request):', '    r = HttpResponse()', '    r.set_signed_cookie("p", "1", salt="x")', '    request.get_signed_cookie("p", salt="x")'),
+    '4 hmac-sha256 integrity, 5 hmac-sha256 integrity');
+  none('app/m.py', 'r.set_signed_cookie("p", "1")', 'a signed cookie in a file that is not Django');
+  py(L('SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"', 'OTHER_ENGINE = "x.signed_cookies"'), '1 hmac-sha256 integrity');
+  py('SESSION_ENGINE = "django.contrib.sessions.backends.db"', '');
+  py(L('import hashlib', 'from itsdangerous import Signer', 'from itsdangerous.signer import HMACAlgorithm', 'a = Signer(k, algorithm=HMACAlgorithm(hashlib.sha512))', 'b = HMACAlgorithm(digest_method=hashlib.sha256)', 'c = Signer(k)', 'd = mylib.HMACAlgorithm(hashlib.md5)'),
+    '4 hmac-sha512 integrity, 5 hmac-sha256 integrity, 6 hmac-sha1 integrity');
+  py(L('import hashlib', 'from itsdangerous import URLSafeTimedSerializer', 'D = {"v2": hashlib.sha384}', 's = URLSafeTimedSerializer(k, signer_kwargs={"digest_method": D["v2"]})'), '4 hmac-sha384 integrity');
+  rb(L('class User < ApplicationRecord', '  encrypts :ssn, deterministic: true', '  attr_encrypted :email, key: K, algorithm: "aes-128-cbc"', '  has_encrypted :phone', '  # encrypts :note', 'end', 'x.encrypts :y'),
+    '2 aes-256 confidentiality, 3 aes-128 confidentiality, 4 aes-256 confidentiality');
+  eq('config/jwt.php', L('<?php', 'return [', "    'secret' => env('JWT_SECRET'),", "    'algo' => env('JWT_ALGO', 'RS256'),", '];'), '3 jwt-rs identity');
+  eq('src/Foo.php', L('<?php', "return ['algo' => env('X', 'RS256')];"), '', 'the same key in a file that has nothing of tokens');
+});
+
+test('where a JWT setting counts: a file that binds a JWT library, a key that names a token, a settings file that speaks of tokens; never a ban list', () => {
+  py(L('import os, jwt as pyjwt', 'ALGORITHM = "ES256"'), '2 jwt-es identity');
+  py(L('from jose import jwt', 'ALGORITHM = "ES256"'), '2 jwt-es identity');
+  py('TOKEN_ALGORITHMS = ["RS256"]', '1 jwt-rs identity');
+  eq('app/settings.py', L('ALGORITHM = "HS256"', 'ACCESS_TOKEN_EXPIRE_MINUTES = 30'), '1 jwt-hs identity');
+  eq('app/settings.py', 'ALGORITHM = "HS256"', '', 'a settings file that says nothing of tokens');
+  eq('config/jwt.py', 'ALGORITHM = "HS256"', '1 jwt-hs identity');
+  eq('app/labels.py', L('ALGORITHM = "HS256"', 'describe_token = 1'), '', 'a file that only says token, outside settings');
+  py(L('import jwt', 'BANNED_ALGORITHMS = ["none", "HS256"]', 'FORBIDDEN_ALGS = ("RS256",)', 'insecure_algorithm = "HS256"', 'ALLOWED_ALGORITHMS = ["ES256"]'), '5 jwt-es identity');
+  rb(L('require "jwt"', 'DENIED_ALGS = %w[HS256]', 'ALGORITHM = "PS256"'), '3 jwt-ps identity');
+  php(L('use Firebase\\JWT\\JWT;', "$weakAlgos = ['HS256'];", "$signingAlgorithm = 'ES384';"), '4 jwt-es identity');
+});
+
+test('constants in Ruby: frozen constants and hashes read by key or fetch, symbols, interpolation, ENV fallbacks, a method\'s parameter', () => {
+  rb(L('class Box', '  CIPHER = "aes-256-gcm".freeze', '  DIGEST = "SHA256"', '  def initialize(key)', '    @enc = ActiveSupport::MessageEncryptor.new(key, cipher: CIPHER)', '    @ver = ActiveSupport::MessageVerifier.new(key, digest: DIGEST)', '  end', 'end'),
+    '5 aes-256 confidentiality, 6 hmac-sha256 integrity');
+  rb(L('require "jwt"', 'ALGORITHMS = { access: "RS256", "refresh" => "HS256", :legacy => "PS384" }.freeze', 'a = JWT.encode(p, k, ALGORITHMS[:access])', 'b = JWT.encode(p, k, ALGORITHMS.fetch("refresh"))', 'c = JWT.encode(p, k, ALGORITHMS[:legacy])'),
+    '2 jwt-hs identity, 2 jwt-ps identity, 2 jwt-rs identity, 3 jwt-rs identity, 4 jwt-hs identity, 5 jwt-ps identity');
+  rb(L('KEY_BITS = 256', 'HMAC_DIGEST = OpenSSL::Digest.new("SHA1")', 'c = OpenSSL::Cipher.new("aes-#{KEY_BITS}-cbc")', "d = OpenSSL::Cipher.new('aes-#{KEY_BITS}-cbc')", 'm = OpenSSL::HMAC.hexdigest(HMAC_DIGEST, key, data)'),
+    '2 sha1 integrity, 3 aes-256 confidentiality, 4 aes-unknown confidentiality, 5 hmac-sha1 integrity');
+  rb(L('ITER = 210_000', 'DIGEST = OpenSSL::Digest::SHA256.new', 'key = OpenSSL::PKCS5.pbkdf2_hmac(pw, salt, ITER, 32, DIGEST)'), '2 sha-256 integrity, 3 pbkdf2-sha256 confidentiality');
+  rb(L('require "jwt"', 'ALG = ENV.fetch("JWT_ALG", "ES256")', 'OTHER = ENV["X"] || "PS256"', 'x = JWT.encode(p, k, ALG)', 'y = JWT.encode(p, k, prod ? "RS512" : OTHER)'),
+    '2 jwt-es identity, 4 jwt-es identity, 5 jwt-ps identity, 5 jwt-rs identity');
+  rb(L('require "jwt"', 'def sign_token(payload, alg)', '  JWT.encode(payload, KEY, alg)', 'end', 'token = sign_token({ sub: 1 }, "ES384")'), '3 jwt-es identity');
+  rb(L('CURVE = "secp384r1"', 'k = OpenSSL::PKey::EC.generate(CURVE)'), '2 p-384 identity');
+  rb(L('class S', '  def initialize(alg: :RS256)', '    @alg = alg', '  end', '  def t(p) = JWT.encode(p, K, @alg)', 'end'), '2 jwt-rs identity, 3 jwt-rs identity, 5 jwt-rs identity');
+});
+
+test('Ruby regex literals are words, not code', () => {
+  rb(L('return unless node.to_s =~ /Digest::MD5|OpenSSL::Cipher.new\\("des"\\)/', 'ok = line.match(%r{Digest::SHA1})', 'when /OpenSSL::HMAC\\.hexdigest\\("md5"/ then 1', 'bad = %r[Digest::MD5]', 'x = a / Digest::SHA256.hexdigest(b) / c'),
+    '5 sha-256 integrity');
+});
+
+test('constants in PHP: class constants through self:: and static::, define(), arrays by key, typed and promoted properties, interpolation, joins, enum ->value', () => {
+  php(L('use Firebase\\JWT\\JWT;', 'use Firebase\\JWT\\Key;', 'final class V {', '    private const SIG_ALGO = OPENSSL_ALGO_SHA1;', "    private const JWT_ALGS = ['license' => 'ES256'];", "    private string $hashAlgo = 'sha256';",
+    '    public function c($d, $s, $p) { return openssl_verify($d, $s, $p, self::SIG_ALGO); }', "    public function t($j, $p) { return JWT::decode($j, new Key($p, self::JWT_ALGS['license'])); }",
+    '    public function h($f) { return hash($this->hashAlgo, $f); }', '}'),
+  '6 jwt-es identity, 8 rsa-pkcs1 identity, 8 sha1 integrity, 9 jwt-es identity, 10 sha-256 integrity');
+  php(L("define('APP_CIPHER', 'aes-256-gcm');", 'class Crypto {', "    const MAC = 'sha256';", '    public static function seal($p, $k) {', '        $c = openssl_encrypt($p, APP_CIPHER, $k, 0, $iv);', '        return hash_hmac(static::MAC, $c, $k);', '    }', '}'),
+    '6 aes-256 confidentiality, 7 hmac-sha256 integrity');
+  php(L('class X { private int $bits = 128;', '  function a($d, $k) { return openssl_encrypt($d, "aes-{$this->bits}-cbc", $k); }', '  function b($d, $k) { $n = 192; return openssl_encrypt($d, "aes-$n-ctr", $k); }',
+    "  function c($d, $k) { return openssl_encrypt($d, 'aes-' . self::BITS . '-gcm', $k); }", "  const BITS = 256; function e($d, $k) { return openssl_encrypt($d, 'aes-$n-ctr', $k); } }"),
+  '3 aes-128 confidentiality, 4 aes-192 confidentiality, 5 aes-256 confidentiality, 6 aes-unknown confidentiality');
+  php(L('use Firebase\\JWT\\JWT;', 'class T {', "    public function __construct(private string $secret, private string $algo = 'HS512') {}", '    public function i(array $c): string { return JWT::encode($c, $this->secret, $this->algo); }', '}'),
+    '4 jwt-hs identity, 5 jwt-hs identity');
+  php(L("const ALGOS = ['v1' => 'sha512', 'v0' => 'md5'];", 'function s($v, $b, $k) { return hash_hmac(ALGOS[$v], $b, $k); }'), '3 hmac-md5 integrity, 3 hmac-sha512 integrity');
+  php(L('function sign_payload($payload, $algo) { return hash_hmac($algo, $payload, SECRET); }', "$s = sign_payload($body, 'sha1');"), '2 hmac-sha1 integrity');
+  php(L("$algo = getenv('HASH_ALGO') ?: 'sha384';", '$h = hash($algo, $x);', "$a2 = $cfg['algo'] ?? 'sha1';", '$i = hash($a2, $x);'), '3 sha-384 integrity, 5 sha1 integrity');
+  php(L('enum Alg: string { case RS256 = \'RS256\'; }', 'use Firebase\\JWT\\JWT;', '$t = JWT::encode($p, $k, Alg::RS256->value);'), '4 jwt-rs identity');
+  php(L("$algo = 'argon2id';", '$h = password_hash($pw, $algo);', "$salt = '$6$rounds=5000$abc$';", '$c = crypt($pw, $salt);'), '3 argon2 confidentiality, 5 sha-512 confidentiality');
+});
+
+test('a key exchange list that offers an ML-KEM hybrid is one post-quantum hybrid entry; a classic one names what it holds', () => {
+  py(L('import paramiko', 'opts.kex = ["mlkem768x25519-sha256", "curve25519-sha256", "ecdh-sha2-nistp256"]', 'opts.ciphers = ["aes256-gcm@openssh.com"]'), '2 tls-pq-hybrid confidentiality, 3 aes-256 confidentiality');
+  rb(L('require "net/ssh"', 'Net::SSH.start(h, u, kex: %w[mlkem768x25519-sha256 diffie-hellman-group14-sha256])'), '2 tls-pq-hybrid confidentiality');
+  py(L('import ssl', 'ctx.set_ecdh_curve("prime256v1")', 'ctx2.set_groups(["X25519MLKEM768", "secp256r1"])', 'ctx3.set_groups([])'), '2 p-256 confidentiality, 2 tls-classic confidentiality, 3 tls-pq-hybrid confidentiality');
+});
+
+test('key and certificate files: named by a setting or a constant, joined onto a directory, kept under keys/; never a label, an absolute path or a bare extension', () => {
+  py(L('KEY_PATH = "config/keys/service.pem"', 'CERT_FILE = BASE_DIR / "certs/server.crt"', 'DATABASES = {"default": {"OPTIONS": {"sslrootcert": "certs/ca.pem", "sslkey": "certs/client.key"}}}', 'certfile = "certs/server.crt"', 'keyfile = "/etc/ssl/private/server.key"'),
+    '1 private-key-file confidentiality, 2 x509-classic identity, 3 private-key-file confidentiality, 3 x509-classic identity, 4 x509-classic identity');
+  py(L('LABEL = {"key_file": "server.key", "cert_help": "Upload certs/server.crt"}', 'CERT_PLACEHOLDER = "certs/server.crt"', 'KEY_SUFFIX = ".key"', 'OTHER = "server.key"', 'x = KEY_TYPES + "server.key"'), '');
+  py(L('JWT_PRIVATE_KEY = open("keys/es256.pem").read()', 'SIGNING = open("signing/es.pem").read()', 'PUB = open("keys/public.pem").read()', 'C = open("certs/server.pem").read()', 'D = open("/app/keys/server.key")', 'E = open("C:\\\\keys\\\\server.key")'),
+    '1 private-key-file confidentiality, 2 private-key-file confidentiality');
+  php(L('$k = openssl_pkey_get_private(file_get_contents(__DIR__ . "/keys/private.key"));', '$j = openssl_pkey_get_private("/keys/private.key");'), '2 private-key-file confidentiality, 2 unknown identity, 3 unknown identity');
+  rb(L('ssl_bind "0.0.0.0", "9292", {', '  key: "config/ssl/server.key",', '  cert: "config/ssl/server.crt",', '}'), '2 private-key-file confidentiality, 3 x509-classic identity');
+  rb('set :ssh_options, { keys: %w(config/deploy_id_rsa), forward_agent: false }', '1 private-key-file confidentiality, 1 ssh-rsa identity');
+  py(L('import paramiko', 'c.connect(h, key_filename="keys/deploy_ed25519")', 'c.connect(h, key_filename="~/.ssh/deploy_ecdsa")', 'c.connect(h, key_filename="keys/deploy.pub")'),
+    '2 private-key-file confidentiality, 2 ssh-ed25519 identity, 3 ssh-ecdsa identity, 4 unknown identity');
+});
+
+test('Vault transit keys, a server\'s TLS settings beside its certificate, post-quantum names in any import', () => {
+  py(L('import hvac', 'client.secrets.transit.create_key(name="o", key_type="ecdsa-p256")', 'client.secrets.transit.create_key(name="p", key_type="aes256-gcm96")', 'client.secrets.transit.create_key(name="q", key_type="managed_key")'),
+    '2 p-256 identity, 3 aes-256 confidentiality');
+  py('x = make(key_type="ecdsa-p256")', '');
+  eq('svc/gunicorn.conf.py', L('certfile = "certs/server.crt"', 'ciphers = "ECDHE-RSA-AES256-GCM-SHA384"', 'ssl_version = 5'), '1 x509-classic identity, 2 tls-classic confidentiality, 3 tls-classic confidentiality');
+  py(L('import uvicorn', 'uvicorn.run(app, ssl_certfile=CERT, ssl_ciphers="TLSv1.2")'), '2 tls-classic confidentiality');
+  py('ciphers = "ECDHE"', '');
+  py(L('from quantcrypt.kem import MLKEM_768', 'from quantcrypt.dss import SMALL_SPHINCS', 'from kyber_py.ml_kem import ML_KEM_768', 'from dilithium_py.ml_dsa import ML_DSA_65', 'import app.crypto.mldsa_wrapper', 'from app import models'),
+    '1 ml-kem confidentiality, 2 slh-dsa identity, 3 ml-kem confidentiality, 4 ml-dsa identity, 5 ml-dsa identity');
+});
+
+test('AES key sizes held in constants: random bytes of a constant, a class attribute, bits divided by eight', () => {
+  const AE = 'from cryptography.hazmat.primitives.ciphers.aead import AESGCM\n';
+  py(AE + 'import os\nKEY_BYTES = 32\nbox = AESGCM(os.urandom(KEY_BYTES))', '4 aes-256 confidentiality');
+  py('from Crypto.Cipher import AES\nclass L:\n    KEY_LEN = 16\n    def e(self, d):\n        key = get_random_bytes(self.KEY_LEN)\n        return AES.new(key, AES.MODE_CBC)', '6 aes-128 confidentiality');
+  py('from Crypto.Cipher import AES\nBITS = 192\nKEY = get_random_bytes(BITS // 8)\nc = AES.new(KEY, AES.MODE_GCM)', '4 aes-192 confidentiality');
+  py('from Crypto.Cipher import AES\nN = 20\nKEY = get_random_bytes(N)\nc = AES.new(KEY, AES.MODE_GCM)', '4 aes-unknown confidentiality');
+});
+
+test('a Jupyter notebook: its code cells are read as Python, its markdown and outputs are not', () => {
+  const nb = (cells) => JSON.stringify({ cells: cells.map(([type, src]) => ({ cell_type: type, metadata: {}, source: src, ...(type === 'code' ? { outputs: [], execution_count: 1 } : {}) })), metadata: {}, nbformat: 4, nbformat_minor: 5 }, null, 1);
+  const a = nb([['markdown', ['Compare `hmac.new(k, m, hashlib.md5)` and `jwt.encode(p, k, algorithm="RS256")`\n']],
+    ['code', ['import hmac, hashlib, jwt\n', 'DIGESTS = {"legacy": hashlib.sha1, "v2": hashlib.sha256}\n']],
+    ['code', ['sig = hmac.new(key, msg, DIGESTS["legacy"]).hexdigest()\n', 'ALG = "ES256"\n', 'tok = jwt.encode({"sub": 1}, priv, algorithm=ALG)\n']]]);
+  assert.deepEqual(hits('notebooks/demo.ipynb', a), ['24 hmac-sha1 integrity', '25 jwt-es identity', '26 jwt-es identity']);
+  assert.equal(MOD.applies('hash', 'notebooks/demo.ipynb.py'), true);
+  assert.deepEqual(hits('notebooks/words.ipynb', nb([['markdown', ['hmac.new(k, m, hashlib.md5)\n']], ['code', ['print("hashlib.md5 is weak")\n']]])), []);
+});
+
+test('hostile constants: names set from each other, long chains, a key that picks nothing, empty and odd expressions', () => {
+  py(L('import jwt', 'a = b', 'b = a', 'x = jwt.encode(p, k, algorithm=a)'), '');
+  const chain = Array.from({ length: 3000 }, (_, i) => `A${i} = A${i + 1}`).join('\n');
+  assert.ok(Array.isArray(scanWith([MOD], 'app/m.py', 'import jwt\n' + chain + '\nA3000 = "RS256"\nx = jwt.encode(p, k, algorithm=A0)')));
+  py(L('import jwt', 'x = jwt.encode(p, k, algorithm=())', 'y = jwt.encode(p, k, algorithm=[])', 'z = jwt.encode(p, k, algorithm={}["a"])', 'w = jwt.encode(p, k, algorithm=f()())', 'v = jwt.encode(p, k, algorithm=%w[])'), '');
+  for (const p of ['a.py', 'a.rb', 'a.php']) assert.ok(Array.isArray(scanWith([MOD], p, 'ALG = ALG[ALG[ALG]]\nx = (((((\n' + 'f(g(h('.repeat(500) + '\nJWT.encode(p, k, ALG)\njwt.encode(p, k, algorithm=ALG)')));
+});
+
+test('the edges of reading a value: a wrapper around one dict, a PHP array(), an alias handed to an HMAC, a certificate kept under keys/', () => {
+  py(L('import jwt', 'x = jwt.encode(p, k, algorithm=MappingProxyType({"b": "ES512", "c": "RS256"})["b"])'), '2 jwt-es identity');
+  php(L("const ALGOS = array('v1' => 'sha512', 'v0' => 'md5');", 'function s($b, $k) { return hash_hmac(ALGOS[\'v1\'], $b, $k); }'), '3 hmac-sha512 integrity');
+  py(L('import hmac', 'from hashlib import sha1 as H, sha256', 'x = sha256', 'y = hmac.new(k, m, H)'), '4 hmac-sha1 integrity');
+  py(L('R = open("keys/root.crt").read()', 'S = open("private/site.crt").read()'), '1 x509-classic identity, 2 x509-classic identity');
+});
+
+test('SimpleJWT\'s default, Google Tink key templates, Azure Key Vault algorithms, WordPress wp_hash', () => {
+  py(L('SIMPLE_JWT = {"ACCESS_TOKEN_LIFETIME": 5}', 'OTHER = {"ALGORITHM": "x"}'), '1 jwt-hs identity');
+  py('SIMPLE_JWT = {"ALGORITHM": "RS256"}', '1 jwt-rs identity');
+  py(L('from tink import aead, mac, signature, hybrid', 'a = aead.aead_key_templates.AES256_GCM', 'b = aead.aead_key_templates.AES128_CTR_HMAC_SHA256', 'c = mac.mac_key_templates.HMAC_SHA256_256BITTAG',
+    'd = signature.signature_key_templates.ECDSA_P256', 'e = hybrid.hybrid_key_templates.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_AES_256_GCM', 'f = aead.aead_key_templates.XCHACHA20_POLY1305', 'g = signature.signature_key_templates.RSA_SSA_PSS_3072_SHA256_F4', 'h = aead.aead_key_templates.KMS_ENVELOPE'),
+  '2 aes-256 confidentiality, 3 aes-128 confidentiality, 4 hmac-sha256 integrity, 5 p-256 identity, 6 x25519 confidentiality, 7 chacha20-poly1305 confidentiality, 8 rsa-pss identity');
+  py(L('from azure.keyvault.keys import KeyClient, KeyCurveName', 'from azure.keyvault.keys.crypto import SignatureAlgorithm, EncryptionAlgorithm', 'k = client.create_rsa_key("k", size=2048)', 'e = client.create_ec_key("e", curve=KeyCurveName.p_384)',
+    's = crypto.sign(SignatureAlgorithm.rs256, d)', 't = crypto.sign(SignatureAlgorithm.es256, d)', 'w = crypto.encrypt(EncryptionAlgorithm.rsa_oaep_256, p)', 'x = crypto.encrypt(EncryptionAlgorithm.a256_gcm, p)', 'y = SignatureAlgorithm.unknown', 'z = client.create_ec_key("z")'),
+  '3 rsa identity, 4 p-384 identity, 5 rsa-pkcs1 identity, 6 p-256 identity, 7 rsa-oaep confidentiality, 8 aes-256 confidentiality, 10 ecdsa identity');
+  py('s = crypto.sign(SignatureAlgorithm.rs256, d)\nk = client.create_rsa_key("k")', '');
+  php(L('$a = wp_hash($data);', "$b = wp_hash($data, 'nonce', 'sha256');", '$c = $obj->wp_hash($data);'), '2 hmac-md5 integrity, 3 hmac-sha256 integrity');
+});
+
+test('a key under keys/ is a private key whatever holds it; a post-quantum word in a label module is not an import of one', () => {
+  py(L('K = open("keys/es256.pem").read()', 'S = open("config/secrets/jwt.der", "rb").read()', 'T = open("templates/es256.pem").read()'), '1 private-key-file confidentiality, 2 private-key-file confidentiality');
+  py(L('from app.ui.labels import MLKEM_LABEL', 'from app.copy import kyber_help_text', 'from app.crypto.mlkem import encapsulate'), '3 ml-kem confidentiality');
+});
+
+test('a hashlib alias handed on uncalled, where nothing sets the attribute that carries it', () => {
+  py(L('import hmac', 'import hashlib as hl', 'SPECS = [Spec("x", hl.sha384)]', 'def sig(spec, m):', '    return hmac.new(k, m, spec.hash)'), '5 hmac-sha384 integrity');
+});
+
+// ── round 3, practice corpus: key sizes through constants, key files by their whole path, ERB views ──────────────────
+const PAD = (n) => Array.from({ length: n }, (_, k) => `log.debug("step ${k} of the request handler, nothing to see here")`).join('\n');
+
+test('AES key sizes held in constants for every key maker; a file that makes its keys at one size gives it to its AES uses', () => {
+  const AE = 'from cryptography.hazmat.primitives.ciphers.aead import AESGCM, AESCCM, AESSIV\nimport os, secrets\n';
+  // generate_key with its bit length in a module constant, by name or by position; the cipher far away, given a parameter
+  py(AE + L('TOKEN_BITS = 256', 'def new_device_key():', '    return AESGCM.generate_key(bit_length=TOKEN_BITS)', PAD(8), 'def seal(key, data):', '    return AESGCM(key).encrypt(os.urandom(12), data, None)'),
+    '5 aes-256 confidentiality, 15 aes-256 confidentiality');
+  py(AE + L('class Box:', '    BITS = 128', '    def make(self):', '        return AESCCM.generate_key(self.BITS)', PAD(8), 'def open_box(k, blob):', '    return AESCCM(k, tag_length=8).decrypt(blob[:13], blob[13:], None)'),
+    '6 aes-128 confidentiality, 16 aes-128 confidentiality');
+  // AES-SIV keys are two keys: 512 bits make AES-256
+  py(AE + L('SIV_BITS = 512', 'k = AESSIV.generate_key(bit_length=SIV_BITS)', PAD(8), 'def wrap(key, d):', '    return AESSIV(key).encrypt(d, None)'), '4 aes-256 confidentiality, 14 aes-256 confidentiality');
+  // random bytes of a constant's length, held by a name or made by a function that says key, or given to a cipher
+  py(AE + L('DATA_KEY_BYTES = 32', 'def new_data_key() -> bytes:', '    return secrets.token_bytes(DATA_KEY_BYTES)', PAD(8), 'def enc(dek, pt):', '    nonce = secrets.token_bytes(12)', '    return nonce + AESGCM(dek).encrypt(nonce, pt, None)'),
+    '16 aes-256 confidentiality');
+  py(L('from Crypto.Cipher import AES', 'class Vault:', '    def seal(self, d):', '        return AES.new(self._key, AES.MODE_GCM).encrypt_and_digest(d)', PAD(8), '    def rotate(self):', '        self._key = get_random_bytes(KEY_LEN)', 'KEY_LEN = 24'),
+    '4 aes-192 confidentiality');
+  py(L('from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes', 'def enc(k, iv, d):', '    return Cipher(algorithms.AES(k), modes.CBC(iv)).encryptor()', PAD(8), 'master_key: bytes = os.urandom(16)', 'iv = os.urandom(16)'),
+    '3 aes-128 confidentiality');
+  // a derived key's length and a length check, each given by a constant
+  py(AE + L('KEY_LEN = 32', 'kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=KEY_LEN, salt=s, iterations=600000)', 'key = kdf.derive(pw)', 'box = AESGCM(key)'), '6 aes-256 confidentiality');
+  py(AE + L('KEY_LEN = 16', 'def box(key):', '    if len(key) != KEY_LEN:', '        raise ValueError("bad key")', '    return AESGCM(key)'), '7 aes-128 confidentiality');
+  // never a size that is not a key's: two sizes made, a secret or a nonce, a constant that is no AES size, names in text
+  py(AE + L('a = AESGCM.generate_key(bit_length=128)', 'b = AESGCM.generate_key(bit_length=KEY_BITS)', 'KEY_BITS = 256', PAD(8), 'box = AESGCM(key)'), '3 aes-128 confidentiality, 4 aes-256 confidentiality, 14 aes-unknown confidentiality');
+  py(AE + L('SECRET_KEY = os.urandom(24)', 'api_key = secrets.token_bytes(32)', 'salt = os.urandom(16)', 'session_key = os.urandom(32)', 'BITS = 100', 'c = AESGCM.generate_key(bit_length=BITS)', PAD(8), 'box = AESGCM(key)'),
+    '8 aes-unknown confidentiality, 17 aes-unknown confidentiality');
+  py(AE + L('TOKEN_BITS = 256', '# AESGCM.generate_key(bit_length=TOKEN_BITS)', 'HELP = "AESGCM.generate_key(bit_length=TOKEN_BITS)"', 'key = load()', PAD(8), 'box = AESGCM(key)'), '15 aes-unknown confidentiality');
+  py('KEY_BYTES = 32\nkey = os.urandom(KEY_BYTES)\nsession_key = secrets.token_bytes(KEY_BYTES)', '');
+  py('from mylib import AESGCM\nTOKEN_BITS = 256\nk = AESGCM.generate_key(bit_length=TOKEN_BITS)', '');
+  assert.deepEqual(vias('a.py', AE + 'TOKEN_BITS = 256\nk = AESGCM.generate_key(bit_length=TOKEN_BITS)'), ['AESGCM 256']);
+});
+
+test('a private key read from a path inside the repository, the path read whole: joined onto a constant or the file\'s own folder, or loaded by a private key loader', () => {
+  const PK = '1 private-key-file confidentiality';
+  // pathlib: a folder constant from Path(__file__), a chain of parts, a chained joinpath, an f-string of the constant
+  py(L('from pathlib import Path', 'KEYS = Path(__file__).parent / "keys"', 'def admin_token():', '    key = (KEYS / "ed_admin.pem").read_bytes()', '    return jwt.encode(c, key, algorithm="EdDSA")', 'def legacy():', '    return (KEYS / "rsa_legacy.pem").read_bytes()'),
+    '4 private-key-file confidentiality, 5 jwt-eddsa identity, 7 private-key-file confidentiality');
+  py(L('BASE_DIR = Path(__file__).resolve().parent.parent', 'SIGNER_PEM = BASE_DIR / "keys" / "signer.pem"', 'a = Path(__file__).parent.joinpath("keys", "site.pem").read_bytes()', 'b = open(f"{KEY_DIR}/site.pem", "rb")', 'c = open(KEY_DIR + "/site.pem")', 'KEY_DIR = "config/keys"'),
+    '2 private-key-file confidentiality, 3 private-key-file confidentiality, 4 private-key-file confidentiality, 5 private-key-file confidentiality');
+  // os.path.join onto the file's folder, through a folder constant that is itself a join, with os.sep between parts
+  py(L('import os', 'BASE_DIR = os.path.dirname(os.path.abspath(__file__))', 'KEY_DIR = os.path.join(os.path.dirname(__file__), "keys")', 'a = open(os.path.join(BASE_DIR, "keys", "x.pem"), "rb").read()', 'b = open(os.path.join(KEY_DIR, "site.pem"), "rb")', 'c = open(BASE_DIR + os.sep + "keys" + os.sep + "y.pem")'),
+    '4 private-key-file confidentiality, 5 private-key-file confidentiality, 6 private-key-file confidentiality');
+  // a .pem a private key loader is handed, and load_cert_chain's key file (by name or by position); a key file setting
+  py(L('from cryptography.hazmat.primitives import serialization', 'k = serialization.load_pem_private_key(open("certs/server.pem", "rb").read(), password=None)', 'j = load_der_private_key(Path("deploy/tls.der").read_bytes(), None)'),
+    '2 private-key-file confidentiality, 2 unknown identity, 3 private-key-file confidentiality, 3 unknown identity');
+  py(L('import paramiko', 'k = paramiko.RSAKey.from_private_key_file("deploy/bastion.pem")'), '2 private-key-file confidentiality, 2 ssh-rsa identity');
+  py(L('import ssl', 'ctx.load_cert_chain(certfile="tls/server.crt", keyfile="tls/server.pem")', 'ctx.load_cert_chain("tls/server.crt", "tls/server.pem")', 'ctx.load_cert_chain("tls/site.pem")', 'r = requests.get(u, verify="tls/server.pem")'),
+    '2 private-key-file confidentiality, 2 x509-classic identity, 3 private-key-file confidentiality, 3 x509-classic identity, 4 x509-classic identity');
+  py(L('SSL_KEYFILE = "certs/site.pem"', 'TLS_KEY_PATH = "certs/tls.pem"', 'DATABASES = {"default": {"OPTIONS": {"sslkey": "certs/client.pem", "sslcert": "certs/client-crt.pem"}}}', 'JWT_PUBLIC_KEY_PATH = "certs/jwt.pem"', 'k = open("/".join(["keys", "server.key"]))'),
+    PK + ', 2 private-key-file confidentiality, 3 private-key-file confidentiality, 5 private-key-file confidentiality');
+  // Ruby: Rails.root.join, File.join onto __dir__, a folder constant joined again, an interpolated constant, a TLS key setting
+  rb(L('a = OpenSSL::PKey.read(File.read(Rails.root.join("config", "keys", "site.pem")))', 'b = File.read(File.join(__dir__, "keys", "site.pem"))', 'KEY_DIR = Rails.root.join("config", "keys")', 'c = File.read(KEY_DIR.join("site.pem"))', 'd = File.read("#{DIR}/site.pem")', 'DIR = "config/keys"'),
+    PK + ', 1 unknown identity, 2 private-key-file confidentiality, 4 private-key-file confidentiality, 5 private-key-file confidentiality');
+  rb(L('ssl_bind "0.0.0.0", "9292", {', '  ssl_key: "config/ssl/server.pem",', '  cert: "config/ssl/server.crt",', '}'), '2 private-key-file confidentiality, 3 x509-classic identity');
+  // PHP: openssl_pkey_get_private given the file, define() and class constants of the folder, DIRECTORY_SEPARATOR, file://,
+  // a folder from a call the file does not explain
+  php(L('$a = openssl_pkey_get_private(file_get_contents(__DIR__ . \'/../config/site.pem\'));', 'define(\'KEY_DIR\', __DIR__ . \'/keys\');', '$b = file_get_contents(KEY_DIR . \'/site.pem\');',
+    '$c = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . \'keys\' . DIRECTORY_SEPARATOR . \'site.pem\');', 'class S { const DIR = __DIR__ . \'/keys\'; function k() { return file_get_contents(self::DIR . \'/s.pem\'); } }', '$e = openssl_pkey_get_private(\'file://\' . __DIR__ . \'/site.pem\');',
+    '$f = file_get_contents($this->config->get(\'dir\') . \'/keys/site.pem\');'),
+    '2 private-key-file confidentiality, 2 unknown identity, 4 private-key-file confidentiality, 5 private-key-file confidentiality, 6 private-key-file confidentiality, 7 private-key-file confidentiality, 7 unknown identity, 8 private-key-file confidentiality');
+  // a bare key says nothing: an object store's Key=, a variable named key, a dict's key
+  py(L('s3.put_object(Bucket=b, Key="certs/server.pem", Body=pem)', 'key = open("certs/server.pem").read()', 'm = {"key": "certs/server.pem"}'), '');
+});
+
+test('a key path outside the repository, or one only named, is not a private key in it', () => {
+  // a home, the environment, a system folder, a temporary folder; joined or loaded, still outside
+  py(L('import os', 'from cryptography.hazmat.primitives import serialization', 'a = serialization.load_pem_private_key((Path.home() / ".ssh" / "deploy.pem").read_bytes(), None)', 'b = open(os.path.join(os.environ["KEY_DIR"], "server.key"))',
+    'c = open(Path(os.getenv("CERT_DIR", "/etc/ssl")) / "server.key")', 'd = open(Path("/etc/ssl/private") / "server.key")', 'e = open(os.path.join("/etc/ssl/private", "server.key"))', 'def t(tmp_path):', '    (tmp_path / "server.key").write_bytes(pem)'),
+    '3 unknown identity');
+  rb(L('a = File.read(File.join(ENV.fetch("KEY_DIR"), "site.key"))', 'b = File.read(File.join(Dir.home, ".ssh", "site.key"))'), '');
+  php(L('$a = file_get_contents(getenv(\'KEY_DIR\') . \'/site.key\');', '$b = file_get_contents(sys_get_temp_dir() . \'/site.key\');'), '');
+  // a secret manager, a log line, a print, a comment, a string, a label, a public key, a folder that is not for keys
+  py(L('KEYS = Path(__file__).parent / "keys"', 'CERTS = Path(__file__).parent / "certs"', 'DATA = Path(__file__).parent / "fixtures"', 's = client.secrets.kv.read_secret_version(path="keys/site.pem")', 'log.info("key at %s", os.path.join(BASE_DIR, "keys", "x.pem"))',
+    'print(KEYS / "ed_admin.pem")', '# key = (KEYS / "ed_admin.pem").read_bytes()', 'HELP = f"put the key in {KEYS / \'ed_admin.pem\'}"', 'LABEL_KEY = KEYS / "ed_admin.pem"', 'p = (KEYS / "ed_admin.pub").read_bytes()', 'c = (CERTS / "server.pem").read_bytes()', 'u = (DATA / "users.json").read_text()', 'v = shutil.copy(src, "tls/site.pem")'),
+    '');
+});
+
+test('an ERB view: the Ruby inside its tags is read, the page around them, its comments and its strings are not', () => {
+  const erb = (text, want) => eq('app/views/webhooks/_signature.html.erb', text, want);
+  erb(L('<%# Shows the signature the partner should expect %>', '<div class="sig">', '  <label for="sig-<%= d.id %>">Expected signature</label>', '  <code><%= OpenSSL::HMAC.hexdigest("SHA256", Rails.application.credentials.webhook_secret, d.payload) %></code>', '</div>'),
+    '4 hmac-sha256 integrity');
+  erb(L('<% sig = OpenSSL::HMAC.hexdigest(\'SHA1\', k, d) -%>', '<%- digest = OpenSSL::Digest::SHA256.hexdigest(body) -%>', '<%', '  mac = OpenSSL::HMAC.digest(', '    "SHA512", key, data)', '%>', '<p><%= OpenSSL::HMAC.hexdigest "SHA384", key, data %> <b>x</b></p>', '<a href="#top"><%= link_to "#top", OpenSSL::HMAC.hexdigest("SHA256", k, d) %></a>'),
+    '1 hmac-sha1 integrity, 2 sha-256 integrity, 4 hmac-sha512 integrity, 7 hmac-sha384 integrity, 8 hmac-sha256 integrity');
+  eq('x.erb', '<%= Digest::MD5.hexdigest(x) %>', '1 md5 integrity');
+  erb(L('<p>OpenSSL::HMAC.hexdigest("SHA1", k, d)</p>', '<%# OpenSSL::HMAC.hexdigest("SHA1", k, d) %>', '<%#', '  OpenSSL::HMAC.hexdigest("SHA1", k, d)', '%>', '<% # OpenSSL::HMAC.hexdigest("SHA1", k, d) %>', '<%= "OpenSSL::HMAC.hexdigest(\'SHA1\', k, d)" %>',
+    '<%% OpenSSL::HMAC.hexdigest("SHA1", k, d) %>', '<!-- <%= OpenSSL::HMAC.hexdigest("SHA1", k, d) %> -->', '<label>Digest::MD5</label>', '<% x = 1 %>Digest::SHA1.hexdigest(y)'), '');
+  // the same text read as Ruby is Ruby throughout; as a page that is not ERB, it is not read at all
+  const both = 'OpenSSL::HMAC.hexdigest("SHA1", k, d)\n<%= OpenSSL::HMAC.hexdigest("SHA256", k, d) %>';
+  eq('lib/sig.rb', both, '1 hmac-sha1 integrity, 2 hmac-sha256 integrity');
+  eq('app/views/sig.html.erb', both, '2 hmac-sha256 integrity');
+  eq('app/views/sig.html', both, '');
+  eq('lib/sig.rb', both, '1 hmac-sha1 integrity, 2 hmac-sha256 integrity');
 });
