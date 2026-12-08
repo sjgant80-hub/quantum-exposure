@@ -1,0 +1,45 @@
+{
+ "v": "quantum-exposure-slices/1",
+ "round": 3,
+ "seal": "26a2a9c247bac08145b2fcf3683e304335defb368449ad9f7093a6393b180d0e",
+ "corpus": "test/corpus3",
+ "note": "each slice of the judged corpus, scored again from the sealed files; reported, not judged",
+ "slices": [
+  {
+   "slice": "apps",
+   "files": 30,
+   "planted": 48,
+   "found": 47,
+   "falseGreen": 0,
+   "decoys": 5,
+   "decoysClean": 5
+  },
+  {
+   "slice": "infra",
+   "files": 28,
+   "planted": 48,
+   "found": 48,
+   "falseGreen": 0,
+   "decoys": 5,
+   "decoysClean": 5
+  },
+  {
+   "slice": "longtail",
+   "files": 29,
+   "planted": 47,
+   "found": 43,
+   "falseGreen": 0,
+   "decoys": 5,
+   "decoysClean": 4
+  },
+  {
+   "slice": "shapes",
+   "files": 31,
+   "planted": 47,
+   "found": 43,
+   "falseGreen": 1,
+   "decoys": 5,
+   "decoysClean": 4
+  }
+ ]
+}

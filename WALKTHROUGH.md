@@ -56,3 +56,21 @@ between them, mostly minor. Fixed after walk 2:
 Still open, and Simon's to answer: the supplier's company details, insurance, certifications, standard support and pilot
 terms, a disclosure policy and signed releases, what an engagement delivers, and a mention of this product on the
 supplier site. Sealed wording that cannot change without a new seal: Q2's title says "someone"; the page says AI agents.
+
+## Walk 3 · 8 December 2026, after round 3's run
+
+Two personas (a CISO at a UK financial firm; a procurement and risk lead) read the live page cold and checked every
+statement about the blind tests against `data/run.json` and `CLAIMS.md` at the run commit `962f424`. Both: **yes, with
+questions.** Every number and verdict matched the record; nothing invented. What they found, and what changed:
+
+- The claims file promised a score per slice; the run tool recorded totals only. Now `data/slices.json` gives each slice,
+  scored again from the sealed files (a test checks it adds up to the recorded totals), and the page shows it.
+- The blueprint said six rule sets; the sealed scanner has eight. Fixed.
+- "Both clear the bar": the decoys sat exactly on it (18 of 20 is 90%). Said plainly now. Round 2 also read a lock as safe.
+- "Blind": blind to the files, not to their kinds (the public brief names them). Said on the page; CLAIMS.md lists the rest.
+- "A lock it cannot place is AMBER": a kind of file it does not read gives no row at all. Said where it was claimed.
+- "It reads uses, not words": it still slips (2 of 20 decoys). Said.
+- Added: how sure the numbers are (about 91% to 97% for 181 of 190; twenty decoys cannot pin a false-alarm rate), the
+  severity of the 9 misses (5 RED, 1 AMBER, 3 GREEN), the seen scores, how to re-score the blind set yourself, the push log
+  as the time evidence, the failed claim named in the status line and on its tile, and what "read as safe" means.
+- Open, as both said: no test yet on real code labelled by a person.

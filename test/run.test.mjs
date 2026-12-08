@@ -58,3 +58,13 @@ test('the map: its record rebuilds to the head, and its headline is the rows\' o
   assert.equal(M.headline(run.map.summary), run.map.headline);
   assert.deepEqual(M.finish(run.map.rows.map(({ bucket, why, hndl, tier, action, ...r }) => r)), run.map.rows, 'each row\'s ruling and order are the kernels\' own');
 });
+
+test('each slice of the judged corpus, scored again from the sealed files, is what data/slices.json says', { skip: !made }, async () => {
+  const { slices } = await import('../scripts/slices.mjs');
+  const again = slices();
+  assert.ok(again, 'the run and its seal are on file and every sealed file still has its bytes');
+  assert.deepEqual(JSON.parse(read('data/slices.json')), again);
+  const sum = (k) => again.slices.reduce((a, s) => a + s[k], 0);
+  assert.equal(sum('found'), run.corpus.found); assert.equal(sum('planted'), run.corpus.planted);
+  assert.equal(sum('decoys'), run.corpus.decoys); assert.equal(sum('decoysClean'), run.corpus.decoysClean); assert.equal(sum('falseGreen'), run.corpus.falseGreen.length);
+});

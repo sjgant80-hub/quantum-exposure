@@ -43,7 +43,8 @@ function render() {
   const run = S.run, rows = run && run.map && Array.isArray(run.map.rows) ? run.map.rows : [];
   S.verdicts = CLAIMS.verdicts(run);
   const rc = CLAIMS.receipts(run);
-  $('receipts').innerHTML = rc.length ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="now">${esc(r.now)}</span><span class="arrow"> of </span><span class="was">${esc(r.was)}</span></div><div class="lab">${esc(r.label)}</div><a class="src" href="data/run.json">receipt</a></div>`).join('') : RECEIPTS_SEALING;
+  const q2 = S.verdicts.find((v) => v.id === 'Q2'), q2failed = !!q2 && q2.pass === false;
+  $('receipts').innerHTML = rc.length ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="now">${esc(r.now)}</span><span class="arrow"> of </span><span class="was">${esc(r.was)}</span></div><div class="lab">${esc(r.label)}${q2failed && /planted/.test(r.label) ? ' · <b>Q2 failed, kept</b>' : ''}</div><a class="src" href="data/run.json">receipt</a></div>`).join('') : RECEIPTS_SEALING;
   $('headline').innerHTML = rows.length ? esc(MAP.headline(MAP.summary(rows))) : SEALING;
   $('split').innerHTML = rows.length ? split(rows, run) : SEALING;
   $('mapTable').innerHTML = rows.length ? mapTable(rows) : SEALING;
@@ -55,7 +56,10 @@ function render() {
   const past = Array.isArray(run && run.history) ? run.history : [];
   $('claimStack').innerHTML = past.map((h) => { const failed = (h.verdicts || []).filter((v) => v.pass === false).map((v) => v.id); return `<div class="srow ${failed.length ? 'red' : ''}"><div class="d">R${esc(h.round)}</div><div class="nm"><b>Round ${esc(h.round)}, kept as it came out</b><span>${esc((h.verdicts || []).filter((v) => v.pass === true).length)} of ${esc((h.verdicts || []).length)} claims passed${failed.length ? '; failed: ' + esc(failed.join(', ')) : ''}. The scanner found ${esc(h.found)} of ${esc(h.planted)} planted uses, ${esc(h.falseGreen)} reported GREEN that were not, ${esc(h.decoysClean)} of ${esc(h.decoys)} decoys clean. <a href="data/rounds/round-${esc(h.round)}.json">The record</a>.</span><span class="tag ${failed.length ? 'rd' : 'cy'}">${failed.length ? 'fail · kept' : 'pass'}</span></div></div>`; }).join('') + S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span>${esc(v.pass === null ? v.bar : v.result)}</span><span class="tag ${v.pass === true ? 'cy' : v.pass === false ? 'rd' : 'gd'}">${v.pass === true ? 'pass' : v.pass === false ? 'fail · kept' : 'sealing now'}</span></div></div>`).join('');
   const n = (p) => S.verdicts.filter((v) => v.pass === p).length;
-  $('facet').innerHTML = run ? `${n(true)} claims passed · ${n(false)} failed and kept · each lit face of the crystal is one claim: hover or tap it` : 'Sealing now · the gold faces are its claims';
+  const failedNow = S.verdicts.filter((v) => v.pass === false).map((v) => v.id);
+  $('facet').innerHTML = run ? `${n(true)} claims passed · ${n(false)} failed and kept${failedNow.length ? ' (' + esc(failedNow.join(', ')) + ')' : ''} · each lit face of the crystal is one claim: hover or tap it` : 'Sealing now · the gold faces are its claims';
+  const sl = S.slices && Array.isArray(S.slices.slices) && run && S.slices.seal === run.seal ? S.slices.slices : [];
+  $('sliceScores').innerHTML = sl.length ? `<p><b>Each slice, reported, not judged.</b> ${sl.map((x) => `${esc(x.slice)}: ${esc(x.found)} of ${esc(x.planted)} found, ${esc(x.decoysClean)} of ${esc(x.decoys)} decoys clean${x.falseGreen ? ', ' + esc(x.falseGreen) + ' read as safe' : ''}`).join('; ')}. Scored again from the sealed files: <a href="data/slices.json">the record</a>.</p>` : run ? '' : SEALING;
   if (S.crystal) S.crystal.setFaces(Array.from({ length: 32 }, (_, i) => (S.verdicts[i] ? (S.verdicts[i].pass === true ? 1 : S.verdicts[i].pass === false ? 3 : 2) : 0)));
 }
 
@@ -93,6 +97,7 @@ function cost() {
 const ready = (async () => {
   const published = await getJSON('data/published.json');
   S.run = published && published.run ? await getJSON('data/run.json') : null;   // asked for only when it is on file
+  S.slices = S.run ? await getJSON('data/slices.json') : null;   // each slice of the judged corpus, scored again from the sealed files
   render();
   $('rejudge').addEventListener('click', rejudge);
   $('ledgerCheck').addEventListener('click', ledgerCheck);
