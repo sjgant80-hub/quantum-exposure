@@ -1,0 +1,3333 @@
+[
+ {
+  "file": "apps/go-gitea/gitea/services/oauth2_provider/jwtsigningkey.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-hs",
+    "axis": "identity",
+    "lines": [
+     244,
+     246,
+     248
+    ]
+   },
+   {
+    "primitive": "jwt-rs",
+    "axis": "identity",
+    "lines": [
+     251,
+     253,
+     255
+    ]
+   },
+   {
+    "primitive": "jwt-es",
+    "axis": "identity",
+    "lines": [
+     258,
+     260,
+     262
+    ]
+   },
+   {
+    "primitive": "jwt-eddsa",
+    "axis": "identity",
+    "lines": [
+     264
+    ]
+   },
+   {
+    "primitive": "rsa",
+    "axis": "identity",
+    "lines": [
+     80,
+     84,
+     283,
+     354
+    ]
+   },
+   {
+    "primitive": "ecdsa",
+    "axis": "identity",
+    "lines": [
+     182,
+     186,
+     277,
+     359,
+     361,
+     363
+    ]
+   },
+   {
+    "primitive": "p-256",
+    "axis": "identity",
+    "lines": [
+     363
+    ]
+   },
+   {
+    "primitive": "p-384",
+    "axis": "identity",
+    "lines": [
+     359
+    ]
+   },
+   {
+    "primitive": "p-521",
+    "axis": "identity",
+    "lines": [
+     361
+    ]
+   },
+   {
+    "primitive": "ed25519",
+    "axis": "identity",
+    "lines": [
+     131,
+     135,
+     271,
+     356
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/go-gitea/gitea/services/webhook/deliver.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha1",
+    "axis": "integrity",
+    "lines": [
+     100
+    ]
+   },
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity",
+    "lines": [
+     101
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/go-gitea/gitea/modules/auth/password/hash/pbkdf2.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "pbkdf2-sha256",
+    "axis": "confidentiality",
+    "lines": [
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/go-gitea/gitea/modules/auth/password/hash/argon2.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "argon2",
+    "axis": "confidentiality",
+    "lines": [
+     33
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/go-gitea/gitea/modules/secret/secret.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality",
+    "lines": [
+     21,
+     31,
+     39,
+     48,
+     61,
+     75
+    ]
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "confidentiality",
+    "lines": [
+     59,
+     70
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/go-gitea/gitea/modules/ssh/ssh.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ssh-rsa",
+    "axis": "identity",
+    "lines": [
+     335
+    ]
+   },
+   {
+    "primitive": "ssh-ecdsa",
+    "axis": "identity",
+    "lines": [
+     335
+    ]
+   },
+   {
+    "primitive": "ssh-ed25519",
+    "axis": "identity",
+    "lines": [
+     335
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/go-gitea/gitea/cmd/web_https.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality",
+    "lines": [
+     40,
+     41,
+     42,
+     83
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     102,
+     114
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/go-gitea/gitea/.github/workflows/release-nightly.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     48,
+     54,
+     65,
+     68,
+     112,
+     118,
+     121,
+     129,
+     140,
+     155,
+     160,
+     166,
+     177,
+     200
+    ]
+   },
+   {
+    "primitive": "pgp",
+    "axis": "identity",
+    "lines": [
+     68,
+     79
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/go-gitea/gitea/routers/web/user/setting/security/webauthn.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ml-dsa",
+    "axis": "identity",
+    "lines": [
+     65
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/go-gitea/gitea/web_src/js/modules/tippy.ts",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/core/hashers.py",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "pbkdf2-sha256",
+    "axis": "confidentiality",
+    "lines": [
+     8,
+     32
+    ]
+   },
+   {
+    "primitive": "sha-512",
+    "axis": "confidentiality",
+    "lines": [
+     20,
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/core/jwt_manager.py",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-rs",
+    "axis": "identity",
+    "lines": [
+     70,
+     165,
+     174,
+     188
+    ]
+   },
+   {
+    "primitive": "jwt-hs",
+    "axis": "identity",
+    "lines": [
+     197
+    ]
+   },
+   {
+    "primitive": "rsa",
+    "axis": "identity",
+    "lines": [
+     98,
+     114,
+     119,
+     145
+    ]
+   },
+   {
+    "primitive": "private-key-file",
+    "axis": "confidentiality",
+    "lines": [
+     69,
+     103,
+     111
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/webhook/transport/__init__.py",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity",
+    "lines": [
+     10
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/asgi/usage_telemetry.py",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     180
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/saleor/saleor/pyproject.toml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "bcrypt",
+    "axis": "confidentiality",
+    "lines": [
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/product/migrations/0171_alter_versatile_images.py",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/order/migrations/0082_fulfillmentline_stock.py",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/password.js",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "bcrypt",
+    "axis": "confidentiality",
+    "lines": [
+     3,
+     6,
+     17,
+     27,
+     33
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/cryptoUtils.js",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "md5",
+    "axis": "integrity",
+    "lines": [
+     46
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/Adapters/Files/GridFSBucketAdapter.js",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality",
+    "lines": [
+     29,
+     114,
+     168
+    ]
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "confidentiality",
+    "lines": [
+     33
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/Adapters/Auth/facebook.js",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity",
+    "lines": [
+     75
+    ]
+   },
+   {
+    "primitive": "jwt-rs",
+    "axis": "identity",
+    "lines": [
+     156,
+     157
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/Adapters/Auth/gcenter.js",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     126,
+     155,
+     185,
+     194
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/Adapters/Auth/OAuth1Client.js",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha1",
+    "axis": "integrity",
+    "lines": [
+     115,
+     159
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/parse-community/parse-server/spec/JobSchedule.spec.js",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/parse-community/parse-server/spec/support/jasmine.json",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/keycloak/keycloak/services/src/main/java/org/keycloak/keys/GeneratedMlDsaKeyProviderFactory.java",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ml-dsa",
+    "axis": "identity",
+    "lines": [
+     34,
+     37,
+     131
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/keycloak/keycloak/services/src/main/java/org/keycloak/keys/GeneratedEcdsaKeyProvider.java",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ecdsa",
+    "axis": "identity",
+    "lines": [
+     58,
+     78
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     67,
+     71
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/keycloak/keycloak/services/src/main/java/org/keycloak/keys/GeneratedEcdhKeyProviderFactory.java",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ecdh",
+    "axis": "confidentiality",
+    "lines": [
+     48,
+     49,
+     148
+    ]
+   },
+   {
+    "primitive": "p-256",
+    "axis": "confidentiality",
+    "lines": [
+     45,
+     64,
+     78
+    ]
+   },
+   {
+    "primitive": "p-384",
+    "axis": "confidentiality",
+    "lines": [
+     45,
+     66,
+     80
+    ]
+   },
+   {
+    "primitive": "p-521",
+    "axis": "confidentiality",
+    "lines": [
+     45,
+     68,
+     82
+    ]
+   },
+   {
+    "primitive": "aes-128",
+    "axis": "confidentiality",
+    "lines": [
+     49,
+     65,
+     77
+    ]
+   },
+   {
+    "primitive": "aes-192",
+    "axis": "confidentiality",
+    "lines": [
+     49,
+     67,
+     79
+    ]
+   },
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality",
+    "lines": [
+     49,
+     69,
+     81
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/keycloak/keycloak/server-spi-private/src/main/java/org/keycloak/credential/hash/Pbkdf2Sha256PasswordHashProviderFactory.java",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "pbkdf2-sha256",
+    "axis": "confidentiality",
+    "lines": [
+     14,
+     23
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/keycloak/keycloak/services/src/main/java/org/keycloak/keys/GeneratedEddsaKeyProviderFactory.java",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ed25519",
+    "axis": "identity",
+    "lines": [
+     50,
+     74,
+     107,
+     124
+    ]
+   }
+  ]
+ },
+ {
+  "file": "apps/keycloak/keycloak/misc/db-compatibility-verifier/src/test/resources/META-INF/jpa-changelog-2.xml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "apps/keycloak/keycloak/model/infinispan/src/test/java/org/keycloak/marshalling/TestModelV1.java",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/ssh_hardening/vars/main.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha1",
+    "axis": "integrity",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "primitive": "hmac-sha512",
+    "axis": "integrity",
+    "lines": [
+     8,
+     13,
+     16,
+     20,
+     23
+    ]
+   },
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity",
+    "lines": [
+     9,
+     14,
+     17,
+     21,
+     24
+    ]
+   },
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality",
+    "lines": [
+     27,
+     33,
+     35
+    ]
+   },
+   {
+    "primitive": "aes-192",
+    "axis": "confidentiality",
+    "lines": [
+     28,
+     36
+    ]
+   },
+   {
+    "primitive": "aes-128",
+    "axis": "confidentiality",
+    "lines": [
+     29,
+     34,
+     37
+    ]
+   },
+   {
+    "primitive": "chacha20-poly1305",
+    "axis": "confidentiality",
+    "lines": [
+     32
+    ]
+   },
+   {
+    "primitive": "dh",
+    "axis": "confidentiality",
+    "lines": [
+     40,
+     44
+    ]
+   },
+   {
+    "primitive": "x25519",
+    "axis": "confidentiality",
+    "lines": [
+     43
+    ]
+   },
+   {
+    "primitive": "tls-pq-hybrid",
+    "axis": "confidentiality",
+    "lines": [
+     47,
+     52
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/ssh_hardening/tasks/crypto_hostkeys.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ssh-rsa",
+    "axis": "identity",
+    "lines": [
+     5,
+     7,
+     14,
+     20,
+     27
+    ]
+   },
+   {
+    "primitive": "ssh-ecdsa",
+    "axis": "identity",
+    "lines": [
+     21,
+     28
+    ]
+   },
+   {
+    "primitive": "ssh-ed25519",
+    "axis": "identity",
+    "lines": [
+     29
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/ssh_hardening/defaults/main.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ssh-rsa",
+    "axis": "identity",
+    "lines": [
+     44
+    ]
+   },
+   {
+    "primitive": "dh",
+    "axis": "confidentiality",
+    "lines": [
+     209
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/nginx_hardening/defaults/main.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality",
+    "lines": [
+     28,
+     29,
+     31,
+     33
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/nginx_hardening/templates/hardening.conf.j2",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality",
+    "lines": [
+     12,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/os_hardening/templates/etc/login.defs.j2",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-512",
+    "axis": "confidentiality",
+    "lines": [
+     177,
+     183,
+     184
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/.github/workflows/ssh_hardening.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     66,
+     72
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/ssh_hardening/tasks/hardening.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "dh",
+    "axis": "confidentiality",
+    "lines": [
+     103,
+     111
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/molecule/nginx_hardening/verify.yml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/molecule/os_hardening/verify.yml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/usr/local/bin/open-dkim",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa",
+    "axis": "identity",
+    "lines": [
+     17,
+     198,
+     199
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/usr/local/bin/rspamd-dkim",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa",
+    "axis": "identity",
+    "lines": [
+     73,
+     169,
+     170,
+     197,
+     198
+    ]
+   },
+   {
+    "primitive": "ed25519",
+    "axis": "identity",
+    "lines": [
+     85,
+     173
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/usr/local/lib/dms/helpers/ssl.sh",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality",
+    "lines": [
+     18,
+     24,
+     31,
+     33,
+     41,
+     43
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     87,
+     92,
+     120,
+     186,
+     292
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/etc/postfix/main.cf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality",
+    "lines": [
+     45,
+     47,
+     48,
+     49,
+     50
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     33,
+     52,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/etc/dovecot/dovecot.conf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha1",
+    "axis": "confidentiality",
+    "lines": [
+     47
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     74,
+     75
+    ]
+   },
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality",
+    "lines": [
+     82,
+     83
+    ]
+   },
+   {
+    "primitive": "sha-512",
+    "axis": "confidentiality",
+    "lines": [
+     293
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/build.sh",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "pgp",
+    "axis": "identity",
+    "lines": [
+     159,
+     160,
+     166,
+     232,
+     237
+    ]
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     200,
+     201,
+     213
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/etc/opendkim.conf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "identity",
+    "lines": [
+     19
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/usr/local/lib/dms/helpers/database/manage/postfix-accounts.sh",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-512",
+    "axis": "confidentiality",
+    "lines": [
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/.github/workflows/generic_build.yml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/test/config/ldap/openldap/schemas/postfix-book.ldif",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/injector-mutating-webhook.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     34
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/injector-deployment.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     73,
+     75,
+     78
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/server-ingress.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     33,
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/server-serviceca-configmap.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/.github/workflows/acceptance.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     33,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/.github/actions/acceptance-test/action.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     31,
+     68,
+     75
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/.github/workflows/tests.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     7,
+     15,
+     18
+    ]
+   }
+  ]
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/server-serviceaccount-secret.yaml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/injector-psp.yaml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/repository/signing_key/kms.ex",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ecdsa",
+    "axis": "identity",
+    "lines": [
+     10,
+     15,
+     52
+    ]
+   },
+   {
+    "primitive": "p-384",
+    "axis": "identity",
+    "lines": [
+     10,
+     52
+    ]
+   },
+   {
+    "primitive": "sha-384",
+    "axis": "integrity",
+    "lines": [
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/oauth/jwt.ex",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-es",
+    "axis": "identity",
+    "lines": [
+     46,
+     77,
+     89,
+     99,
+     131
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/github/secret_scanning.ex",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "ecdsa",
+    "axis": "identity",
+    "lines": [
+     56,
+     148,
+     160
+    ]
+   },
+   {
+    "primitive": "p-256",
+    "axis": "identity",
+    "lines": [
+     17,
+     126,
+     148
+    ]
+   },
+   {
+    "primitive": "hmac-sha256",
+    "axis": "confidentiality",
+    "lines": [
+     109
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/pwned/hexpm.ex",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha1",
+    "axis": "confidentiality",
+    "lines": [
+     20,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/accounts/auth.ex",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha256",
+    "axis": "confidentiality",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "primitive": "bcrypt",
+    "axis": "confidentiality",
+    "lines": [
+     98,
+     107
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/hexpm/hexpm/mix.exs",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "bcrypt",
+    "axis": "confidentiality",
+    "lines": [
+     38
+    ]
+   },
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     58,
+     71
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm_web/controllers/email_verification_controller.ex",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/hexpm/hexpm/assets/js/hooks/file_finder.js",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/Kong/kong/kong/plugins/jwt/jwt_parser.lua",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-hs",
+    "axis": "identity",
+    "lines": [
+     36,
+     37,
+     38,
+     112,
+     113,
+     114
+    ]
+   },
+   {
+    "primitive": "jwt-rs",
+    "axis": "identity",
+    "lines": [
+     39,
+     44,
+     49,
+     115,
+     120,
+     125
+    ]
+   },
+   {
+    "primitive": "jwt-es",
+    "axis": "identity",
+    "lines": [
+     54,
+     62,
+     70,
+     131,
+     142,
+     156
+    ]
+   },
+   {
+    "primitive": "jwt-ps",
+    "axis": "identity",
+    "lines": [
+     79,
+     87,
+     95,
+     170,
+     176,
+     182
+    ]
+   },
+   {
+    "primitive": "jwt-eddsa",
+    "axis": "identity",
+    "lines": [
+     103,
+     188
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/Kong/kong/kong/plugins/hmac-auth/access.lua",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "hmac-sha1",
+    "axis": "integrity",
+    "lines": [
+     17,
+     36,
+     37
+    ]
+   },
+   {
+    "primitive": "hmac-sha256",
+    "axis": "integrity",
+    "lines": [
+     39,
+     40
+    ]
+   },
+   {
+    "primitive": "hmac-sha384",
+    "axis": "integrity",
+    "lines": [
+     42,
+     43
+    ]
+   },
+   {
+    "primitive": "hmac-sha512",
+    "axis": "integrity",
+    "lines": [
+     45,
+     46
+    ]
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     5,
+     235
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/Kong/kong/kong/plugins/basic-auth/crypto.lua",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha1",
+    "axis": "confidentiality",
+    "lines": [
+     2,
+     26,
+     27,
+     28
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/Kong/kong/kong/clustering/tls.lua",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "identity",
+    "lines": [
+     29,
+     145
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     127,
+     133,
+     139,
+     199
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/Kong/kong/kong/templates/kong_defaults.lua",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality",
+    "lines": [
+     57,
+     59,
+     194
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     192
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/Kong/kong/kong/plugins/acme/client.lua",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa",
+    "axis": "identity",
+    "lines": [
+     160,
+     273
+    ]
+   },
+   {
+    "primitive": "ecdsa",
+    "axis": "identity",
+    "lines": [
+     162
+    ]
+   },
+   {
+    "primitive": "p-256",
+    "axis": "identity",
+    "lines": [
+     162
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     55,
+     166,
+     353
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/Kong/kong/spec/02-integration/13-vaults/01-vault_spec.lua",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     12,
+     90,
+     147
+    ]
+   },
+   {
+    "primitive": "private-key-file",
+    "axis": "confidentiality",
+    "lines": [
+     1,
+     13,
+     91,
+     148
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/Kong/kong/build/luarocks/templates/luarocks_make.sh",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/src/library/PostgREST/Config.hs",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "jwt-hs",
+    "axis": "identity",
+    "lines": [
+     618
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/flake.lock",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sri-sha256",
+    "axis": "integrity",
+    "lines": [
+     6,
+     33
+    ]
+   },
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     9,
+     36
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/nix/overlays/haskell-packages.nix",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sri-sha256",
+    "axis": "integrity",
+    "lines": [
+     54,
+     64,
+     70,
+     76,
+     82,
+     89
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/stack.yaml.lock",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     8,
+     10,
+     15,
+     17,
+     22,
+     24,
+     29,
+     31,
+     36,
+     38,
+     43,
+     45,
+     50,
+     52,
+     57,
+     59,
+     64,
+     66,
+     71,
+     73,
+     79
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/default.nix",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     27,
+     57
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/.github/workflows/build.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     49,
+     60,
+     69,
+     85,
+     132,
+     135,
+     163,
+     180,
+     183
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/test/io/fixtures/roles.sql",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/nix/tools/withTools.nix",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/valkey-io/valkey/src/eval.c",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha1",
+    "axis": "integrity",
+    "lines": [
+     128,
+     133,
+     134,
+     135,
+     232
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/valkey-io/valkey/src/cli_common.c",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality",
+    "lines": [
+     66,
+     71,
+     113,
+     125
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     72,
+     75,
+     86
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/valkey-io/valkey/utils/gen-test-certs.sh",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa",
+    "axis": "identity",
+    "lines": [
+     30,
+     48,
+     75
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     31,
+     36,
+     49,
+     187,
+     192
+    ]
+   },
+   {
+    "primitive": "private-key-file",
+    "axis": "confidentiality",
+    "lines": [
+     27,
+     34,
+     39,
+     51,
+     189,
+     195
+    ]
+   },
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality",
+    "lines": [
+     75,
+     77
+    ]
+   },
+   {
+    "primitive": "ecdsa",
+    "axis": "identity",
+    "lines": [
+     76,
+     77
+    ]
+   },
+   {
+    "primitive": "p-256",
+    "axis": "identity",
+    "lines": [
+     76,
+     77
+    ]
+   },
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "identity",
+    "lines": [
+     115
+    ]
+   },
+   {
+    "primitive": "dh",
+    "axis": "confidentiality",
+    "lines": [
+     147
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/valkey-io/valkey/utils/redis-sha1.rb",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha1",
+    "axis": "integrity",
+    "lines": [
+     13,
+     22,
+     23,
+     27,
+     28,
+     33,
+     34,
+     39,
+     40
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/valkey-io/valkey/.github/workflows/provenance-check.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     17,
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "file": "longtail/valkey-io/valkey/src/commands/hotkeys-reset.json",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "longtail/valkey-io/valkey/src/commands/decrby.json",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/docker/Dockerfile",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/.github/workflows/release.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     23,
+     27,
+     99,
+     103,
+     148,
+     152,
+     157,
+     163,
+     170,
+     189,
+     195,
+     215,
+     219,
+     226,
+     237,
+     256,
+     260,
+     265
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/goosebit/ui/templates/nav.html.jinja",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sri-sha384",
+    "axis": "integrity",
+    "lines": [
+     11,
+     14,
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/goosebit/ui/templates/login.html.jinja",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sri-sha384",
+    "axis": "integrity",
+    "lines": [
+     9,
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/pyproject.toml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "argon2",
+    "axis": "confidentiality",
+    "lines": [
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/docker/demo/nginx/site.conf",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     6,
+     7
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/goosebit/api/v1/__init__.py",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/.readthedocs.yaml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/ossf/scorecard/Dockerfile",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     15,
+     27
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/ossf/scorecard/go.sum",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95,
+     96,
+     97,
+     98,
+     99,
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     121,
+     122,
+     123,
+     124,
+     125,
+     126,
+     127,
+     128,
+     129,
+     130,
+     131,
+     132,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     158,
+     159,
+     160,
+     161,
+     162,
+     163,
+     164,
+     165,
+     166,
+     167,
+     168,
+     169,
+     170,
+     171,
+     172,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183,
+     184,
+     185,
+     186,
+     187,
+     188,
+     189,
+     190,
+     191,
+     192,
+     193,
+     194,
+     195,
+     196,
+     197,
+     198,
+     199,
+     200,
+     201,
+     202,
+     203,
+     204,
+     205,
+     206,
+     207,
+     208,
+     209,
+     210,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219,
+     220,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     228,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234,
+     235,
+     236,
+     237,
+     238,
+     239,
+     240,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     248,
+     249,
+     250,
+     251,
+     252,
+     253,
+     254,
+     255,
+     256,
+     257,
+     258,
+     259,
+     260,
+     261,
+     262,
+     263,
+     264,
+     265,
+     266,
+     267,
+     268,
+     269,
+     270,
+     271,
+     272,
+     273,
+     274,
+     275,
+     276,
+     277,
+     278,
+     279,
+     280,
+     281,
+     282,
+     283,
+     284,
+     285,
+     286,
+     287,
+     288,
+     289,
+     290,
+     291,
+     292,
+     293,
+     294,
+     295,
+     296,
+     297,
+     298,
+     299,
+     300,
+     301,
+     302,
+     303,
+     304,
+     305,
+     306,
+     307,
+     308,
+     309,
+     310,
+     311,
+     312,
+     313,
+     314,
+     315,
+     316,
+     317,
+     318,
+     319,
+     320,
+     321,
+     322,
+     323,
+     324,
+     325,
+     326,
+     327,
+     328,
+     329,
+     330,
+     331,
+     332,
+     333,
+     334,
+     335,
+     336,
+     337,
+     338,
+     339,
+     340,
+     341,
+     342,
+     343,
+     344,
+     345,
+     346,
+     347,
+     348,
+     349,
+     350,
+     351,
+     352,
+     353,
+     354,
+     355,
+     356,
+     357,
+     358,
+     359,
+     360,
+     361,
+     362,
+     363,
+     364,
+     365,
+     366,
+     367,
+     368,
+     369,
+     370,
+     371,
+     372,
+     373,
+     374,
+     375,
+     376,
+     377,
+     378,
+     379,
+     380,
+     381,
+     382,
+     383,
+     384,
+     385,
+     386,
+     387,
+     388,
+     389,
+     390,
+     391,
+     392,
+     393,
+     394,
+     395,
+     396,
+     397,
+     398,
+     399,
+     400,
+     401,
+     402,
+     403,
+     404,
+     405,
+     406,
+     407,
+     408,
+     409,
+     410,
+     411,
+     412,
+     413,
+     414,
+     415,
+     416,
+     417,
+     418,
+     419,
+     420,
+     421,
+     422,
+     423,
+     424,
+     425,
+     426,
+     427,
+     428,
+     429,
+     430,
+     431,
+     432,
+     433,
+     434,
+     435,
+     436,
+     437,
+     438,
+     439,
+     440,
+     441,
+     442,
+     443,
+     444,
+     445,
+     446,
+     447,
+     448,
+     449,
+     450,
+     451,
+     452,
+     453,
+     454,
+     455,
+     456,
+     457,
+     458,
+     459,
+     460,
+     461,
+     462,
+     463,
+     464,
+     465,
+     466,
+     467,
+     468,
+     469,
+     470,
+     471,
+     472,
+     473,
+     474,
+     475,
+     476,
+     477,
+     478,
+     479,
+     480,
+     481,
+     482,
+     483,
+     484,
+     485,
+     486,
+     487,
+     488,
+     489,
+     490,
+     491,
+     492,
+     493,
+     494,
+     495,
+     496,
+     497,
+     498,
+     499,
+     500,
+     501,
+     502,
+     503,
+     504,
+     505,
+     506,
+     507,
+     508,
+     509,
+     510,
+     511,
+     512,
+     513,
+     514,
+     515,
+     516,
+     517,
+     518,
+     519,
+     520,
+     521,
+     522,
+     523,
+     524,
+     525,
+     526,
+     527,
+     528,
+     529,
+     530,
+     531,
+     532,
+     533,
+     534,
+     535,
+     536,
+     537,
+     538,
+     539,
+     540,
+     541,
+     542,
+     543,
+     544,
+     545,
+     546,
+     547,
+     548,
+     549,
+     550,
+     551,
+     552,
+     553,
+     554,
+     555,
+     556,
+     557,
+     558,
+     559,
+     560,
+     561,
+     562,
+     563,
+     564,
+     565,
+     566,
+     567,
+     568,
+     569,
+     570,
+     571,
+     572,
+     573,
+     574,
+     575,
+     576,
+     577,
+     578,
+     579,
+     580,
+     581,
+     582,
+     583,
+     584,
+     585,
+     586,
+     587,
+     588,
+     589,
+     590,
+     591,
+     592,
+     593,
+     594,
+     595,
+     596,
+     597,
+     598,
+     599,
+     600,
+     601,
+     602,
+     603,
+     604,
+     605,
+     606,
+     607,
+     608,
+     609,
+     610,
+     611,
+     612,
+     613,
+     614,
+     615,
+     616,
+     617,
+     618,
+     619,
+     620,
+     621,
+     622,
+     623,
+     624,
+     625,
+     626,
+     627,
+     628,
+     629,
+     630,
+     631,
+     632,
+     633,
+     634,
+     635,
+     636,
+     637,
+     638,
+     639,
+     640,
+     641,
+     642,
+     643,
+     644,
+     645,
+     646,
+     647,
+     648,
+     649,
+     650,
+     651,
+     652,
+     653,
+     654,
+     655,
+     656,
+     657,
+     658,
+     659,
+     660,
+     661,
+     662,
+     663,
+     664,
+     665,
+     666,
+     667,
+     668,
+     669,
+     670,
+     671,
+     672,
+     673,
+     674,
+     675,
+     676,
+     677,
+     678,
+     679,
+     680,
+     681,
+     682,
+     683,
+     684,
+     685,
+     686,
+     687,
+     688,
+     689,
+     690,
+     691,
+     692,
+     693,
+     694,
+     695,
+     696,
+     697,
+     698,
+     699,
+     700,
+     701,
+     702,
+     703,
+     704,
+     705,
+     706,
+     707,
+     708,
+     709,
+     710,
+     711,
+     712,
+     713,
+     714,
+     715,
+     716,
+     717,
+     718,
+     719,
+     720,
+     721,
+     722,
+     723,
+     724,
+     725,
+     726,
+     727,
+     728,
+     729,
+     730,
+     731,
+     732,
+     733,
+     734,
+     735,
+     736,
+     737,
+     738,
+     739,
+     740,
+     741,
+     742,
+     743,
+     744,
+     745,
+     746,
+     747,
+     748,
+     749,
+     750,
+     751,
+     752,
+     753,
+     754,
+     755,
+     756,
+     757,
+     758,
+     759,
+     760,
+     761,
+     762,
+     763,
+     764,
+     765,
+     766,
+     767,
+     768,
+     769,
+     770,
+     771,
+     772,
+     773,
+     774,
+     775,
+     776,
+     777,
+     778,
+     779,
+     780,
+     781,
+     782,
+     783,
+     784,
+     785,
+     786,
+     787,
+     788,
+     789,
+     790,
+     791,
+     792,
+     793,
+     794,
+     795,
+     796,
+     797,
+     798,
+     799,
+     800,
+     801,
+     802,
+     803,
+     804,
+     805,
+     806,
+     807,
+     808,
+     809,
+     810,
+     811,
+     812,
+     813,
+     814,
+     815,
+     816,
+     817,
+     818,
+     819,
+     820,
+     821,
+     822,
+     823,
+     824,
+     825,
+     826,
+     827,
+     828,
+     829,
+     830,
+     831,
+     832,
+     833,
+     834,
+     835,
+     836,
+     837,
+     838,
+     839,
+     840,
+     841,
+     842,
+     843,
+     844,
+     845,
+     846,
+     847,
+     848,
+     849,
+     850,
+     851,
+     852,
+     853,
+     854,
+     855,
+     856,
+     857
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/ossf/scorecard/.github/workflows/goreleaser.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     37,
+     42,
+     46,
+     56,
+     91
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/ossf/scorecard/.github/workflows/publishimage.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     39,
+     44,
+     48,
+     54,
+     56,
+     66
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/ossf/scorecard/checks/raw/testdata/.github/workflows/workflow-pinned.yaml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "git-sha1",
+    "axis": "integrity",
+    "lines": [
+     31,
+     54,
+     79
+    ]
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     38
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/ossf/scorecard/probes/releasesHaveVerifiedProvenance/impl.go",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/ossf/scorecard/clients/gitlabrepo/branches_test.go",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/demo-django/saml/advanced_settings.json",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "identity",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/settings/settings6.json",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha1",
+    "axis": "identity",
+    "lines": [
+     23,
+     24
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/metadata/signed_metadata_settings1.xml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "identity",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "primitive": "sha1",
+    "axis": "integrity",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     6,
+     8,
+     11
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "confidentiality",
+    "lines": [
+     15,
+     18
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/logout_requests/logout_request_encrypted_nameid.xml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "aes-128",
+    "axis": "confidentiality",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "confidentiality",
+    "lines": [
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/metadata/testshib-providers.xml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-512",
+    "axis": "integrity",
+    "lines": [
+     13,
+     160
+    ]
+   },
+   {
+    "primitive": "sha-384",
+    "axis": "integrity",
+    "lines": [
+     14,
+     161
+    ]
+   },
+   {
+    "primitive": "sha-256",
+    "axis": "integrity",
+    "lines": [
+     15,
+     162
+    ]
+   },
+   {
+    "primitive": "sha1",
+    "axis": "integrity",
+    "lines": [
+     16,
+     164
+    ]
+   },
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "identity",
+    "lines": [
+     17,
+     18,
+     19,
+     20,
+     169,
+     170,
+     171,
+     174
+    ]
+   },
+   {
+    "primitive": "ecdsa",
+    "axis": "identity",
+    "lines": [
+     165,
+     166,
+     167,
+     168,
+     173
+    ]
+   },
+   {
+    "primitive": "dsa",
+    "axis": "identity",
+    "lines": [
+     172,
+     175
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     36,
+     39,
+     93,
+     96,
+     196,
+     199
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "confidentiality",
+    "lines": [
+     36,
+     39,
+     93,
+     96,
+     196,
+     199
+    ]
+   },
+   {
+    "primitive": "aes-256",
+    "axis": "confidentiality",
+    "lines": [
+     60,
+     122,
+     228,
+     231
+    ]
+   },
+   {
+    "primitive": "aes-192",
+    "axis": "confidentiality",
+    "lines": [
+     61,
+     123,
+     227,
+     230
+    ]
+   },
+   {
+    "primitive": "aes-128",
+    "axis": "confidentiality",
+    "lines": [
+     62,
+     124,
+     226,
+     229
+    ]
+   },
+   {
+    "primitive": "3des",
+    "axis": "confidentiality",
+    "lines": [
+     63,
+     125,
+     232
+    ]
+   },
+   {
+    "primitive": "rsa-oaep",
+    "axis": "confidentiality",
+    "lines": [
+     64,
+     126,
+     233,
+     234
+    ]
+   },
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "confidentiality",
+    "lines": [
+     65,
+     127
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/responses/pretty_signed_message_response.xml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa-pkcs1",
+    "axis": "identity",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "primitive": "sha1",
+    "axis": "integrity",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     7
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/customPath/advanced_settings.json",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/logout_requests/invalids/no_nameId.xml",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/caddyserver/caddy/.goreleaser.yml",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "sha-512",
+    "axis": "integrity",
+    "lines": [
+     152,
+     153
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/global_options.caddyfiletest",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     14,
+     15,
+     20,
+     23,
+     64
+    ]
+   },
+   {
+    "primitive": "ed25519",
+    "axis": "identity",
+    "lines": [
+     24,
+     67
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/tls_automation_policies_2.caddyfiletest",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "rsa",
+    "axis": "identity",
+    "lines": [
+     9,
+     77
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     3,
+     74,
+     84
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/tls_client_auth_wildcard_shield_preserves_other_settings.caddyfiletest",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "tls-classic",
+    "axis": "confidentiality",
+    "lines": [
+     3,
+     90,
+     91,
+     103,
+     104
+    ]
+   },
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     5,
+     8,
+     105,
+     107,
+     108
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/tls_automation_policies_10.caddyfiletest",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     7,
+     48
+    ]
+   },
+   {
+    "primitive": "private-key-file",
+    "axis": "confidentiality",
+    "lines": [
+     7,
+     49
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/reverse_proxy_http_transport_tls_file_cert.txt",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     4,
+     5,
+     27,
+     28
+    ]
+   }
+  ]
+ },
+ {
+  "file": "shapes/caddyserver/caddy/modules/caddyhttp/reverseproxy/fastcgi/reader.go",
+  "decoy": true,
+  "expect": []
+ },
+ {
+  "file": "shapes/caddyserver/caddy/modules/caddytls/fileloader.go",
+  "decoy": false,
+  "expect": [
+   {
+    "primitive": "x509-classic",
+    "axis": "identity",
+    "lines": [
+     83,
+     87,
+     104
+    ]
+   }
+  ]
+ }
+]

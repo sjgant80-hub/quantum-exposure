@@ -143,3 +143,44 @@ the files.
 **What round 3 cannot show.** It is still a corpus written by language models, now two families of them and four
 slices. It covers more kinds of file than round 2, so its score is not directly comparable with round 2's. A set of real
 repositories, labelled by a person, remains the honest test after this one and has not been made.
+
+## Round 4: real repositories, registered after round 3 failed Q2 on one lock, before the scanner changed
+
+**What round 3 found.** The sealed run of 8 December 2026 (seal commit `6a775fe`) passed Q1 and Q3 to Q8 and failed Q2:
+the scanner found 181 of 190 planted uses (95%) and left 18 of 20 decoy files clean (90%), both at or above the bars,
+but reported one planted RED use as GREEN: a Rust lockfile whose crates are pinned by SHA-256, one of them taken from
+git and pinned by its SHA-1 commit id. That run stays on the record as it came out, and on the page in red.
+
+**What round 4 changes, and in what order.**
+1. The fourth corpus, `test/corpus4/`, is real code. Four agents, one per slice (application code; operations and
+   configuration; less common languages; other shapes), each chose public GitHub repositories with permissive
+   licences, pinned each at a commit, and chose files from them two ways: files that hold cryptographic uses, found by
+   reading the repository; and control files chosen by a rule, not by eye (in each repository, the readable files whose
+   paths have the smallest SHA-256). Each agent labelled every file it chose, with the line of each use; a second agent
+   per slice labelled every file again before opening the first one's answer key and settled each difference; one judge
+   then made the same construct carry the same label across all four slices. None of these agents saw the scanner, the
+   earlier corpora or the run record; the order of each relabeller's tool calls shows it wrote its own labels before it
+   opened the first answer key. The corpus holds 123 files from 15 repositories, with 198 uses and 27 decoy files (real
+   files with no use); 30 of the files are controls chosen by the hash rule. Application code: 4 repositories, 32 files,
+   53 uses; operations: 3, 29, 42; less common languages: 4, 31, 53; other shapes: 4, 31, 50. The relabellers changed 2
+   entries and the judge 10.
+2. The code itself is not copied into this repository. `test/corpus4/manifest.json` names each file by repository,
+   commit and path, with the SHA-256 of its bytes; `test/corpus4/expected.json` is the answer key. The run fetches each
+   file at its pinned commit and refuses any file whose bytes do not match. Anyone can fetch the same files.
+3. The manifest and answer key are committed and pushed **before any change to the scanner**. The scanner's author does
+   not open the fetched files or the answer key before the run.
+4. The scanner is then improved using rounds 1 to 3's corpora, all now seen, and training material only.
+5. The kernels, tools, all four corpora and this file are sealed again, and the sealed run is made on `test/corpus4/`.
+
+**The bars are unchanged.** Q2 is judged on `test/corpus4/` with the same bars: at least 90% of uses found, no RED or
+AMBER use reported as GREEN, at least 90% of decoy files clean. Here a decoy is a real file with no use in it (most of
+them are the control files). Q1 and Q3 to Q8 are judged again as written above. The scores on rounds 1 to 3's corpora
+after the changes are recorded too, labelled as seen. The score on each slice and each repository is reported; only
+the total is judged.
+
+**What round 4 cannot show.** The code is real, but its labels are by AI agents, not by a person: every label names its
+lines, so any person can check any label against the pinned file. The repositories are public, so the language models
+involved, the scanner's author among them, may have read some of this code in their training; none of them was shown
+these files with this scanner. The files were chosen by agents reading the repositories, so uses that are hard to see
+by reading may be under-counted; the control files are the part not chosen by eye. A person labelling real
+repositories remains the test after this one.

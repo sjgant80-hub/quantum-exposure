@@ -1,0 +1,1109 @@
+[
+ {
+  "file": "apps/go-gitea/gitea/services/oauth2_provider/jwtsigningkey.go",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": "services/oauth2_provider/jwtsigningkey.go",
+  "sha256": "902fca84ea8ace177475ed6108c4638658fa7b871bd9ea5103c204512f1fe9c0",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "apps/go-gitea/gitea/services/webhook/deliver.go",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": "services/webhook/deliver.go",
+  "sha256": "39850d755d00753fa41523290c698b794499a0573f363ea14449ff9f28c14c26",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "apps/go-gitea/gitea/modules/auth/password/hash/pbkdf2.go",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": "modules/auth/password/hash/pbkdf2.go",
+  "sha256": "496980634949601694d4ef55c461f0724915ee933886f4a0fe1c7a9a7a25ddf3",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "apps/go-gitea/gitea/modules/auth/password/hash/argon2.go",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": "modules/auth/password/hash/argon2.go",
+  "sha256": "de83cf507e8f04acec55d907eff507627b876c67d12355ffde0a0127d9d1259b",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "apps/go-gitea/gitea/modules/secret/secret.go",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": "modules/secret/secret.go",
+  "sha256": "31beefeef728acaaf87efea669cf2dcc1b7b9094d6eab628e8a965ad0413c7b3",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "apps/go-gitea/gitea/modules/ssh/ssh.go",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": "modules/ssh/ssh.go",
+  "sha256": "2ffe273e22c0599bf3f7ec0ebc9eecb39dadcdca4b6281fd24a63f1f762093d9",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "apps/go-gitea/gitea/cmd/web_https.go",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": "cmd/web_https.go",
+  "sha256": "d2bd8c4ca935a61c04a10eb1911460426d569c68c895d9024c562b9f339c6b53",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "apps/go-gitea/gitea/.github/workflows/release-nightly.yml",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": ".github/workflows/release-nightly.yml",
+  "sha256": "466556e4e56ca6510cba5cc11e692376889cb05a1b6995a85e7e4809de9dae80",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "apps/go-gitea/gitea/routers/web/user/setting/security/webauthn.go",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": "routers/web/user/setting/security/webauthn.go",
+  "sha256": "7c4c5c082caad596a97ff6566043e4c420d98ee020d30f80f94c60beb8a301b3",
+  "licence": "MIT",
+  "role": "control"
+ },
+ {
+  "file": "apps/go-gitea/gitea/web_src/js/modules/tippy.ts",
+  "repo": "go-gitea/gitea",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "path": "web_src/js/modules/tippy.ts",
+  "sha256": "ecfd2caed6573864e36a19001370ce7b43db3170022a2a567541c3d49284679e",
+  "licence": "MIT",
+  "role": "control"
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/core/hashers.py",
+  "repo": "saleor/saleor",
+  "commit": "f2f4d44476e0237916c37ff3cffcda2e8b87af8e",
+  "path": "saleor/core/hashers.py",
+  "sha256": "489b395d1d363257c6894ed30259bf9c09f4391274e981b924ecea96bb3ccd24",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/core/jwt_manager.py",
+  "repo": "saleor/saleor",
+  "commit": "f2f4d44476e0237916c37ff3cffcda2e8b87af8e",
+  "path": "saleor/core/jwt_manager.py",
+  "sha256": "c7ea982ffe25474b1785e34ee6695b18fafd773c0258ef0a7fa827cd219b4806",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/webhook/transport/__init__.py",
+  "repo": "saleor/saleor",
+  "commit": "f2f4d44476e0237916c37ff3cffcda2e8b87af8e",
+  "path": "saleor/webhook/transport/__init__.py",
+  "sha256": "10238e196849cc313e326bb985a5e4e2776f5bbc4a6dbe5701364892c2268741",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/asgi/usage_telemetry.py",
+  "repo": "saleor/saleor",
+  "commit": "f2f4d44476e0237916c37ff3cffcda2e8b87af8e",
+  "path": "saleor/asgi/usage_telemetry.py",
+  "sha256": "19fd804d902099c74ce191fec37eee2a0f3d941b5693aec90a205112a6a67d38",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "apps/saleor/saleor/pyproject.toml",
+  "repo": "saleor/saleor",
+  "commit": "f2f4d44476e0237916c37ff3cffcda2e8b87af8e",
+  "path": "pyproject.toml",
+  "sha256": "0c5437ce00176c98c14200c735de147d440dd1eebdcbb83bf9c7f070b5b9ea38",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/product/migrations/0171_alter_versatile_images.py",
+  "repo": "saleor/saleor",
+  "commit": "f2f4d44476e0237916c37ff3cffcda2e8b87af8e",
+  "path": "saleor/product/migrations/0171_alter_versatile_images.py",
+  "sha256": "fde37053994de0dba6ab9c42e063bc9272dbcd3abb3b2e89e898676f6863eb8f",
+  "licence": "BSD-3-Clause",
+  "role": "control"
+ },
+ {
+  "file": "apps/saleor/saleor/saleor/order/migrations/0082_fulfillmentline_stock.py",
+  "repo": "saleor/saleor",
+  "commit": "f2f4d44476e0237916c37ff3cffcda2e8b87af8e",
+  "path": "saleor/order/migrations/0082_fulfillmentline_stock.py",
+  "sha256": "7ceba42c5424f59705bf3d8edd61756ccfa934abcf1818a51d6743c7e5ecfef2",
+  "licence": "BSD-3-Clause",
+  "role": "control"
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/password.js",
+  "repo": "parse-community/parse-server",
+  "commit": "3403fb28e75296fd107e7d47d2d554f46e7fd665",
+  "path": "src/password.js",
+  "sha256": "b8100387c975edfac1de1ae11334b9c97d282d476d716db4196c496bd48a2fd6",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/cryptoUtils.js",
+  "repo": "parse-community/parse-server",
+  "commit": "3403fb28e75296fd107e7d47d2d554f46e7fd665",
+  "path": "src/cryptoUtils.js",
+  "sha256": "c8f97f2f917d9a4fdad6f2594a5c1bbd611b8cb5122ff06714a9e8f2643d123f",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/Adapters/Files/GridFSBucketAdapter.js",
+  "repo": "parse-community/parse-server",
+  "commit": "3403fb28e75296fd107e7d47d2d554f46e7fd665",
+  "path": "src/Adapters/Files/GridFSBucketAdapter.js",
+  "sha256": "fc375d462767622d123f9f3d681ab4c1ae6b51a7d5d81cb130adca86899e875b",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/Adapters/Auth/facebook.js",
+  "repo": "parse-community/parse-server",
+  "commit": "3403fb28e75296fd107e7d47d2d554f46e7fd665",
+  "path": "src/Adapters/Auth/facebook.js",
+  "sha256": "9393bd2d9e0d50870cd8b64b654a06f747bf7a7dd9facbc0b797764fa1934020",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/Adapters/Auth/gcenter.js",
+  "repo": "parse-community/parse-server",
+  "commit": "3403fb28e75296fd107e7d47d2d554f46e7fd665",
+  "path": "src/Adapters/Auth/gcenter.js",
+  "sha256": "ed9421efafd7e52eeadab60438111c8ed71dee340310860e10d1a0f7fb471638",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/parse-community/parse-server/src/Adapters/Auth/OAuth1Client.js",
+  "repo": "parse-community/parse-server",
+  "commit": "3403fb28e75296fd107e7d47d2d554f46e7fd665",
+  "path": "src/Adapters/Auth/OAuth1Client.js",
+  "sha256": "e2ac0a2963df6564bad181860aeae3496220acfd6c77f088135518983e68eee2",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/parse-community/parse-server/spec/JobSchedule.spec.js",
+  "repo": "parse-community/parse-server",
+  "commit": "3403fb28e75296fd107e7d47d2d554f46e7fd665",
+  "path": "spec/JobSchedule.spec.js",
+  "sha256": "281b11cc13e587a3c958d11cbd84d175461c293cd0b8fce0a00aadaf01707076",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "apps/parse-community/parse-server/spec/support/jasmine.json",
+  "repo": "parse-community/parse-server",
+  "commit": "3403fb28e75296fd107e7d47d2d554f46e7fd665",
+  "path": "spec/support/jasmine.json",
+  "sha256": "79ff15f6adb5cfb0634519501c2cef94f9c0e4a429344caea70fb63c4c248b4e",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "apps/keycloak/keycloak/services/src/main/java/org/keycloak/keys/GeneratedMlDsaKeyProviderFactory.java",
+  "repo": "keycloak/keycloak",
+  "commit": "022e092f72ef563f8d88f4576a3d88ce23180831",
+  "path": "services/src/main/java/org/keycloak/keys/GeneratedMlDsaKeyProviderFactory.java",
+  "sha256": "45911303bf279ad3ac98c0e88fc9b6a51599699e1ddf3ed5f98fa351e8ab7097",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/keycloak/keycloak/services/src/main/java/org/keycloak/keys/GeneratedEcdsaKeyProvider.java",
+  "repo": "keycloak/keycloak",
+  "commit": "022e092f72ef563f8d88f4576a3d88ce23180831",
+  "path": "services/src/main/java/org/keycloak/keys/GeneratedEcdsaKeyProvider.java",
+  "sha256": "72fa721870021802e1f7dafe618b4611f0062b27401634f72765753476e026fd",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/keycloak/keycloak/services/src/main/java/org/keycloak/keys/GeneratedEcdhKeyProviderFactory.java",
+  "repo": "keycloak/keycloak",
+  "commit": "022e092f72ef563f8d88f4576a3d88ce23180831",
+  "path": "services/src/main/java/org/keycloak/keys/GeneratedEcdhKeyProviderFactory.java",
+  "sha256": "0c739362cf056db246dff5464421762ce7915c6a5a097d25b0ac9f67c5dbe885",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/keycloak/keycloak/server-spi-private/src/main/java/org/keycloak/credential/hash/Pbkdf2Sha256PasswordHashProviderFactory.java",
+  "repo": "keycloak/keycloak",
+  "commit": "022e092f72ef563f8d88f4576a3d88ce23180831",
+  "path": "server-spi-private/src/main/java/org/keycloak/credential/hash/Pbkdf2Sha256PasswordHashProviderFactory.java",
+  "sha256": "7c43e21efcedc4ef764969492a84803f3312825ccdefab5e47d19d83179ad565",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/keycloak/keycloak/services/src/main/java/org/keycloak/keys/GeneratedEddsaKeyProviderFactory.java",
+  "repo": "keycloak/keycloak",
+  "commit": "022e092f72ef563f8d88f4576a3d88ce23180831",
+  "path": "services/src/main/java/org/keycloak/keys/GeneratedEddsaKeyProviderFactory.java",
+  "sha256": "a8a0a6cda4c0dd50a375277b01ba187c77c57e058507cbdb720a87bbd89f86dd",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "apps/keycloak/keycloak/misc/db-compatibility-verifier/src/test/resources/META-INF/jpa-changelog-2.xml",
+  "repo": "keycloak/keycloak",
+  "commit": "022e092f72ef563f8d88f4576a3d88ce23180831",
+  "path": "misc/db-compatibility-verifier/src/test/resources/META-INF/jpa-changelog-2.xml",
+  "sha256": "09c1fa82e92712330e49ed69c66088162246db4cc3d7bb4494a214236d1640a8",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "apps/keycloak/keycloak/model/infinispan/src/test/java/org/keycloak/marshalling/TestModelV1.java",
+  "repo": "keycloak/keycloak",
+  "commit": "022e092f72ef563f8d88f4576a3d88ce23180831",
+  "path": "model/infinispan/src/test/java/org/keycloak/marshalling/TestModelV1.java",
+  "sha256": "5725e58012867fb8d8a59825f26aef7852e1515cc1fffe07675cc61800cdbc0d",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/ssh_hardening/vars/main.yml",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": "roles/ssh_hardening/vars/main.yml",
+  "sha256": "705f0f8c2263da956c6787ac453663007ac7883fb1a090ef18d68f7284b2e2c0",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/ssh_hardening/tasks/crypto_hostkeys.yml",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": "roles/ssh_hardening/tasks/crypto_hostkeys.yml",
+  "sha256": "836f009beeb2e872d19047cd11698da35ff89921b4ce12a9e8b11d7d323d3384",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/ssh_hardening/defaults/main.yml",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": "roles/ssh_hardening/defaults/main.yml",
+  "sha256": "f6ae403e5438508413839c90a59772a43d6cfd775f2cd8fef8a935dc1d5be335",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/nginx_hardening/defaults/main.yml",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": "roles/nginx_hardening/defaults/main.yml",
+  "sha256": "49ac0d17718bd64a16805692d26e085164eb4157bb191215ff11bb0cd270131c",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/nginx_hardening/templates/hardening.conf.j2",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": "roles/nginx_hardening/templates/hardening.conf.j2",
+  "sha256": "0778e626b6ffb52c931d2e4f63e6fdf186b0a62efb0f3d10e682a422c7214b2b",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/os_hardening/templates/etc/login.defs.j2",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": "roles/os_hardening/templates/etc/login.defs.j2",
+  "sha256": "d4f8cb0c5e03f6842034947181098dac24ba361387bcb225d2d337599b013700",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/.github/workflows/ssh_hardening.yml",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": ".github/workflows/ssh_hardening.yml",
+  "sha256": "a16a6d2406931b9c90abdebe45fdaa45ecdbd83636d743be9f9ed91e7f491057",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/roles/ssh_hardening/tasks/hardening.yml",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": "roles/ssh_hardening/tasks/hardening.yml",
+  "sha256": "4960358dea9ac7c3f12e480889bc4f4e3f1fbd763ce8d6b5d3a3e4acb057fd06",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/molecule/nginx_hardening/verify.yml",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": "molecule/nginx_hardening/verify.yml",
+  "sha256": "34c2043adb515ff089f655c6a92000c296a1002d1b852a13d6f37a8c51f2dfab",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "infra/dev-sec/ansible-collection-hardening/molecule/os_hardening/verify.yml",
+  "repo": "dev-sec/ansible-collection-hardening",
+  "commit": "184fb414d836d176d2dffba6cba3d97864b407d6",
+  "path": "molecule/os_hardening/verify.yml",
+  "sha256": "39e4013b1a74d8a3066e35c84f42559200b99bd1602f5809be688c91f9fcee89",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/usr/local/bin/open-dkim",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": "rootfs/usr/local/bin/open-dkim",
+  "sha256": "df621265eb8b75b3dff53be79950ac3d87559ac30456aa1c20fe6e5c01ec424a",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/usr/local/bin/rspamd-dkim",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": "rootfs/usr/local/bin/rspamd-dkim",
+  "sha256": "7728bcd1b600fead1639b08b1149d5171da277458c5deafb1b6a2157e9aeff75",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/usr/local/lib/dms/helpers/ssl.sh",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": "rootfs/usr/local/lib/dms/helpers/ssl.sh",
+  "sha256": "cede290612a034698866c8914b98e1ca8ea2a100858654e0f8398834482ec222",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/etc/postfix/main.cf",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": "rootfs/etc/postfix/main.cf",
+  "sha256": "b901a1f632ccabf4e9127319b876b245630bac52d41ece772e00004cf8b291ff",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/etc/dovecot/dovecot.conf",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": "rootfs/etc/dovecot/dovecot.conf",
+  "sha256": "5fb82c215d61ce43a6dc4c7b685f82ffcef697531ac71196a29ece5e2d6a0516",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/build.sh",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": "build.sh",
+  "sha256": "7e209d1217e93e5d9f057c89945a8315c8d2202b141c58079c411fb455a2d4f5",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/etc/opendkim.conf",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": "rootfs/etc/opendkim.conf",
+  "sha256": "9d17d538d32cc4f0b637e73b6c737a699c58074c0f8ae6f0635808b68eb96d0d",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/rootfs/usr/local/lib/dms/helpers/database/manage/postfix-accounts.sh",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": "rootfs/usr/local/lib/dms/helpers/database/manage/postfix-accounts.sh",
+  "sha256": "dd59baaefe35af2d35196076ac180c4a71647c7a8c90f8924d343f74251e36aa",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/.github/workflows/generic_build.yml",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": ".github/workflows/generic_build.yml",
+  "sha256": "9fa883e7f7962bc7fe971e9875bc46e95a8168968c82b4c896d01f76ab9ca91c",
+  "licence": "MIT",
+  "role": "control"
+ },
+ {
+  "file": "infra/docker-mailserver/docker-mailserver/test/config/ldap/openldap/schemas/postfix-book.ldif",
+  "repo": "docker-mailserver/docker-mailserver",
+  "commit": "d60af629c1c7249eb547af5325d261e7d0f4751c",
+  "path": "test/config/ldap/openldap/schemas/postfix-book.ldif",
+  "sha256": "d85316d65ed06b6e6b1a7fcb4138f5cda135fca01f8d415fd7e3f1e5398f2c36",
+  "licence": "MIT",
+  "role": "control"
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/injector-mutating-webhook.yaml",
+  "repo": "hashicorp/vault-helm",
+  "commit": "8b0e2d168de41601e23add314139627875bed9d5",
+  "path": "templates/injector-mutating-webhook.yaml",
+  "sha256": "112df9bf69765cf6ff152527bfbed4f3948f5df3470d8cd6e9a4d85040cbebf1",
+  "licence": "MPL-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/injector-deployment.yaml",
+  "repo": "hashicorp/vault-helm",
+  "commit": "8b0e2d168de41601e23add314139627875bed9d5",
+  "path": "templates/injector-deployment.yaml",
+  "sha256": "0c8a0277ec14b13c488b807084d181231d10535faa09212f706fc2d6c356d375",
+  "licence": "MPL-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/server-ingress.yaml",
+  "repo": "hashicorp/vault-helm",
+  "commit": "8b0e2d168de41601e23add314139627875bed9d5",
+  "path": "templates/server-ingress.yaml",
+  "sha256": "cead5c6ab29145495ab5e75782453bcd7852709e0ab41b55b8be67fde10829c9",
+  "licence": "MPL-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/server-serviceca-configmap.yaml",
+  "repo": "hashicorp/vault-helm",
+  "commit": "8b0e2d168de41601e23add314139627875bed9d5",
+  "path": "templates/server-serviceca-configmap.yaml",
+  "sha256": "9cc5851511294b50bfc290aba33e230729ee1ee5f181bbb4d073cc23472d89c7",
+  "licence": "MPL-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/.github/workflows/acceptance.yaml",
+  "repo": "hashicorp/vault-helm",
+  "commit": "8b0e2d168de41601e23add314139627875bed9d5",
+  "path": ".github/workflows/acceptance.yaml",
+  "sha256": "e33ffe8b11c476be7259b99a0106bbb92b211d00974a0f1b06a41884d43f7931",
+  "licence": "MPL-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/.github/actions/acceptance-test/action.yaml",
+  "repo": "hashicorp/vault-helm",
+  "commit": "8b0e2d168de41601e23add314139627875bed9d5",
+  "path": ".github/actions/acceptance-test/action.yaml",
+  "sha256": "0ff5191cd5269a155f593994fb5ea5e79ff2cfbc29b36fe885def2da5256922c",
+  "licence": "MPL-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/.github/workflows/tests.yaml",
+  "repo": "hashicorp/vault-helm",
+  "commit": "8b0e2d168de41601e23add314139627875bed9d5",
+  "path": ".github/workflows/tests.yaml",
+  "sha256": "1f50e4e4f474e6fce1b76af8178559ed43df053f3003a640afd684f248da5576",
+  "licence": "MPL-2.0",
+  "role": "use"
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/server-serviceaccount-secret.yaml",
+  "repo": "hashicorp/vault-helm",
+  "commit": "8b0e2d168de41601e23add314139627875bed9d5",
+  "path": "templates/server-serviceaccount-secret.yaml",
+  "sha256": "65bad1e21d4b1a5b9c601cf22f41c5bff8b62187cdc980d4d5f17c527d85052e",
+  "licence": "MPL-2.0",
+  "role": "control"
+ },
+ {
+  "file": "infra/hashicorp/vault-helm/templates/injector-psp.yaml",
+  "repo": "hashicorp/vault-helm",
+  "commit": "8b0e2d168de41601e23add314139627875bed9d5",
+  "path": "templates/injector-psp.yaml",
+  "sha256": "7478a2532f52fa9bca78106245796f7f2801c6caa38763f2deaf52f6d5a961d1",
+  "licence": "MPL-2.0",
+  "role": "control"
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/repository/signing_key/kms.ex",
+  "repo": "hexpm/hexpm",
+  "commit": "797a5ce500317a09658f68ec6686d86a20692363",
+  "path": "lib/hexpm/repository/signing_key/kms.ex",
+  "sha256": "5e4978d17f5a7752c457866e027af0c732f7f3851a9115f4e55dee58ae23f5ab",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/oauth/jwt.ex",
+  "repo": "hexpm/hexpm",
+  "commit": "797a5ce500317a09658f68ec6686d86a20692363",
+  "path": "lib/hexpm/oauth/jwt.ex",
+  "sha256": "10c14e29b14d9988e31760b43a89e7fdb66cece74ad94abeb7451a891c7744ce",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/github/secret_scanning.ex",
+  "repo": "hexpm/hexpm",
+  "commit": "797a5ce500317a09658f68ec6686d86a20692363",
+  "path": "lib/hexpm/github/secret_scanning.ex",
+  "sha256": "4229e786a0e3fb5c2b8e883e92a946430b74b25eb57db268df38f9f5d423ce41",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/pwned/hexpm.ex",
+  "repo": "hexpm/hexpm",
+  "commit": "797a5ce500317a09658f68ec6686d86a20692363",
+  "path": "lib/hexpm/pwned/hexpm.ex",
+  "sha256": "ecb239bb04b312532a5bfe48e7e5b0433a78e410839572e6288b3643d05fd02f",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm/accounts/auth.ex",
+  "repo": "hexpm/hexpm",
+  "commit": "797a5ce500317a09658f68ec6686d86a20692363",
+  "path": "lib/hexpm/accounts/auth.ex",
+  "sha256": "d6f1d9a6479d681bc41ddc63650e8f644e09209cc12a18dfcd4bdf65da217e0d",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/hexpm/hexpm/mix.exs",
+  "repo": "hexpm/hexpm",
+  "commit": "797a5ce500317a09658f68ec6686d86a20692363",
+  "path": "mix.exs",
+  "sha256": "b3d23ff9cf8c1e45c4ab4ebe73a982915acda9c72dcd722eb0c33b726f09dd88",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/hexpm/hexpm/lib/hexpm_web/controllers/email_verification_controller.ex",
+  "repo": "hexpm/hexpm",
+  "commit": "797a5ce500317a09658f68ec6686d86a20692363",
+  "path": "lib/hexpm_web/controllers/email_verification_controller.ex",
+  "sha256": "02dd3d969d656b17380ea6e482a762f4c6fe205be38e8e64606bc21a2530c4f3",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "longtail/hexpm/hexpm/assets/js/hooks/file_finder.js",
+  "repo": "hexpm/hexpm",
+  "commit": "797a5ce500317a09658f68ec6686d86a20692363",
+  "path": "assets/js/hooks/file_finder.js",
+  "sha256": "a8a30715f3518f701ee9022a122ae9ea8a21b7909abcca650fa888299141795d",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "longtail/Kong/kong/kong/plugins/jwt/jwt_parser.lua",
+  "repo": "Kong/kong",
+  "commit": "e329db8a35cce33dd88c74ca08dcd9bc8b8ed137",
+  "path": "kong/plugins/jwt/jwt_parser.lua",
+  "sha256": "2e27b45f1f427817675c09c6a7774df6e7a40812d62d49ac0f3bfdb6b761781d",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/Kong/kong/kong/plugins/hmac-auth/access.lua",
+  "repo": "Kong/kong",
+  "commit": "e329db8a35cce33dd88c74ca08dcd9bc8b8ed137",
+  "path": "kong/plugins/hmac-auth/access.lua",
+  "sha256": "fb248495b2a31cc2eeff04fe036a079f3dc34fcccf77afe982fd0dff8f182094",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/Kong/kong/kong/plugins/basic-auth/crypto.lua",
+  "repo": "Kong/kong",
+  "commit": "e329db8a35cce33dd88c74ca08dcd9bc8b8ed137",
+  "path": "kong/plugins/basic-auth/crypto.lua",
+  "sha256": "6c66b254cc0227776346c4fee2584e825b54667d87ed7abd9df9c3a37c40e6b0",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/Kong/kong/kong/clustering/tls.lua",
+  "repo": "Kong/kong",
+  "commit": "e329db8a35cce33dd88c74ca08dcd9bc8b8ed137",
+  "path": "kong/clustering/tls.lua",
+  "sha256": "0e4661457ca5dd5ca673b11148811840d9cd36f3e14e2e73799393c8aee17306",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/Kong/kong/kong/templates/kong_defaults.lua",
+  "repo": "Kong/kong",
+  "commit": "e329db8a35cce33dd88c74ca08dcd9bc8b8ed137",
+  "path": "kong/templates/kong_defaults.lua",
+  "sha256": "2b2309202acc263c60a970d28000e219eba5df34325ad1f0102e7383220d4471",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/Kong/kong/kong/plugins/acme/client.lua",
+  "repo": "Kong/kong",
+  "commit": "e329db8a35cce33dd88c74ca08dcd9bc8b8ed137",
+  "path": "kong/plugins/acme/client.lua",
+  "sha256": "57f4db1f08a58d009bac995e485aa7b7a6d2a078746ec9b69cf5fdc8a0ada6cf",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "longtail/Kong/kong/spec/02-integration/13-vaults/01-vault_spec.lua",
+  "repo": "Kong/kong",
+  "commit": "e329db8a35cce33dd88c74ca08dcd9bc8b8ed137",
+  "path": "spec/02-integration/13-vaults/01-vault_spec.lua",
+  "sha256": "6a9f052308c5d15dea7cad902a3628ac8ad649ae9341fc9b5c3ec79dbb791b56",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "longtail/Kong/kong/build/luarocks/templates/luarocks_make.sh",
+  "repo": "Kong/kong",
+  "commit": "e329db8a35cce33dd88c74ca08dcd9bc8b8ed137",
+  "path": "build/luarocks/templates/luarocks_make.sh",
+  "sha256": "f67efa535a69c6a524e449e1ddea69d3d3f3cf00a4ab4c9e68a5a320f57d831f",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/src/library/PostgREST/Config.hs",
+  "repo": "PostgREST/postgrest",
+  "commit": "62ad97665eac8f306826a6474774dc0b2402b2a2",
+  "path": "src/library/PostgREST/Config.hs",
+  "sha256": "1c6523e7a7c10c386867e64422a231fb352ed0addce3cae4dc1ff0d3925a06f4",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/flake.lock",
+  "repo": "PostgREST/postgrest",
+  "commit": "62ad97665eac8f306826a6474774dc0b2402b2a2",
+  "path": "flake.lock",
+  "sha256": "b7fefac107cfaa64583bdf8f89b343ef72143b3afc2c98594ff79dd524a94251",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/nix/overlays/haskell-packages.nix",
+  "repo": "PostgREST/postgrest",
+  "commit": "62ad97665eac8f306826a6474774dc0b2402b2a2",
+  "path": "nix/overlays/haskell-packages.nix",
+  "sha256": "f0a2ad790335b05ebea45faf94ce0b259263ecf8b7b0ddd16dfdecd67d655795",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/stack.yaml.lock",
+  "repo": "PostgREST/postgrest",
+  "commit": "62ad97665eac8f306826a6474774dc0b2402b2a2",
+  "path": "stack.yaml.lock",
+  "sha256": "20dafb51dc7121091ada70eadcdec5403e736723f6b915a98cb644cf3599d9a1",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/default.nix",
+  "repo": "PostgREST/postgrest",
+  "commit": "62ad97665eac8f306826a6474774dc0b2402b2a2",
+  "path": "default.nix",
+  "sha256": "3b8fa7553579f77cda493c7d73b86292f10cea872c2fa30394f2bccba6d70df7",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/.github/workflows/build.yaml",
+  "repo": "PostgREST/postgrest",
+  "commit": "62ad97665eac8f306826a6474774dc0b2402b2a2",
+  "path": ".github/workflows/build.yaml",
+  "sha256": "a2baa8aad1b6ab77d4635f0d9e00a9be834ea1a162c430f470335775bde070b4",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/test/io/fixtures/roles.sql",
+  "repo": "PostgREST/postgrest",
+  "commit": "62ad97665eac8f306826a6474774dc0b2402b2a2",
+  "path": "test/io/fixtures/roles.sql",
+  "sha256": "76de5549f0e95b29255fa05cab47aca0a2b9465cb6a6bd72542413fa4a2af216",
+  "licence": "MIT",
+  "role": "control"
+ },
+ {
+  "file": "longtail/PostgREST/postgrest/nix/tools/withTools.nix",
+  "repo": "PostgREST/postgrest",
+  "commit": "62ad97665eac8f306826a6474774dc0b2402b2a2",
+  "path": "nix/tools/withTools.nix",
+  "sha256": "b0e9940a212d6f2a54cf9e0e3509ac3c8ab160b991d4f8c93a7d7b6476f67f40",
+  "licence": "MIT",
+  "role": "control"
+ },
+ {
+  "file": "longtail/valkey-io/valkey/src/eval.c",
+  "repo": "valkey-io/valkey",
+  "commit": "2181791da91a7583617da49f35d531f0bc9fd2c1",
+  "path": "src/eval.c",
+  "sha256": "0b139cc828bb523a70330b5e690a6dfda03683f7cde449fede77f0e1295f7ab4",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "longtail/valkey-io/valkey/src/cli_common.c",
+  "repo": "valkey-io/valkey",
+  "commit": "2181791da91a7583617da49f35d531f0bc9fd2c1",
+  "path": "src/cli_common.c",
+  "sha256": "34e7e554517c9ddd8575998555fa2750ead679625c27e83ca85dad1912dc2d01",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "longtail/valkey-io/valkey/utils/gen-test-certs.sh",
+  "repo": "valkey-io/valkey",
+  "commit": "2181791da91a7583617da49f35d531f0bc9fd2c1",
+  "path": "utils/gen-test-certs.sh",
+  "sha256": "55d32ba23913d9b5aa92ca3c24d9f3d7237661be8954c7f422712784ba652f3f",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "longtail/valkey-io/valkey/utils/redis-sha1.rb",
+  "repo": "valkey-io/valkey",
+  "commit": "2181791da91a7583617da49f35d531f0bc9fd2c1",
+  "path": "utils/redis-sha1.rb",
+  "sha256": "61ac46aaae032b27a3221c617b2d9d3e5135f8d14fbcbdd885218243a598c882",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "longtail/valkey-io/valkey/.github/workflows/provenance-check.yml",
+  "repo": "valkey-io/valkey",
+  "commit": "2181791da91a7583617da49f35d531f0bc9fd2c1",
+  "path": ".github/workflows/provenance-check.yml",
+  "sha256": "103beaafff87ad9dffb931ac02dbbf70e614c751593dcdc0687a9b461e734cf2",
+  "licence": "BSD-3-Clause",
+  "role": "use"
+ },
+ {
+  "file": "longtail/valkey-io/valkey/src/commands/hotkeys-reset.json",
+  "repo": "valkey-io/valkey",
+  "commit": "2181791da91a7583617da49f35d531f0bc9fd2c1",
+  "path": "src/commands/hotkeys-reset.json",
+  "sha256": "05edcf8f7ecb8e2010a2f71560ce9649db3693059aaa64b939a9e3cfff34b669",
+  "licence": "BSD-3-Clause",
+  "role": "control"
+ },
+ {
+  "file": "longtail/valkey-io/valkey/src/commands/decrby.json",
+  "repo": "valkey-io/valkey",
+  "commit": "2181791da91a7583617da49f35d531f0bc9fd2c1",
+  "path": "src/commands/decrby.json",
+  "sha256": "d281ff0a2dc604f9e73847e139ac44fb4dbd27fa6b8eb8871657d0b221fb7a84",
+  "licence": "BSD-3-Clause",
+  "role": "control"
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/docker/Dockerfile",
+  "repo": "UpstreamDataInc/goosebit",
+  "commit": "61930cf4ad60500debf6112c5e7d08636d06480d",
+  "path": "docker/Dockerfile",
+  "sha256": "676bdf8e330581dd787b55bc1a7c67461227e3fbb8ad55b502040c55096afa89",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/.github/workflows/release.yml",
+  "repo": "UpstreamDataInc/goosebit",
+  "commit": "61930cf4ad60500debf6112c5e7d08636d06480d",
+  "path": ".github/workflows/release.yml",
+  "sha256": "5feec90712d0f8f4e3c19ac7aa4f36a9bd14d4880687b5763fa8982d57090109",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/goosebit/ui/templates/nav.html.jinja",
+  "repo": "UpstreamDataInc/goosebit",
+  "commit": "61930cf4ad60500debf6112c5e7d08636d06480d",
+  "path": "goosebit/ui/templates/nav.html.jinja",
+  "sha256": "fc153db1a1b9b62921125b49b66ceed85107c0abddaf7240e77d56ca98d8884e",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/goosebit/ui/templates/login.html.jinja",
+  "repo": "UpstreamDataInc/goosebit",
+  "commit": "61930cf4ad60500debf6112c5e7d08636d06480d",
+  "path": "goosebit/ui/templates/login.html.jinja",
+  "sha256": "5a3f47ab3a0441323a7f073a2edd54f365ea51dc4ac3bf43ca2889fa521d869b",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/pyproject.toml",
+  "repo": "UpstreamDataInc/goosebit",
+  "commit": "61930cf4ad60500debf6112c5e7d08636d06480d",
+  "path": "pyproject.toml",
+  "sha256": "13f5b9c4c4ec4dac034e3748bf9c0a0ccbc67ffa4b394e4a9d1c10ebef9ddc2b",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/docker/demo/nginx/site.conf",
+  "repo": "UpstreamDataInc/goosebit",
+  "commit": "61930cf4ad60500debf6112c5e7d08636d06480d",
+  "path": "docker/demo/nginx/site.conf",
+  "sha256": "349e9d5aa422e761fc6dad478899c39997244c0c4890e9e5b4e97f5f95b03796",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/goosebit/api/v1/__init__.py",
+  "repo": "UpstreamDataInc/goosebit",
+  "commit": "61930cf4ad60500debf6112c5e7d08636d06480d",
+  "path": "goosebit/api/v1/__init__.py",
+  "sha256": "e11448cea0ba29b0844880bd55ce86e2201adbc216407e0a44e4c67764b80282",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "shapes/UpstreamDataInc/goosebit/.readthedocs.yaml",
+  "repo": "UpstreamDataInc/goosebit",
+  "commit": "61930cf4ad60500debf6112c5e7d08636d06480d",
+  "path": ".readthedocs.yaml",
+  "sha256": "b2a87d9757e5a6edcd84c36f47b7b28a016f5063cdb8234f5fce397e26da8c23",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "shapes/ossf/scorecard/Dockerfile",
+  "repo": "ossf/scorecard",
+  "commit": "315fcf486ec33d15721263037cf7d5394251e386",
+  "path": "Dockerfile",
+  "sha256": "d77e8dc5b36ae1076a8565a4549ff1432453e23688ffc466020945d447a09a0d",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/ossf/scorecard/go.sum",
+  "repo": "ossf/scorecard",
+  "commit": "315fcf486ec33d15721263037cf7d5394251e386",
+  "path": "go.sum",
+  "sha256": "932ae4c39009fbbfadede737b33166dc7f3acd92ed88b8b3e65233671704df39",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/ossf/scorecard/.github/workflows/goreleaser.yaml",
+  "repo": "ossf/scorecard",
+  "commit": "315fcf486ec33d15721263037cf7d5394251e386",
+  "path": ".github/workflows/goreleaser.yaml",
+  "sha256": "d538bb1b6dedb69d511ee84f2b8b2aa9223c4f7d3fc19c46c4ed7f1b5276fcc7",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/ossf/scorecard/.github/workflows/publishimage.yml",
+  "repo": "ossf/scorecard",
+  "commit": "315fcf486ec33d15721263037cf7d5394251e386",
+  "path": ".github/workflows/publishimage.yml",
+  "sha256": "d69f52076ee6f41bc443f25b80de92393a3df2bb3e53e25d8ca77ffefa722702",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/ossf/scorecard/checks/raw/testdata/.github/workflows/workflow-pinned.yaml",
+  "repo": "ossf/scorecard",
+  "commit": "315fcf486ec33d15721263037cf7d5394251e386",
+  "path": "checks/raw/testdata/.github/workflows/workflow-pinned.yaml",
+  "sha256": "13375c7dc48b08ead4c7c9cec501fabf3960b208aedb32747b90d1d6e04ad5b7",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/ossf/scorecard/probes/releasesHaveVerifiedProvenance/impl.go",
+  "repo": "ossf/scorecard",
+  "commit": "315fcf486ec33d15721263037cf7d5394251e386",
+  "path": "probes/releasesHaveVerifiedProvenance/impl.go",
+  "sha256": "c339653efce84b64ee8b3a5f1c9fb3d70f6c5534a9525fdf2e2ae3d52a8bfed8",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "shapes/ossf/scorecard/clients/gitlabrepo/branches_test.go",
+  "repo": "ossf/scorecard",
+  "commit": "315fcf486ec33d15721263037cf7d5394251e386",
+  "path": "clients/gitlabrepo/branches_test.go",
+  "sha256": "47b00549e6cf49596fe59f8f5bdcb2d9e725b9be6e5af61c442aeb641afbae35",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/demo-django/saml/advanced_settings.json",
+  "repo": "SAML-Toolkits/python3-saml",
+  "commit": "b1cdd1c2a8a1165a9af1a0fbcb44ed0f448b3652",
+  "path": "demo-django/saml/advanced_settings.json",
+  "sha256": "addf699d967b75dff8f1f6564168e3a39de9da3294cfa69e7ace91ac901558fb",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/settings/settings6.json",
+  "repo": "SAML-Toolkits/python3-saml",
+  "commit": "b1cdd1c2a8a1165a9af1a0fbcb44ed0f448b3652",
+  "path": "tests/settings/settings6.json",
+  "sha256": "fac657c89a7427d1f1da274f01eb61d1687d5b41a32577d8b94ca5468c1b116e",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/metadata/signed_metadata_settings1.xml",
+  "repo": "SAML-Toolkits/python3-saml",
+  "commit": "b1cdd1c2a8a1165a9af1a0fbcb44ed0f448b3652",
+  "path": "tests/data/metadata/signed_metadata_settings1.xml",
+  "sha256": "6f1a92a4c356d6091b31733ea80818d7802f84385c430b1fc04cab1f677d3758",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/logout_requests/logout_request_encrypted_nameid.xml",
+  "repo": "SAML-Toolkits/python3-saml",
+  "commit": "b1cdd1c2a8a1165a9af1a0fbcb44ed0f448b3652",
+  "path": "tests/data/logout_requests/logout_request_encrypted_nameid.xml",
+  "sha256": "a79bd85613aac11f4e33f149b0e0cc9e6739dc93129232864e0d555c08b2b6ec",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/metadata/testshib-providers.xml",
+  "repo": "SAML-Toolkits/python3-saml",
+  "commit": "b1cdd1c2a8a1165a9af1a0fbcb44ed0f448b3652",
+  "path": "tests/data/metadata/testshib-providers.xml",
+  "sha256": "a7c3ad3ca87d5571c913de2a4ad27ba1491951e566e3d724a932f50db009f5de",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/responses/pretty_signed_message_response.xml",
+  "repo": "SAML-Toolkits/python3-saml",
+  "commit": "b1cdd1c2a8a1165a9af1a0fbcb44ed0f448b3652",
+  "path": "tests/data/responses/pretty_signed_message_response.xml",
+  "sha256": "b2b10ea0475f1e4fcb1153a5bd4d89ebbdda25ea328a329597067b5859169f32",
+  "licence": "MIT",
+  "role": "use"
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/customPath/advanced_settings.json",
+  "repo": "SAML-Toolkits/python3-saml",
+  "commit": "b1cdd1c2a8a1165a9af1a0fbcb44ed0f448b3652",
+  "path": "tests/data/customPath/advanced_settings.json",
+  "sha256": "399e88a72eb1b6685fbc976990577217d90fea269fbd9c5486c65d955fb8446a",
+  "licence": "MIT",
+  "role": "control"
+ },
+ {
+  "file": "shapes/SAML-Toolkits/python3-saml/tests/data/logout_requests/invalids/no_nameId.xml",
+  "repo": "SAML-Toolkits/python3-saml",
+  "commit": "b1cdd1c2a8a1165a9af1a0fbcb44ed0f448b3652",
+  "path": "tests/data/logout_requests/invalids/no_nameId.xml",
+  "sha256": "b7f56ecbae1df8a969adbf1f204f3eae678bda60eba0f0b0b9e31a1f69b734ea",
+  "licence": "MIT",
+  "role": "control"
+ },
+ {
+  "file": "shapes/caddyserver/caddy/.goreleaser.yml",
+  "repo": "caddyserver/caddy",
+  "commit": "23ef0d17ecbf79da414e48e2918886d4d1356d34",
+  "path": ".goreleaser.yml",
+  "sha256": "da59ea100e278036a3dcb2a4bc0d32fbdbceefd9ec330e8753b2caef582250c5",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/global_options.caddyfiletest",
+  "repo": "caddyserver/caddy",
+  "commit": "23ef0d17ecbf79da414e48e2918886d4d1356d34",
+  "path": "caddytest/integration/caddyfile_adapt/global_options.caddyfiletest",
+  "sha256": "e2b8af51c879d24495c257c39545e4973115e640399eea9ab4d0305233ad2eda",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/tls_automation_policies_2.caddyfiletest",
+  "repo": "caddyserver/caddy",
+  "commit": "23ef0d17ecbf79da414e48e2918886d4d1356d34",
+  "path": "caddytest/integration/caddyfile_adapt/tls_automation_policies_2.caddyfiletest",
+  "sha256": "192f6ce96fadbe29a53c83a47c88326fb1ed0d348867f53386213b02249c2c8f",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/tls_client_auth_wildcard_shield_preserves_other_settings.caddyfiletest",
+  "repo": "caddyserver/caddy",
+  "commit": "23ef0d17ecbf79da414e48e2918886d4d1356d34",
+  "path": "caddytest/integration/caddyfile_adapt/tls_client_auth_wildcard_shield_preserves_other_settings.caddyfiletest",
+  "sha256": "f359a454ea4e375ec403b8657e252f843e72b952e7b9af2fdc603f6e787d6ff9",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/tls_automation_policies_10.caddyfiletest",
+  "repo": "caddyserver/caddy",
+  "commit": "23ef0d17ecbf79da414e48e2918886d4d1356d34",
+  "path": "caddytest/integration/caddyfile_adapt/tls_automation_policies_10.caddyfiletest",
+  "sha256": "fa351555d2540e6fdf0d674d7c17f120ec92ea0048b606371175a008af19d439",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/caddyserver/caddy/caddytest/integration/caddyfile_adapt/reverse_proxy_http_transport_tls_file_cert.txt",
+  "repo": "caddyserver/caddy",
+  "commit": "23ef0d17ecbf79da414e48e2918886d4d1356d34",
+  "path": "caddytest/integration/caddyfile_adapt/reverse_proxy_http_transport_tls_file_cert.txt",
+  "sha256": "b3b5daf5f09fa2c1bbd5339153ad07b4a70a3cf6c6789f8501438548ff3965b1",
+  "licence": "Apache-2.0",
+  "role": "use"
+ },
+ {
+  "file": "shapes/caddyserver/caddy/modules/caddyhttp/reverseproxy/fastcgi/reader.go",
+  "repo": "caddyserver/caddy",
+  "commit": "23ef0d17ecbf79da414e48e2918886d4d1356d34",
+  "path": "modules/caddyhttp/reverseproxy/fastcgi/reader.go",
+  "sha256": "905b48b13bc0c9e74217194f36a42349aa83bf43be7e13df73ab353fa360b317",
+  "licence": "Apache-2.0",
+  "role": "control"
+ },
+ {
+  "file": "shapes/caddyserver/caddy/modules/caddytls/fileloader.go",
+  "repo": "caddyserver/caddy",
+  "commit": "23ef0d17ecbf79da414e48e2918886d4d1356d34",
+  "path": "modules/caddytls/fileloader.go",
+  "sha256": "a048613359fc157272c7e52a463ec9489a49bd73430059bb1dcda26bca933353",
+  "licence": "Apache-2.0",
+  "role": "control"
+ }
+]
