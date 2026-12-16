@@ -69,7 +69,7 @@ svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
   <div class="wrap">
     <p class="kline reveal">What to move first</p>
     <h2 class="claim reveal">Not every red is equal. <b>What can be recorded today comes first.</b></h2>
-    <p class="lede reveal">Traffic recorded now can be opened once the machine exists. So a secret that must last for years, sent over a lock it breaks, is already at risk. The order follows that.</p>
+    <p class="lede reveal">Traffic recorded now can be opened once the machine exists. So a long-lived secret sent over a lock it breaks is already at risk. The order follows.</p>
     <div class="stack reveal" id="firstThree">Sealing now.</div>
     <p class="reveal" id="firstNote">Sealing now.</p>
   </div>
@@ -79,8 +79,8 @@ svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
   <div class="wrap">
     <p class="kline reveal">The boundary, measured</p>
     <h2 class="claim reveal">Every service the code calls. <b>One real handshake each.</b></h2>
-    <p class="lede reveal">Each service was asked once, on the day, offering the post-quantum mix first. GREEN means it agrees the mix when offered: a client that does not offer it still gets the old lock.</p>
-    <p class="reveal">Every certificate below is signed with an old lock, as nearly every site’s is today. A certificate is checked live, so it cannot be recorded and opened later.</p>
+    <p class="lede reveal">Each service was asked once, offering the post-quantum mix first. GREEN means it agrees the mix when offered: a client that does not offer it still gets the old lock.</p>
+    <p class="reveal">Every certificate below is signed with an old lock. A certificate is checked live, so it cannot be recorded and opened later.</p>
     <div class="scroll reveal" id="boundaryTable">Sealing now.</div>
   </div>
 </section>
@@ -96,7 +96,7 @@ svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
 <section class="pad proof" id="glass">
   <div class="wrap">
     <h2 class="hl reveal"><span class="a">Don't trust us.</span><br><span class="b">Check it here.</span></h2>
-    <p class="sub2 reveal">The same gated code that made the map runs in this tab. Nothing you paste leaves it.</p>
+    <p class="sub2 reveal">The same gated code that made the map runs in this tab.</p>
     <div class="glass reveal" style="text-align:left">
       <h3>Scan your own code</h3>
       <p class="hint">Paste a file and pick its kind: it is read as the map was. Nothing leaves this tab, but never paste a real private key.</p>
@@ -146,7 +146,7 @@ svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
       <p><b>3 · Sort and score.</b> Each lock gets GREEN, RED or AMBER, on each of the three questions. A red lock that guards a secret sent today is scored by how many years that secret must last.</p>
       <p><b>4 · Chain the record.</b> Each row is fingerprinted together with the one before it. Change any row and every later fingerprint changes.</p>
       <p><b>5 · Stand at the gate.</b> The same check runs on every build. A new red lock fails the build unless someone writes down why it may stay.</p></div></details>
-    <details class="honest reveal"><summary>The blueprint, part by part</summary><div class="in">
+    <details class="honest reveal"><summary>The blueprint, part by part</summary><div class="in"><p class="credits">Powered by the Konomi architecture, created by Thomas Frumkin. DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</p>
       <p><b>The table.</b> One ruling for each of 70 kinds of lock, with the reason and the fix. A lock it reads but does not know is AMBER, never GREEN; a kind of file it does not read gives no row at all.</p>
       <p><b>The scanner.</b> One reader that blanks out comments and reads templates as what they make, and eight rule sets: the first rules; JavaScript and the browser; Python, Ruby and PHP; Go, Rust, Java, C#, Swift and C; shell, CI, Docker, SSH and VPN; server TLS, cloud keys and package lists; SQL; Perl, Lua, Elixir, Erlang, Haskell and Dart.</p>
       <p><b>What a hit says.</b> The call or setting it found, never the rest of the line, so a scan cannot leak a secret. When a call takes its algorithm from a name the file never fills in, the scanner lists every algorithm of that kind the file writes: it would rather show a lock twice than miss a broken one.</p>
@@ -204,7 +204,7 @@ svg.flow line,svg.flow path{stroke:var(--muted);stroke-width:1.2;fill:none}
 
 <footer>
   <div class="wrap frow">
-    <div><div class="brand">The Quantum Map</div><div class="fnote">Built by Kar · MIT licence (holder Simon Gant) · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.<br>Sources: NIST FIPS 203, 204, 205; NIST IR 8547 (final, 2026); NCSC PQC migration timelines (2025); FS-ISAC; IT Jobs Watch; RFC 10024; RFC 6151. Facts checked 7 December 2026; the run is dated on the page.</div></div>
+    <div><div class="brand">The Quantum Map</div><div class="fnote">Built by Kar · MIT licence (holder Simon Gant) · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.<br>Sources: NIST FIPS 203, 204, 205; NIST IR 8547 (final, 2026); NCSC PQC migration timelines (2025); FS-ISAC; IT Jobs Watch; RFC 10024; RFC 6151. Facts checked 7 December 2026; the run is dated on the page.<br>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</div></div>
     <div class="taglist"><span>›</span> <a href="https://github.com/sjgant80-hub/quantum-exposure">The code, the seal and the record</a><br><span>›</span> <a href="data/sources.json">The primary sources</a><br><span>›</span> <a href="CLAIMS.md">The claims</a></div>
   </div>
 </footer>
